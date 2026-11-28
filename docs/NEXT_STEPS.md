@@ -13,20 +13,22 @@ This file is updated by every automation run.
 **Phase 4 polish + early manufacturing helpers.**
 
 ### Done this run
-- Canvas dimension line connecting the two extension lines (standard CAD style) for linear dimensions.
+- Better radial leaders for radius and diameter dimensions on the sketch canvas.
   - Research notes updated in `docs/research/sketch-canvas-badges.md`.
-  - For length/aligned/distance: two extension lines + connecting dimension line + dual open V arrowheads.
-  - Items tagged `data(1)="leader"` / `data(2)="dimension_line"` or `"extension"`.
-  - Test `test_dimension_line_between_extensions` verifies presence.
-- Restored full SketchCanvasWidget (was placeholder on main).
+  - Radius: center-to-rim line + outward arrowhead.
+  - Diameter: full through-center line + arrowheads on both ends.
+  - Optional short leader from offset badge.
+  - Items tagged `data(2)="radial_leader"`.
+  - Test `test_radial_leaders_for_radius_and_diameter` verifies presence.
 
 ### Next concrete tasks (Phase 4)
-1. Import/Export: basic STEP later if geometry kernel allows.
+1. Import/Export: basic STEP later if geometry kernel allows (optional pure-Python faceted STEP stub possible).
 2. Optional: more complex QtSvg icons if desired.
 3. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
-4. Optional: better radial leaders for radius/diameter dimensions.
+4. Optional: further linear dimension line alignment to actual measured segment direction.
 
 ## Recently Completed
+- Better radial leaders for radius/diameter dimensions
 - Dimension line between extensions (standard CAD style)
 - Dimension leaders with arrowheads + extension lines
 - Dimension leader line visualization on canvas
@@ -77,4 +79,4 @@ This file is updated by every automation run.
 
 Keep PLAN, CHECKLIST, and NEXT_STEPS synchronized after every significant run.
 
-Last updated: 2026-11-28 (dimension line between extensions)
+Last updated: 2026-11-28 (better radial leaders for radius/diameter)
