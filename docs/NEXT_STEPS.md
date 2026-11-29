@@ -13,22 +13,22 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- Added **Jacobian-rank based under/over/fully constrained detection**:
-  - Numerical finite-difference Jacobian of the residual function.
-  - Rank via `np.linalg.matrix_rank`.
-  - `dof_from_rank = n_vars − rank`, `redundant_count = n_eq − rank`.
-  - `constraint_status` ∈ {"under", "fully", "over"} reported in `solve_sketch` result.
-  - Tests for fully constrained fixed rectangle, under-constrained free point, and redundant horizontal.
+- Made **arc start_angle and end_angle free variables** in the constraint solver:
+  - Included in the variable vector alongside free points and radii.
+  - Written back to the arc entities after solve.
+  - Driving dimension of type "angle" targeting a single arc entity drives the absolute sweep (end − start).
+  - Jacobian-rank analysis automatically accounts for the new variables.
+  - New test `test_arc_sweep_angle_dimension` verifies sweep adjustment and under-constrained residual DOF.
   - Research note updated.
-  - Also fixed a misplaced concentric test that was nested inside the internal-tangent test.
 
 ### Next concrete tasks (Phase 5)
 1. Optional: further linear dimension line alignment to actual measured segment direction.
-2. Optional: arc start/end angles as free variables in the solver.
-3. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
-4. Optional: start isolating which constraints are redundant (QR / null-space based).
+2. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
+3. Optional: start isolating which constraints are redundant (QR / null-space based).
+4. Optional: arc endpoint coincidence / tangent-at-end residuals so free angles participate in point constraints.
 
 ## Recently Completed
+- Arc start/end angles as free variables + sweep dimension
 - Jacobian-rank based under/over/fully constrained detection
 - Internal tangent option for circle–circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
