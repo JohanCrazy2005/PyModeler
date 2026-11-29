@@ -288,3 +288,47 @@ def test_residual_reporting_present():
     assert isinstance(res["residuals"], list)
     assert "dof_estimate" in res
     assert isinstance(res["dof_estimate"], int)
+
+
+def test_tangent_line_circle():
+    """Line–circle tangent: distance from center to line equals radius."""
+    sk = Sketch("tan_lc")
+    # Horizontal line y=0 (fixed endpoints)
+    p1 = sk.add_point(0, 0, fixed=True)
+    p2 = sk.add_point(10, 0, fixed=True)
+    ln = sk.add_line(p1, p2)
+    # Circle center free; start above the line at y=3, radius locked at 2
+    c = sk.add_point(5, 3.0)
+    circ = sk.add_circle(c, 2.0)
+    sk.add_radius_dimension(circ, 2.0)
+    sk.add_tangent(ln, circ)
+    res = solve_sketch(sk)
+    assert res["success"]
+    center = sk.get_entity(c)
+    # Center should sit at y ≈ ±2
+    assert abs(abs(center["y"]) - 2.0) < 1e-3
+    tans = [r for r in res["residuals"] if r.get("type") == "tangent"]
+    assert len(tans) >= 1
+    assert tans[0]["residual_norm"] < 1e-3
+
+
+def test_tangent_circle_circle_external():
+    """Two circles external tangent: distance between centers equals sum of radii."""
+    sk = Sketch("tan_cc")
+    c1 = sk.add_point(0, 0, fixed=True)
+    circ1 = sk.add_circle(c1, 3.0)
+    sk.add_radius_dimension(circ1, 3.0)
+
+    c2 = sk.add_point(8, 1.0)  # roughly right of first, slightly off
+    circ2 = sk.add_circle(c2, 2.0)
+    sk.add_radius_dimension(circ2, 2.0)
+
+    sk.add_tangent(circ1, circ2)
+    res = solve_sketch(sk)
+    assert res["success"]
+    p2 = sk.get_entity(c2)
+    dist = (p2["x"] ** 2 + p2["y"] ** 2) ** 0.5
+    assert abs(dist - 5.0) < 1e-3  # 3 + 2
+    tans = [r for r in res["residuals"] if r.get("type") == "tangent"]
+    assert len(tans) >= 1
+    assert tans[0]["residual_norm"] < 1e-3
