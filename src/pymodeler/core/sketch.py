@@ -197,6 +197,9 @@ class Sketch:
     def add_tangent(self, entity_a: str, entity_b: str) -> str:
         return self.add_constraint("tangent", [entity_a, entity_b])
 
+    def add_concentric(self, circle_or_arc_a: str, circle_or_arc_b: str) -> str:
+        return self.add_constraint("concentric", [circle_or_arc_a, circle_or_arc_b])
+
     # --- Dimension helpers ---
 
     def add_dimension(

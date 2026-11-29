@@ -332,3 +332,25 @@ def test_tangent_circle_circle_external():
     tans = [r for r in res["residuals"] if r.get("type") == "tangent"]
     assert len(tans) >= 1
     assert tans[0]["residual_norm"] < 1e-3
+
+
+def test_concentric_constraint():
+    """Two circles concentric: centers coincide."""
+    sk = Sketch("conc")
+    c1 = sk.add_point(0, 0, fixed=True)
+    circ1 = sk.add_circle(c1, 4.0)
+    sk.add_radius_dimension(circ1, 4.0)
+
+    c2 = sk.add_point(3.5, 2.0)  # free center, offset
+    circ2 = sk.add_circle(c2, 1.5)
+    sk.add_radius_dimension(circ2, 1.5)
+
+    sk.add_concentric(circ1, circ2)
+    res = solve_sketch(sk)
+    assert res["success"]
+    p2 = sk.get_entity(c2)
+    assert abs(p2["x"]) < 1e-3
+    assert abs(p2["y"]) < 1e-3
+    cons = [r for r in res["residuals"] if r.get("type") == "concentric"]
+    assert len(cons) >= 1
+    assert cons[0]["residual_norm"] < 1e-3
