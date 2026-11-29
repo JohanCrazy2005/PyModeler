@@ -9,6 +9,7 @@ from pymodeler.core.sheet_metal import (
     SheetMetalRuleValidationError,
     validate_sheet_metal_rule_data,
     bend_allowance,
+    compute_flat_length,
     create_default_sheet_metal_rules,
 )
 
@@ -139,3 +140,63 @@ def test_default_rules():
 
 def test_bend_allowance_zero_angle():
     assert bend_allowance(1.5, 1.5, 0.4, 0.0) == 0.0
+
+
+def test_compute_flat_length_simple_l():
+    # Two flanges of 50 mm, one 90° bend, T=2, R=2, K=0.4
+    # BA ≈ 4.398
+    result = compute_flat_length(
+        flange_lengths=[50.0, 50.0],
+        bend_angles_deg=[90.0],
+        thickness=2.0,
+        bend_radius=2.0,
+        k_factor=0.4,
+    )
+    expected_ba = (math.pi / 180.0) * 90.0 * (2.0 + 0.4 * 2.0)
+    assert result["total_length"] == pytest.approx(100.0 + expected_ba)
+    assert len(result["bend_allowances"]) == 1
+    assert result["bend_allowances"][0] == pytest.approx(expected_ba)
+    assert result["flange_lengths"] == [50.0, 50.0]
+
+
+def test_compute_flat_length_u_shape():
+    # Three flanges, two 90° bends
+    result = compute_flat_length(
+        flange_lengths=[30.0, 80.0, 30.0],
+        bend_angles_deg=[90.0, 90.0],
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+    )
+    ba_one = bend_allowance(1.5, 1.5, 0.40, 90.0)
+    assert result["total_length"] == pytest.approx(140.0 + 2 * ba_one)
+    assert len(result["bend_allowances"]) == 2
+
+
+def test_compute_flat_length_no_bends():
+    result = compute_flat_length(
+        flange_lengths=[100.0],
+        bend_angles_deg=[],
+        thickness=1.0,
+        bend_radius=1.0,
+        k_factor=0.4,
+    )
+    assert result["total_length"] == 100.0
+    assert result["bend_allowances"] == []
+
+
+def test_compute_flat_length_invalid_counts():
+    with pytest.raises(ValueError, match="bend angles"):
+        compute_flat_length([10, 20], [90, 90], 1.0, 1.0, 0.4)
+    with pytest.raises(ValueError, match="at least one"):
+        compute_flat_length([], [], 1.0, 1.0, 0.4)
+    with pytest.raises(ValueError, match="non-negative"):
+        compute_flat_length([-5.0, 10.0], [90.0], 1.0, 1.0, 0.4)
+
+
+def test_compute_flat_length_uses_bend_allowance():
+    # Verify it delegates correctly
+    result = compute_flat_length([10.0, 20.0], [45.0], 2.0, 1.0, 0.33)
+    ba = bend_allowance(2.0, 1.0, 0.33, 45.0)
+    assert result["total_length"] == pytest.approx(30.0 + ba)
+    assert result["bend_allowances"][0] == pytest.approx(ba)
