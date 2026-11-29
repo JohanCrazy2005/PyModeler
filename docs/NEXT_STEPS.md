@@ -13,21 +13,24 @@ This file is updated by every automation run.
 **Phase 4 complete (stubs). Phase 5 foundations.**
 
 ### Done this run
-- Pure-Python faceted STEP export stub (`export_mesh_to_step`).
-  - Research notes in `docs/research/step-export.md`.
-  - Writes ISO-10303-21 with product structure, CARTESIAN_POINT vertices, and FACE / CLOSED_SHELL / MANIFOLD_SOLID_BREP for triangular faces.
-  - Tested with a unit cube (header, vertex count, face entities).
-  - Wired into `io/__init__.py`.
-  - Checklist item marked complete (stub level).
+- Sheet-metal unfold research + minimal flat-pattern helper (`compute_flat_length`).
+  - Research notes updated in `docs/research/sheet-metal.md` (Fusion Unfold vs Flat Pattern, Onshape simultaneous views).
+  - Pure function that sums straight flange lengths + bend allowances (using existing `bend_allowance`) for a linear chain.
+  - Assumes flange lengths are the flat segments between bend tangent points.
+  - Returns total developed length + per-bend allowances.
+  - Fully tested (L-shape, U-shape, no-bends, invalid inputs).
+  - Exported from `core/__init__.py`.
+  - Checklist Phase 5 sheet-metal unfold marked complete at stub level.
 
 ### Next concrete tasks (Phase 5)
 1. Lightweight improvements to the constraint solver stub (more constraint types or better residual reporting).
-2. Sheet-metal unfold research + minimal flat-pattern helper (from existing bend allowance).
+2. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
 3. Optional: more complex QtSvg icons if desired.
 4. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
 5. Optional: further linear dimension line alignment to actual measured segment direction.
 
 ## Recently Completed
+- Sheet-metal minimal flat-length helper
 - Pure-Python faceted STEP export stub
 - Better radial leaders for radius/diameter dimensions
 - Dimension line between extensions (standard CAD style)
@@ -78,7 +81,8 @@ This file is updated by every automation run.
 - Shell Boolean path requires `trimesh` + `manifold3d`; without them wall-stitch still works.
 - Note: `src/pymodeler/render/viewport.py` currently contains a placeholder string on main; do not let that block canvas work.
 - STEP export is a faceted stub only; do not claim analytic B-Rep fidelity.
+- Flat-length helper is a linear-chain stub only; do not claim full unfold / multi-body flat pattern.
 
 Keep PLAN, CHECKLIST, and NEXT_STEPS synchronized after every significant run.
 
-Last updated: 2026-11-28 (faceted STEP export stub)
+Last updated: 2026-11-28 (minimal sheet-metal flat-length helper)
