@@ -1,6 +1,6 @@
 # Sheet Metal / Panel Basics
 
-Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11-21.
+Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11-28.
 
 ## Fusion 360 / Autodesk Fusion
 - Dedicated **Sheet Metal** workspace / tab.
@@ -13,6 +13,7 @@ Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11
 - Flat pattern generation is first-class (DXF export for laser/waterjet/CNC).
 - Rules can be edited; changes propagate parametrically.
 - Bend allowance uses K-factor: BA = (π/180) × angle × (R + K × T).
+- **Unfold** (temporary, for editing across bends) is distinct from **Flat Pattern** (derived manufacturing representation with final reliefs and bend lines).
 
 ## Onshape
 - **Sheet Metal Model** feature starts a sheet-metal context (Convert / Extrude / Thicken).
@@ -46,12 +47,15 @@ Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11
 - New schema-validated **SheetMetalRule** (and SheetMetalRuleStore) capturing thickness, inside bend radius, K-factor, optional relief type and unit.
 - Helper `bend_allowance(thickness, radius, k_factor, angle_deg)` implementing the standard formula.
 - Starter rules (mild steel, aluminum) via `create_default_sheet_metal_rules()`.
-- No full flange feature or flat-pattern generator yet (later increments).
+- Minimal flat-pattern helper `compute_flat_length(...)` that sums straight flange lengths + bend allowances for a linear chain (stub for early manufacturing estimates; assumes flange lengths are between bend tangent points).
+- No full flange feature, multi-body unfold, bend deduction from outside dimensions, or graphical flat pattern yet (later increments).
 - Nesting remains a future stub (schema + simple rectangular packer planned next).
 - Aligns with existing MaterialStore (sheet materials can reference a rule later).
 
 ## References
-- Autodesk Fusion Sheet Metal help (flanges, rules, flat pattern)
-- Onshape Sheet Metal Model / tools documentation
+- Autodesk Fusion Sheet Metal help (flanges, rules, flat pattern, Unfold vs Flat Pattern)
+- Onshape Sheet Metal Model / tools documentation (simultaneous folded + flat views)
 - Mozaik nesting / Optimizer guides
 - Standard bend-allowance formula: BA = (π/180) × A × (R + K × T)
+
+Last updated: 2026-11-28 (minimal flat-length helper)
