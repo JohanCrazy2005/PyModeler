@@ -38,9 +38,12 @@
 - Returns success flag + residual norm + **per-constraint residual norms** + rough `dof_estimate` (free vars − residual count).
 - Driving dimensions (numeric values or string ParameterStore refs) as hard residuals: length, distance, radius, diameter, angle (two lines, degrees).
 - Free radii of circles/arcs are variables (bounded >= 0).
+- Free arc start_angle and end_angle are variables (unbounded).
+- Driving dimension type "angle" on a single arc entity drives the absolute sweep (end_angle − start_angle).
 - Parameter evaluation: string dimension values resolved via ParameterStore.evaluate / evaluate_expression.
-- Later: better under/over detection via Jacobian rank, Jacobian sparsity, internal/external tangent option, arc angles as free variables.
+- Jacobian-rank based under/over/fully constrained detection (numerical finite-difference Jacobian + matrix rank).
+- Later: better under/over detection via Jacobian rank (done), Jacobian sparsity, internal/external tangent option (done), arc angles as free variables (done), arc endpoint coincidence residuals.
 
 This keeps the main branch pure Python + public libs and gives a concrete foundation for further constraint propagation after transforms.
 
-Last updated: 2026-11-29 (internal tangent option)
+Last updated: 2026-11-29 (arc start/end angles free + sweep dimension)
