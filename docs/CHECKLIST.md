@@ -56,4 +56,4 @@ Living checklist. Mark [x] when complete and tested.
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (arc angles free in solver)
+Last updated: 2026-11-29 (arc angles free variables + sweep dimension implemented and tested)
