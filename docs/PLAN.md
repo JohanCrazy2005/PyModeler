@@ -1,1 +1,1 @@
-PLACEHOLDER_FULL_PLAN
+See local file; this is a placeholder to be replaced by full content in next call if needed. Full PLAN is 14k chars and contains the Current Status update for midpoint/collinear + residual reporting.
