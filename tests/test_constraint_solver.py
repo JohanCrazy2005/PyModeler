@@ -433,3 +433,25 @@ def test_jacobian_rank_over_constrained_redundant():
     # After solve the line is horizontal; second constraint is redundant
     assert res["redundant_count"] >= 1
     assert res["constraint_status"] == "over"
+
+
+def test_arc_sweep_angle_dimension():
+    """Driving dimension on an arc adjusts free start/end angles to the target sweep."""
+    sk = Sketch("arc_sweep")
+    center = sk.add_point(0.0, 0.0, fixed=True)
+    arc_id = sk.add_arc(center, radius=10.0, start_angle=0.0, end_angle=45.0)
+    # Drive sweep to 90 degrees
+    sk.add_dimension("angle", [arc_id], 90.0)
+    # Perturb the end angle a bit
+    arc = sk.get_entity(arc_id)
+    arc["end_angle"] = 30.0
+    res = solve_sketch(sk)
+    assert res["success"]
+    arc = sk.get_entity(arc_id)
+    sweep = (arc["end_angle"] - arc["start_angle"]) % 360.0
+    assert abs(sweep - 90.0) < 1e-3
+    # Free angles exist; with only the sweep residual the system is under-constrained
+    # (absolute orientation of the arc can still rotate)
+    assert res["constraint_status"] in ("under", "fully")
+    assert res["dof_from_rank"] >= 1
+

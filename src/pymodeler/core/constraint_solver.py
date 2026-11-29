@@ -1,7 +1,8 @@
 """Lightweight 2D geometric constraint solver stub.
 
 Uses scipy.optimize.least_squares to satisfy basic geometric constraints
-and driving dimensions by adjusting free point coordinates and free radii.
+and driving dimensions by adjusting free point coordinates, free radii,
+and free arc start/end angles.
 Fixed points and points locked by "fixed" constraints are held constant.
 
 Supported constraints (matching sketch schema):
@@ -13,6 +14,7 @@ Supported constraints (matching sketch schema):
 
 Supported driving dimensions (numeric values or string parameter refs via ParameterStore):
 - length (line), distance (two points), radius, diameter, angle (two lines, degrees)
+- angle on a single arc entity: drives the sweep (end_angle - start_angle)
 
 Returns residual reporting: per-constraint residual magnitudes for diagnostics.
 Basic Jacobian-rank analysis for under/over/fully constrained detection
@@ -143,10 +145,15 @@ def _analyze_jacobian_rank(residual_func, x: np.ndarray, tol: float = 1e-8) -> D
 
 
 def _compute_residuals(sketch, coords: Dict[str, Tuple[float, float]], radii: Dict[str, float],
-                       parameters: Optional[Any] = None) -> Tuple[List[float], List[dict]]:
-    """Compute residual vector and per-constraint residual reports."""
+                       parameters: Optional[Any] = None,
+                       angles: Optional[Dict[str, Tuple[float, float]]] = None) -> Tuple[List[float], List[dict]]:
+    """Compute residual vector and per-constraint residual reports.
+
+    angles: optional mapping arc_id -> (start_angle, end_angle) in degrees.
+    """
     res: List[float] = []
     reports: List[dict] = []
+    angles = angles or {}
 
     # Geometric constraints
     for con in sketch.constraints:
@@ -347,6 +354,20 @@ def _compute_residuals(sketch, coords: Dict[str, Tuple[float, float]], radii: Di
                 diff = min(delta, 360.0 - delta) - abs(val)
                 local_res.append(diff)
 
+        elif dtype == "angle" and len(ents) == 1:
+            # Driving sweep angle of a single arc (end_angle - start_angle)
+            eid = ents[0]
+            ent = sketch.get_entity(eid)
+            if ent and ent.get("type") == "arc":
+                if eid in angles:
+                    sa, ea = angles[eid]
+                else:
+                    sa = float(ent.get("start_angle", 0.0))
+                    ea = float(ent.get("end_angle", 90.0))
+                sweep = (ea - sa) % 360.0
+                # Residual drives the absolute sweep toward the absolute target value
+                local_res.append(sweep - abs(val))
+
         if local_res:
             res.extend(local_res)
             reports.append({
@@ -411,7 +432,13 @@ def solve_sketch(
         if ent.get("type") in ("circle", "arc"):
             free_radii.append(ent["id"])
 
-    if not free_points and not free_radii:
+    free_arc_angles: List[Tuple[str, str]] = []  # (arc_id, "start"|"end")
+    for ent in sketch.entities:
+        if ent.get("type") == "arc":
+            free_arc_angles.append((ent["id"], "start"))
+            free_arc_angles.append((ent["id"], "end"))
+
+    if not free_points and not free_radii and not free_arc_angles:
         return {"success": True, "cost": 0.0, "nfev": 0, "message": "no free variables",
                 "residuals": [], "dof_estimate": 0,
                 "jacobian_rank": 0, "dof_from_rank": 0, "redundant_count": 0, "constraint_status": "fully"}
@@ -419,6 +446,7 @@ def solve_sketch(
     # Index map
     idx: Dict[str, Tuple[int, int]] = {}
     radius_idx: Dict[str, int] = {}
+    angle_idx: Dict[Tuple[str, str], int] = {}  # (arc_id, which) -> index in x
     x0_list: List[float] = []
     offset = 0
     for pid in free_points:
@@ -432,6 +460,12 @@ def solve_sketch(
         r = float(ent.get("radius", 1.0))
         radius_idx[rid] = offset
         x0_list.append(max(r, 1e-6))
+        offset += 1
+    for aid, which in free_arc_angles:
+        ent = sketch.get_entity(aid)
+        ang = float(ent.get("start_angle" if which == "start" else "end_angle", 0.0))
+        angle_idx[(aid, which)] = offset
+        x0_list.append(ang)
         offset += 1
     x0 = np.asarray(x0_list, dtype=float)
 
@@ -450,7 +484,24 @@ def solve_sketch(
             if ent.get("type") in ("circle", "arc") and ent["id"] not in radii:
                 radii[ent["id"]] = float(ent.get("radius", 1.0))
 
-        res_list, _ = _compute_residuals(sketch, coords, radii, parameters)
+        angles: Dict[str, Tuple[float, float]] = {}
+        # Pre-populate from current entities
+        for ent in sketch.entities:
+            if ent.get("type") == "arc":
+                angles[ent["id"]] = (
+                    float(ent.get("start_angle", 0.0)),
+                    float(ent.get("end_angle", 90.0)),
+                )
+        # Override with free variables
+        for (aid, which), ia in angle_idx.items():
+            sa, ea = angles.get(aid, (0.0, 90.0))
+            if which == "start":
+                sa = float(x[ia])
+            else:
+                ea = float(x[ia])
+            angles[aid] = (sa, ea)
+
+        res_list, _ = _compute_residuals(sketch, coords, radii, parameters, angles)
         return np.asarray(res_list, dtype=float) if res_list else np.array([], dtype=float)
 
     init_res = residual(x0)
@@ -466,7 +517,21 @@ def solve_sketch(
         for ent in sketch.entities:
             if ent.get("type") in ("circle", "arc") and ent["id"] not in radii:
                 radii[ent["id"]] = float(ent.get("radius", 1.0))
-        _, reports = _compute_residuals(sketch, coords, radii, parameters)
+        angles = {}
+        for ent in sketch.entities:
+            if ent.get("type") == "arc":
+                angles[ent["id"]] = (
+                    float(ent.get("start_angle", 0.0)),
+                    float(ent.get("end_angle", 90.0)),
+                )
+        for (aid, which), ia in angle_idx.items():
+            sa, ea = angles.get(aid, (0.0, 90.0))
+            if which == "start":
+                sa = float(x0[ia])
+            else:
+                ea = float(x0[ia])
+            angles[aid] = (sa, ea)
+        _, reports = _compute_residuals(sketch, coords, radii, parameters, angles)
         analysis = _analyze_jacobian_rank(residual, x0)
         return {"success": True, "cost": 0.0, "nfev": 0, "message": "already satisfied",
                 "residuals": reports, "dof_estimate": len(x0) - init_res.size,
@@ -487,6 +552,11 @@ def solve_sketch(
         ent = sketch.get_entity(rid)
         if ent is not None:
             ent["radius"] = float(max(result.x[ir], 0.0))
+    for (aid, which), ia in angle_idx.items():
+        ent = sketch.get_entity(aid)
+        if ent is not None:
+            key = "start_angle" if which == "start" else "end_angle"
+            ent[key] = float(result.x[ia])
 
     sketch.validate()
 
@@ -502,7 +572,21 @@ def solve_sketch(
     for ent in sketch.entities:
         if ent.get("type") in ("circle", "arc") and ent["id"] not in radii:
             radii[ent["id"]] = float(ent.get("radius", 1.0))
-    _, reports = _compute_residuals(sketch, coords, radii, parameters)
+    angles = {}
+    for ent in sketch.entities:
+        if ent.get("type") == "arc":
+            angles[ent["id"]] = (
+                float(ent.get("start_angle", 0.0)),
+                float(ent.get("end_angle", 90.0)),
+            )
+    for (aid, which), ia in angle_idx.items():
+        sa, ea = angles.get(aid, (0.0, 90.0))
+        if which == "start":
+            sa = float(final_x[ia])
+        else:
+            ea = float(final_x[ia])
+        angles[aid] = (sa, ea)
+    _, reports = _compute_residuals(sketch, coords, radii, parameters, angles)
     n_vars = len(x0)
     final_res = residual(final_x)
     n_eq = int(final_res.size)
@@ -517,3 +601,4 @@ def solve_sketch(
         "dof_estimate": max(0, n_vars - n_eq),
         **analysis,
     }
+
