@@ -46,9 +46,12 @@ Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11
 ## PyModeler design decisions (this increment)
 - New schema-validated **SheetMetalRule** (and SheetMetalRuleStore) capturing thickness, inside bend radius, K-factor, optional relief type and unit.
 - Helper `bend_allowance(thickness, radius, k_factor, angle_deg)` implementing the standard formula.
+- Helper `bend_deduction(...)` = 2*(R+T)*tan(θ/2) - BA for outside-dimension workflows.
 - Starter rules (mild steel, aluminum) via `create_default_sheet_metal_rules()`.
 - Minimal flat-pattern helper `compute_flat_length(...)` that sums straight flange lengths + bend allowances for a linear chain (stub for early manufacturing estimates; assumes flange lengths are between bend tangent points).
-- No full flange feature, multi-body unfold, bend deduction from outside dimensions, or graphical flat pattern yet (later increments).
+- `compute_flat_length_from_outside(...)` that subtracts bend deductions from outside flange lengths.
+- `generate_flat_pattern_polyline(...)` producing a simple 2D point list + segment annotations (flange / bend zones) for linear chains (linear approximation of bend arcs for early visualization / DXF stubs).
+- No full flange feature, multi-body unfold, or graphical flat pattern yet (later increments).
 - Nesting remains a future stub (schema + simple rectangular packer planned next).
 - Aligns with existing MaterialStore (sheet materials can reference a rule later).
 
@@ -57,5 +60,6 @@ Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11
 - Onshape Sheet Metal Model / tools documentation (simultaneous folded + flat views)
 - Mozaik nesting / Optimizer guides
 - Standard bend-allowance formula: BA = (π/180) × A × (R + K × T)
+- Bend deduction: BD = 2 × (R + T) × tan(θ/2) − BA
 
-Last updated: 2026-11-28 (minimal flat-length helper)
+Last updated: 2026-11-28 (bend deduction + outside-length + polyline helpers)

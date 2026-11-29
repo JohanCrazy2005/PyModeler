@@ -9,7 +9,10 @@ from pymodeler.core.sheet_metal import (
     SheetMetalRuleValidationError,
     validate_sheet_metal_rule_data,
     bend_allowance,
+    bend_deduction,
     compute_flat_length,
+    compute_flat_length_from_outside,
+    generate_flat_pattern_polyline,
     create_default_sheet_metal_rules,
 )
 
@@ -200,3 +203,66 @@ def test_compute_flat_length_uses_bend_allowance():
     ba = bend_allowance(2.0, 1.0, 0.33, 45.0)
     assert result["total_length"] == pytest.approx(30.0 + ba)
     assert result["bend_allowances"][0] == pytest.approx(ba)
+
+
+def test_bend_deduction_90deg():
+    # For 90°, BD = 2*(R+T) - BA
+    T, R, K = 2.0, 2.0, 0.4
+    ba = bend_allowance(T, R, K, 90.0)
+    bd = bend_deduction(T, R, K, 90.0)
+    expected = 2.0 * (R + T) - ba
+    assert bd == pytest.approx(expected, abs=1e-9)
+    assert bd > 0
+
+
+def test_compute_flat_length_from_outside_simple_l():
+    # Outside lengths 50+50, one 90° bend → flat = 100 - BD
+    T, R, K = 2.0, 2.0, 0.4
+    result = compute_flat_length_from_outside(
+        outside_lengths=[50.0, 50.0],
+        bend_angles_deg=[90.0],
+        thickness=T,
+        bend_radius=R,
+        k_factor=K,
+    )
+    bd = bend_deduction(T, R, K, 90.0)
+    assert result["total_length"] == pytest.approx(100.0 - bd)
+    assert len(result["bend_deductions"]) == 1
+    assert result["bend_deductions"][0] == pytest.approx(bd)
+
+
+def test_generate_flat_pattern_polyline_l_shape():
+    result = generate_flat_pattern_polyline(
+        flange_lengths=[40.0, 30.0],
+        bend_angles_deg=[90.0],
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+    )
+    assert len(result["points"]) == 4  # start + flange1 + bend + flange2
+    assert len(result["segments"]) == 3
+    assert result["segments"][0]["type"] == "flange"
+    assert result["segments"][1]["type"] == "bend"
+    assert result["segments"][2]["type"] == "flange"
+    # total length matches helper
+    assert result["total_length"] == pytest.approx(
+        compute_flat_length([40.0, 30.0], [90.0], 1.5, 1.5, 0.40)["total_length"]
+    )
+    # points are sequential and finite
+    for p in result["points"]:
+        assert all(math.isfinite(c) for c in p)
+
+
+def test_generate_flat_pattern_polyline_no_bends():
+    result = generate_flat_pattern_polyline(
+        flange_lengths=[25.0],
+        bend_angles_deg=[],
+        thickness=1.0,
+        bend_radius=1.0,
+        k_factor=0.4,
+    )
+    assert len(result["points"]) == 2
+    assert result["points"][1][0] == pytest.approx(25.0)
+    assert result["points"][1][1] == pytest.approx(0.0)
+    assert result["total_length"] == 25.0
+

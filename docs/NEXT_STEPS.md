@@ -13,22 +13,23 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- Lightweight constraint solver improvements:
-  - Added **midpoint** constraint (point coincides with midpoint of a line).
-  - Added **collinear** constraint (two lines share the same infinite line via cross-product residual).
-  - Residual reporting: return dict now includes `residuals` list of per-constraint residual norms and rough `dof_estimate` (free variables − residual count).
-  - Research notes updated in `docs/research/constraint-solver-stub.md`.
-  - Fully tested (midpoint placement, collinear alignment, residual presence).
-  - Checklist Phase 5 lightweight solver item marked complete at this level.
+- Sheet-metal richer flat-pattern helpers:
+  - Added `bend_deduction` (outside-to-outside: 2*(R+T)*tan(θ/2) - BA).
+  - Added `compute_flat_length_from_outside` for shop-style outside flange dimensions.
+  - Added `generate_flat_pattern_polyline` producing simple 2D points + segment annotations (flange / bend zones) for linear chains.
+  - Research notes updated in `docs/research/sheet-metal.md`.
+  - Fully tested (deduction formula, outside-length total, polyline structure and length consistency).
+  - Checklist Phase 5 sheet-metal item extended.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
-2. Optional: more complex QtSvg icons if desired.
-3. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
-4. Optional: further linear dimension line alignment to actual measured segment direction.
-5. Optional: tangent constraint residual (line-circle or circle-circle).
+1. Optional: tangent constraint residual (line-circle or circle-circle).
+2. Optional: further linear dimension line alignment to actual measured segment direction.
+3. Optional: more complex QtSvg icons if desired.
+4. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
+5. Optional: true arc approximation in flat-pattern polyline (instead of linear BA stub).
 
 ## Recently Completed
+- Sheet-metal bend deduction + outside-length + polyline helpers
 - Constraint solver midpoint + collinear + residual reporting
 - Sheet-metal minimal flat-length helper
 - Pure-Python faceted STEP export stub
@@ -48,27 +49,6 @@ This file is updated by every automation run.
 - Canvas badge polish (toggle, hover, double-click dimension edit)
 - Canvas constraint + dimension badges
 - Canvas multi-select + box select + restored working canvas
-- 3-point arc mode (arc3) + RenderHint fix
-- Arc mode full mouse interaction on canvas (3-click center/radius/end)
-- Canvas mode toolbar wiring + dimension labels + midpoint snap
-- Leader style UI control + export respect for ordinate/aligned
-- Expanded sketch canvas drawing + basic interactivity
-- Ordinate groups UI exposure + group_id/leader_style (prior)
-- Restored full DXF I/O module
-- Multi-feature ordinate dimension groups (`add_ordinate_group`)
-- Improved DIMENSION matching / angular recovery
-- Basic DIMENSION import recovery
-- Ordinate + aligned DIMENSION export
-- Better dimension placement (offset/side/angle + value-driven)
-- DXF diameter + angular DIMENSION export
-- DXF DIMENSION export for length/radius
-- DXF SPLINE/ELLIPSE approximation + TEXT stub
-- Boolean-based shell offset for closed inside shells (centroid scale — superseded)
-- DXF bulge-aware polyline import
-- True Archimedean + morphing spiral toolpaths
-- Robust manifold repair
-- Better shell openings
-- Full unit system with suffixes
 
 ## Notes for next agent
 - Prefer small, complete, tested increments. Never break main.
@@ -81,9 +61,9 @@ This file is updated by every automation run.
 - Shell Boolean path requires `trimesh` + `manifold3d`; without them wall-stitch still works.
 - Note: `src/pymodeler/render/viewport.py` currently contains a placeholder string on main; do not let that block canvas work.
 - STEP export is a faceted stub only; do not claim analytic B-Rep fidelity.
-- Flat-length helper is a linear-chain stub only; do not claim full unfold / multi-body flat pattern.
+- Flat-length / deduction / polyline helpers are linear-chain stubs only; do not claim full unfold / multi-body flat pattern.
 - Constraint solver residual reporting is a diagnostic aid (per-constraint norms); DOF is a rough count, not Jacobian rank.
 
 Keep PLAN, CHECKLIST, and NEXT_STEPS synchronized after every significant run.
 
-Last updated: 2026-11-28 (constraint solver midpoint/collinear + residual reporting)
+Last updated: 2026-11-28 (sheet-metal bend deduction + outside-length + polyline helpers)

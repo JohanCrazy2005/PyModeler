@@ -47,8 +47,9 @@ Living checklist. Mark [x] when complete and tested.
 ## Phase 5 – Later
 - [x] Lightweight constraint solver improvements (midpoint, collinear, residual reporting + dof_estimate)
 - [x] Sheet metal unfold (minimal flat-length helper stub)
+- [x] Sheet metal richer flat-pattern helpers (bend deduction, outside-length, simple 2D polyline)
 - [ ] Full constraint solver
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-28 (constraint solver midpoint/collinear + residual reporting)
+Last updated: 2026-11-28 (sheet-metal bend deduction + outside-length + polyline helpers)

@@ -1,1 +1,309 @@
-PLACEHOLDER_TO_BE_REPLACED
+"""Sheet-metal rules, bend allowance, and basic flat-pattern helpers.
+
+Pure-Python implementation aligned with Fusion / Onshape / Mozaik concepts.
+All major data validated against schemas/sheet_metal_rule.schema.json.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import uuid
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import jsonschema
+from jsonschema import Draft202012Validator
+
+_SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
+_SHEET_METAL_SCHEMA_PATH = _SCHEMA_DIR / "sheet_metal_rule.schema.json"
+
+with open(_SHEET_METAL_SCHEMA_PATH, encoding="utf-8") as f:
+    SHEET_METAL_SCHEMA = json.load(f)
+
+_SHEET_METAL_VALIDATOR = Draft202012Validator(SHEET_METAL_SCHEMA)
+
+
+class SheetMetalRuleValidationError(ValueError):
+    """Raised when sheet-metal rule data fails schema validation."""
+
+
+def validate_sheet_metal_rule_data(data: dict) -> None:
+    """Validate a dict against the SheetMetalRuleStore JSON Schema."""
+    errors = sorted(_SHEET_METAL_VALIDATOR.iter_errors(data), key=lambda e: e.path)
+    if errors:
+        messages = [f"{list(e.path)}: {e.message}" for e in errors]
+        raise SheetMetalRuleValidationError(
+            "Sheet metal rule schema validation failed:\n" + "\n".join(messages)
+        )
+
+
+def bend_allowance(
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    angle_deg: float,
+) -> float:
+    """Standard bend allowance: BA = (π/180) * angle * (R + K * T).
+
+    Angle is the bend angle (degrees, 0–180 typical).
+    Returns the length of the neutral-axis arc.
+    """
+    if thickness <= 0:
+        raise ValueError("thickness must be positive")
+    if bend_radius < 0:
+        raise ValueError("bend_radius must be non-negative")
+    if not (0 <= k_factor <= 0.5):
+        raise ValueError("k_factor must be in [0, 0.5]")
+    if angle_deg < 0:
+        raise ValueError("angle_deg must be non-negative")
+    if angle_deg == 0:
+        return 0.0
+    return (math.pi / 180.0) * angle_deg * (bend_radius + k_factor * thickness)
+
+
+def bend_deduction(
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    angle_deg: float,
+) -> float:
+    """Bend deduction (outside-to-outside): BD = 2 * (R + T) * tan(θ/2) - BA.
+
+    Useful when flange lengths are given as outside dimensions.
+    """
+    ba = bend_allowance(thickness, bend_radius, k_factor, angle_deg)
+    half = math.radians(angle_deg / 2.0)
+    outside_setback = (bend_radius + thickness) * math.tan(half)
+    return 2.0 * outside_setback - ba
+
+
+def compute_flat_length(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+) -> Dict[str, Any]:
+    """Minimal linear-chain flat length (tangent-to-tangent flange lengths + BAs).
+
+    flange_lengths: straight lengths between bend tangent points.
+    bend_angles_deg: one per bend (len == len(flanges) - 1).
+    """
+    if not flange_lengths:
+        raise ValueError("at least one flange length required")
+    if any(fl < 0 for fl in flange_lengths):
+        raise ValueError("flange lengths must be non-negative")
+    if len(bend_angles_deg) != len(flange_lengths) - 1:
+        raise ValueError("bend angles count must be flange count - 1")
+
+    bas = [
+        bend_allowance(thickness, bend_radius, k_factor, ang)
+        for ang in bend_angles_deg
+    ]
+    total = sum(flange_lengths) + sum(bas)
+    return {
+        "total_length": total,
+        "flange_lengths": list(flange_lengths),
+        "bend_allowances": bas,
+        "bend_angles_deg": list(bend_angles_deg),
+    }
+
+
+def compute_flat_length_from_outside(
+    outside_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+) -> Dict[str, Any]:
+    """Flat length when given outside flange dimensions (common shop practice).
+
+    Subtracts bend deductions for each bend.
+    """
+    if not outside_lengths:
+        raise ValueError("at least one outside length required")
+    if any(ol < 0 for ol in outside_lengths):
+        raise ValueError("outside lengths must be non-negative")
+    if len(bend_angles_deg) != len(outside_lengths) - 1:
+        raise ValueError("bend angles count must be outside length count - 1")
+
+    bds = [
+        bend_deduction(thickness, bend_radius, k_factor, ang)
+        for ang in bend_angles_deg
+    ]
+    total = sum(outside_lengths) - sum(bds)
+    return {
+        "total_length": total,
+        "outside_lengths": list(outside_lengths),
+        "bend_deductions": bds,
+        "bend_angles_deg": list(bend_angles_deg),
+    }
+
+
+def generate_flat_pattern_polyline(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    start_x: float = 0.0,
+    start_y: float = 0.0,
+    start_angle_deg: float = 0.0,
+) -> Dict[str, Any]:
+    """Simple 2D polyline of a linear chain (flanges + bend zones).
+
+    Returns ordered points and segment annotations (straight / bend).
+    Bend zones are represented as short arcs approximated by the BA length
+    along the current direction (linear approximation for early visualization).
+    """
+    result = compute_flat_length(
+        flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor
+    )
+    points: List[Tuple[float, float]] = [(start_x, start_y)]
+    segments: List[dict] = []
+    x, y = start_x, start_y
+    heading = math.radians(start_angle_deg)
+
+    for i, fl in enumerate(flange_lengths):
+        # straight flange
+        dx = fl * math.cos(heading)
+        dy = fl * math.sin(heading)
+        x += dx
+        y += dy
+        points.append((x, y))
+        segments.append({"type": "flange", "index": i, "length": fl, "end": (x, y)})
+
+        if i < len(bend_angles_deg):
+            ba = result["bend_allowances"][i]
+            ang = math.radians(bend_angles_deg[i])
+            # approximate bend zone as straight of length BA in current heading
+            # then rotate heading by the bend angle (positive = left / CCW)
+            dx = ba * math.cos(heading)
+            dy = ba * math.sin(heading)
+            x += dx
+            y += dy
+            points.append((x, y))
+            segments.append({
+                "type": "bend",
+                "index": i,
+                "length": ba,
+                "angle_deg": bend_angles_deg[i],
+                "end": (x, y),
+            })
+            heading += ang
+
+    return {
+        "points": points,
+        "segments": segments,
+        "total_length": result["total_length"],
+        "bend_allowances": result["bend_allowances"],
+    }
+
+
+class SheetMetalRuleStore:
+    """Schema-validated library of sheet-metal rules."""
+
+    def __init__(self, name: str = "Sheet Metal Rules", store_id: Optional[str] = None):
+        self.id = store_id or str(uuid.uuid4())
+        self.name = name
+        self.rules: List[dict] = []
+
+    def __len__(self) -> int:
+        return len(self.rules)
+
+    def validate(self) -> None:
+        validate_sheet_metal_rule_data(self.to_dict())
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "rules": [dict(r) for r in self.rules],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SheetMetalRuleStore":
+        validate_sheet_metal_rule_data(data)
+        store = cls(name=data.get("name", "Sheet Metal Rules"), store_id=data.get("id"))
+        store.rules = [dict(r) for r in data.get("rules", [])]
+        return store
+
+    def add(
+        self,
+        name: str,
+        thickness: float,
+        bend_radius: float,
+        k_factor: float,
+        relief_type: str = "rectangular",
+        unit: str = "mm",
+        comment: str = "",
+        rule_id: Optional[str] = None,
+    ) -> dict:
+        if self.get(name) is not None:
+            raise SheetMetalRuleValidationError(f"Rule name '{name}' already exists")
+        rule = {
+            "id": rule_id or str(uuid.uuid4()),
+            "name": name,
+            "thickness": float(thickness),
+            "bend_radius": float(bend_radius),
+            "k_factor": float(k_factor),
+            "relief_type": relief_type,
+            "unit": unit,
+            "comment": comment,
+        }
+        self.rules.append(rule)
+        self.validate()
+        return rule
+
+    def get(self, name_or_id: str) -> Optional[dict]:
+        for r in self.rules:
+            if r.get("name") == name_or_id or r.get("id") == name_or_id:
+                return r
+        return None
+
+    def remove(self, name_or_id: str) -> bool:
+        before = len(self.rules)
+        self.rules = [
+            r for r in self.rules
+            if r.get("name") != name_or_id and r.get("id") != name_or_id
+        ]
+        if len(self.rules) < before:
+            self.validate()
+            return True
+        return False
+
+    def names(self) -> List[str]:
+        return [r["name"] for r in self.rules]
+
+
+def create_default_sheet_metal_rules() -> SheetMetalRuleStore:
+    """Starter library with common mild-steel and aluminum rules."""
+    store = SheetMetalRuleStore(name="Default Sheet Metal Rules")
+    store.add(
+        "Mild Steel 1.5mm",
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+        relief_type="rectangular",
+        unit="mm",
+        comment="Common air-bend starting point",
+    )
+    store.add(
+        "Mild Steel 2.0mm",
+        thickness=2.0,
+        bend_radius=2.0,
+        k_factor=0.40,
+        relief_type="rectangular",
+        unit="mm",
+    )
+    store.add(
+        "Aluminum 1.5mm",
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.38,
+        relief_type="rectangular",
+        unit="mm",
+        comment="Softer alloy, slightly lower K",
+    )
+    return store
