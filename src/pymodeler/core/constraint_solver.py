@@ -32,3 +32,14 @@ try:
     from scipy.optimize import least_squares
 except ImportError:  # pragma: no cover
     least_squares = None  # type: ignore
+
+
+def _point_xy(ent: dict) -> Tuple[float, float]:
+    return float(ent.get("x", 0.0)), float(ent.get("y", 0.0))
+
+
+def _line_ends(sketch, line_id: str) -> Optional[Tuple[str, str]]:
+    ent = sketch.get_entity(line_id)
+    if not ent or ent.get("type") != "line":
+        return None
+    return ent.get("start_point"), ent.get("end_point")
