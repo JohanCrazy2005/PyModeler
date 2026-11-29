@@ -5,13 +5,13 @@ High-level roadmap. Detailed task queue lives in NEXT_STEPS.md; completion track
 ## Current status (2026-11-29)
 - Phases 0–4 complete (sketching, parametric features, parts/assemblies, manufacturing helpers, viewport, advanced features, canvas/dimension polish, basic STEP stub).
 - Phase 5 in progress:
-  - Lightweight constraint solver: horizontal, vertical, coincident, parallel, perpendicular, equal, fixed, midpoint, collinear, **tangent** (line–circle + external circle–circle + **internal** circle–circle via parameters), **concentric**, residual reporting, dof_estimate, **Jacobian-rank under/over/fully status**.
+  - Lightweight constraint solver: horizontal, vertical, coincident, parallel, perpendicular, equal, fixed, midpoint, collinear, **tangent** (line–circle + external circle–circle + **internal** circle–circle via parameters), **concentric**, residual reporting, dof_estimate, **Jacobian-rank under/over/fully status**, **free arc start/end angles** + driving sweep dimension.
   - Sheet-metal: rule store, bend allowance, minimal flat-length helper.
   - Pure-Python faceted STEP export stub.
 
 ## Near-term Phase 5 priorities
-1. Arc start/end angles as free variables in the solver.
-2. Richer sheet-metal flat pattern (true arcs / multi-flange).
+1. Richer sheet-metal flat pattern (true arcs / multi-flange).
+2. Arc endpoint coincidence residuals (so free angles interact with point constraints).
 3. CAM toolpaths beyond stubs; more assembly mate types.
 
 ## Architecture constraints (unchanged)
