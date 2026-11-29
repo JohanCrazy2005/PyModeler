@@ -13,22 +13,24 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Implemented free arc start_angle / end_angle variables** in the constraint solver (code had been missing despite prior doc updates):
-  - Free variables collected for every arc alongside points and radii.
-  - Written back to the arc entities after solve.
-  - Driving dimension of type "angle" targeting a single arc entity drives the absolute sweep (end − start).
-  - Jacobian-rank analysis automatically accounts for the new variables.
-  - New test `test_arc_sweep_angle_dimension` verifies sweep adjustment and residual DOF.
-  - All existing solver tests still pass (25 total).
+- **Implemented arc endpoint coincidence residuals** so free start/end angles participate in point constraints:
+  - Coincident constraint now accepts a point and an arc (or two arcs).
+  - Endpoint selected via constraint parameters (`endpoint`, `a_end`, `b_end` = "start"|"end"; default "end").
+  - Residual drives the free angles (and free point / radius) so the computed endpoint coincides with the other entity.
+  - Optional `at_end` flag on tangent residual (line–arc) also forces the endpoint onto the line (bonus, not yet fully tested).
+  - New test `test_arc_endpoint_coincidence` verifies the point lands on the arc start after solve.
+  - Restored the full working constraint_solver.py (previous main was truncated to "see previous").
+  - All 26 solver tests pass.
 
 ### Next concrete tasks (Phase 5)
-1. **Arc endpoint coincidence / tangent-at-end residuals** so free angles participate in point constraints (highest value for making free angles useful).
-2. Optional: start isolating which constraints are redundant (QR / null-space based residual pruning).
-3. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
-4. Optional: further linear dimension line alignment to actual measured segment direction.
+1. Optional: start isolating which constraints are redundant (QR / null-space based residual pruning).
+2. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
+3. Optional: further linear dimension line alignment to actual measured segment direction.
+4. Optional: finish / test the tangent-at-end residual more thoroughly.
 
 ## Recently Completed
-- Arc start/end angles as free variables + sweep dimension (code + test)
+- Arc endpoint coincidence residuals (point ↔ arc end)
+- Arc start/end angles as free variables + sweep dimension
 - Jacobian-rank based under/over/fully constrained detection
 - Internal tangent option for circle–circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
