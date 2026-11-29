@@ -1,4 +1,4 @@
-# Lightweight 2D Constraint Solver Stub – Research Notes
+# Research: Lightweight 2D Constraint Solver Stub
 
 ## Fusion 360 / Onshape
 - Both use **variational geometric constraint solvers**.
@@ -24,19 +24,21 @@
   - Perpendicular: dot product = 0
   - Midpoint: point coordinates equal average of line ends
   - Collinear: cross product of first direction with connecting vector ≈ 0 + parallel directions
+  - Tangent line–circle: |distance(center, infinite line) − radius| = 0
+  - Tangent circle–circle (external): |distance(centers) − (r1+r2)| = 0
 - Fixed points are removed from the free variable vector.
 - Driving dimensions become equality residuals (or soft with high weight).
 
 ## PyModeler stub plan / status
 - Pure scipy + numpy implementation (no C++ dependency).
-- Handles common constraints present in the schema: horizontal, vertical, equal, coincident, parallel, perpendicular, fixed, **midpoint**, **collinear**.
+- Handles common constraints present in the schema: horizontal, vertical, equal, coincident, parallel, perpendicular, fixed, **midpoint**, **collinear**, **tangent** (line–circle and circle–circle external).
 - Method `Sketch.solve(max_nfev=100, parameters=None)` that updates point coordinates in-place.
 - Returns success flag + residual norm + **per-constraint residual norms** + rough `dof_estimate` (free vars − residual count).
 - Driving dimensions (numeric values or string ParameterStore refs) as hard residuals: length, distance, radius, diameter, angle (two lines, degrees).
 - Free radii of circles/arcs are variables (bounded >= 0).
 - Parameter evaluation: string dimension values resolved via ParameterStore.evaluate / evaluate_expression.
-- Later: full expression evaluation in dimension values (done: arithmetic + trig/unit functions), tangent, better under/over detection via Jacobian rank, Jacobian sparsity, arc angles as free variables.
+- Later: better under/over detection via Jacobian rank, Jacobian sparsity, internal/external tangent option, concentric, arc angles as free variables.
 
 This keeps the main branch pure Python + public libs and gives a concrete foundation for further constraint propagation after transforms.
 
-Last updated: 2026-11-28 (midpoint + collinear + residual reporting)
+Last updated: 2026-11-29 (tangent line–circle + circle–circle external)
