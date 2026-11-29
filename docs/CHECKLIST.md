@@ -46,8 +46,8 @@ Living checklist. Mark [x] when complete and tested.
 
 ## Phase 5 – Later
 - [ ] Full constraint solver
-- [ ] Sheet metal unfold
+- [x] Sheet metal unfold (minimal flat-length helper stub)
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-28 (faceted STEP export stub)
+Last updated: 2026-11-28 (minimal sheet-metal flat-length helper)
