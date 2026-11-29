@@ -8,12 +8,13 @@ Supported constraints (matching sketch schema):
 - horizontal, vertical, equal (lengths), coincident, parallel, perpendicular, fixed
 - midpoint (point at midpoint of a line)
 - collinear (two lines share the same infinite line)
+- tangent (line–circle/arc or circle/arc–circle/arc; external for two circles)
 
 Supported driving dimensions (numeric values or string parameter refs via ParameterStore):
 - length (line), distance (two points), radius, diameter, angle (two lines, degrees)
 
 Returns residual reporting: per-constraint residual magnitudes for diagnostics.
-Not a full production solver (no tangent, under/over detection via Jacobian rank, Jacobian sparsity).
+Not a full production solver (no under/over detection via Jacobian rank, Jacobian sparsity).
 """
 
 from __future__ import annotations
@@ -37,6 +38,19 @@ def _line_ends(sketch, line_id: str) -> Optional[Tuple[str, str]]:
     if not ent or ent.get("type") != "line":
         return None
     return ent.get("start_point"), ent.get("end_point")
+
+
+def _circle_center_radius(sketch, eid: str, coords: Dict[str, Tuple[float, float]], radii: Dict[str, float]):
+    """Return (cx, cy, r) for a circle or arc entity, or None if unavailable."""
+    ent = sketch.get_entity(eid)
+    if not ent or ent.get("type") not in ("circle", "arc"):
+        return None
+    center_id = ent.get("center")
+    if center_id not in coords:
+        return None
+    cx, cy = coords[center_id]
+    r = float(radii.get(eid, ent.get("radius", 0.0)))
+    return cx, cy, r
 
 
 def _resolve_dimension_value(val: Any, parameters: Optional[Any] = None) -> Optional[float]:
@@ -164,6 +178,42 @@ def _compute_residuals(sketch, coords: Dict[str, Tuple[float, float]], radii: Di
                 local_res.append(dx1 * dyc - dy1 * dxc)
                 # and directions parallel (so whole second segment is on the line)
                 local_res.append(dx1 * dy2 - dy1 * dx2)
+
+        elif ctype == "tangent" and len(ents) >= 2:
+            a, b = ents[0], ents[1]
+            ent_a = sketch.get_entity(a)
+            ent_b = sketch.get_entity(b)
+            type_a = ent_a.get("type") if ent_a else None
+            type_b = ent_b.get("type") if ent_b else None
+
+            # Normalize so line is first when mixed
+            if type_a in ("circle", "arc") and type_b == "line":
+                a, b = b, a
+                type_a, type_b = type_b, type_a
+
+            if type_a == "line" and type_b in ("circle", "arc"):
+                ends = _line_ends(sketch, a)
+                circ = _circle_center_radius(sketch, b, coords, radii)
+                if ends and circ and ends[0] in coords and ends[1] in coords:
+                    x1, y1 = coords[ends[0]]
+                    x2, y2 = coords[ends[1]]
+                    cx, cy, r = circ
+                    dx, dy = x2 - x1, y2 - y1
+                    length = np.hypot(dx, dy)
+                    if length > 1e-12:
+                        # signed distance from center to infinite line
+                        dist = abs(dx * (y1 - cy) - dy * (x1 - cx)) / length
+                        local_res.append(dist - r)
+
+            elif type_a in ("circle", "arc") and type_b in ("circle", "arc"):
+                c1 = _circle_center_radius(sketch, a, coords, radii)
+                c2 = _circle_center_radius(sketch, b, coords, radii)
+                if c1 and c2:
+                    cx1, cy1, r1 = c1
+                    cx2, cy2, r2 = c2
+                    d = np.hypot(cx2 - cx1, cy2 - cy1)
+                    # External tangent residual (most common CAD default)
+                    local_res.append(d - (r1 + r2))
 
         if local_res:
             res.extend(local_res)
