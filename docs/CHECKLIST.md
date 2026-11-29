@@ -51,8 +51,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Concentric constraint residual (circle/arc centers coincide)
 - [x] Internal tangent option for circle–circle (via parameters.internal)
 - [x] Jacobian-rank based under/over/fully constrained detection (numerical Jacobian + matrix rank)
+- [x] Arc start/end angles as free variables in the solver + driving sweep angle dimension
 - [ ] Full constraint solver
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (Jacobian-rank DOF analysis)
+Last updated: 2026-11-29 (arc angles free in solver)
