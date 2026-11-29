@@ -13,22 +13,21 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- Restored awareness that remote sheet_metal already had bend_deduction / polyline helpers.
-- Added **tangent** constraint residual to the lightweight solver:
-  - Line–circle/arc: distance from center to infinite line equals radius.
-  - Circle/arc–circle/arc: external tangent (`dist(centers) == r1 + r2`).
-  - Helper `_circle_center_radius`; residual reporting includes tangent entries.
-  - Tests: `test_tangent_line_circle`, `test_tangent_circle_circle_external`.
-  - Research notes and checklist updated.
+- Added **concentric** constraint residual to the lightweight solver:
+  - Two circles/arcs: centers coincide (`dx == 0`, `dy == 0`).
+  - Uses existing `_circle_center_radius` helper.
+  - `Sketch.add_concentric(circle_a, circle_b)` convenience API.
+  - Tests: `test_concentric_circles`, `test_concentric_circle_arc`.
+  - Research note and checklist updated.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: concentric constraint residual (centers coincide for two circles/arcs).
-2. Optional: internal tangent option for circle–circle (via constraint parameters or min residual).
-3. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
-4. Optional: further linear dimension line alignment to actual measured segment direction.
-5. Optional: start Jacobian-rank based under/over-constrained detection.
+1. Optional: internal tangent option for circle–circle (via constraint parameters or min residual).
+2. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
+3. Optional: further linear dimension line alignment to actual measured segment direction.
+4. Optional: start Jacobian-rank based under/over-constrained detection.
 
 ## Recently Completed
+- Concentric constraint residual (circle/arc centers coincide)
 - Tangent constraint residual (line–circle + external circle–circle)
 - Constraint solver midpoint + collinear + residual reporting
 - Sheet-metal minimal flat-length helper + bend deduction / polyline helpers

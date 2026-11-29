@@ -48,8 +48,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Lightweight constraint solver improvements (midpoint, collinear, residual reporting + dof_estimate)
 - [x] Sheet metal unfold (minimal flat-length helper stub)
 - [x] Tangent constraint residual (line–circle + circle–circle external)
+- [x] Concentric constraint residual (circle/arc centers coincide)
 - [ ] Full constraint solver
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (tangent residual + restore sheet_metal.py)
+Last updated: 2026-11-29 (concentric residual)
