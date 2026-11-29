@@ -42,8 +42,14 @@
 - Driving dimension type "angle" on a single arc entity drives the absolute sweep (end_angle − start_angle).
 - Parameter evaluation: string dimension values resolved via ParameterStore.evaluate / evaluate_expression.
 - Jacobian-rank based under/over/fully constrained detection (numerical finite-difference Jacobian + matrix rank).
-- Later: better under/over detection via Jacobian rank (done), Jacobian sparsity, internal/external tangent option (done), arc angles as free variables (done), arc endpoint coincidence residuals.
+- Later: better under/over detection via Jacobian rank (done), Jacobian sparsity, internal/external tangent option (done), arc angles as free variables (done), arc endpoint coincidence residuals (done).
 
 This keeps the main branch pure Python + public libs and gives a concrete foundation for further constraint propagation after transforms.
 
-Last updated: 2026-11-29 (arc start/end angles free + sweep dimension)
+Last updated: 2026-11-29 (arc endpoint coincidence residuals)
+
+## Update 2026-11-29 (arc endpoint coincidence)
+- Coincident residual now supports point↔arc-endpoint and arc-endpoint↔arc-endpoint.
+- Endpoint selection via constraint parameters.endpoint / a_end / b_end ("start" or "end", default "end").
+- Uses free start_angle / end_angle / radius so free angles participate in point constraints.
+- Optional at_end flag on line–arc tangent residual forces the endpoint onto the infinite line.
