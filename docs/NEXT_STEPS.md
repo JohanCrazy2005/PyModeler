@@ -13,20 +13,23 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- Added **internal tangent** option for circle–circle (and circle–arc) constraints:
-  - Default remains external: center distance == r1 + r2.
-  - Set `parameters.internal = true` (or call `Sketch.add_tangent(a, b, internal=True)`) for internal: center distance == |r1 - r2|.
-  - Residual uses absolute difference; free radii and centers still adjusted by the least-squares solver.
-  - Tests: `test_tangent_circle_circle_internal`.
-  - Research note and checklist updated.
+- Added **Jacobian-rank based under/over/fully constrained detection**:
+  - Numerical finite-difference Jacobian of the residual function.
+  - Rank via `np.linalg.matrix_rank`.
+  - `dof_from_rank = n_vars − rank`, `redundant_count = n_eq − rank`.
+  - `constraint_status` ∈ {"under", "fully", "over"} reported in `solve_sketch` result.
+  - Tests for fully constrained fixed rectangle, under-constrained free point, and redundant horizontal.
+  - Research note updated.
+  - Also fixed a misplaced concentric test that was nested inside the internal-tangent test.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
-2. Optional: further linear dimension line alignment to actual measured segment direction.
-3. Optional: start Jacobian-rank based under/over-constrained detection.
-4. Optional: arc start/end angles as free variables in the solver.
+1. Optional: further linear dimension line alignment to actual measured segment direction.
+2. Optional: arc start/end angles as free variables in the solver.
+3. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
+4. Optional: start isolating which constraints are redundant (QR / null-space based).
 
 ## Recently Completed
+- Jacobian-rank based under/over/fully constrained detection
 - Internal tangent option for circle–circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
 - Tangent constraint residual (line–circle + external circle–circle)

@@ -15,7 +15,9 @@ Supported driving dimensions (numeric values or string parameter refs via Parame
 - length (line), distance (two points), radius, diameter, angle (two lines, degrees)
 
 Returns residual reporting: per-constraint residual magnitudes for diagnostics.
-Not a full production solver (no under/over detection via Jacobian rank, Jacobian sparsity).
+Basic Jacobian-rank analysis for under/over/fully constrained detection
+(numerical finite-difference Jacobian + matrix rank).
+Not a full production solver (no sparsity, no conflict isolation yet).
 """
 
 from __future__ import annotations
@@ -82,6 +84,62 @@ def _resolve_dimension_value(val: Any, parameters: Optional[Any] = None) -> Opti
         return float(val)
     except (TypeError, ValueError):
         return None
+
+
+def _numerical_jacobian(residual_func, x: np.ndarray, eps: float = 1e-6) -> np.ndarray:
+    """Finite-difference Jacobian of residual_func at x.
+
+    residual_func(x) -> 1D array of residuals.
+    Returns J with shape (n_residuals, n_variables).
+    """
+    x = np.asarray(x, dtype=float)
+    f0 = residual_func(x)
+    f0 = np.atleast_1d(np.asarray(f0, dtype=float))
+    n_res = f0.size
+    n_vars = x.size
+    J = np.zeros((n_res, n_vars), dtype=float)
+    for j in range(n_vars):
+        x_plus = x.copy()
+        x_plus[j] += eps
+        f_plus = np.atleast_1d(np.asarray(residual_func(x_plus), dtype=float))
+        # Handle size mismatch (shouldn't happen for consistent residual)
+        if f_plus.size != n_res:
+            f_plus = np.resize(f_plus, n_res)
+        J[:, j] = (f_plus - f0) / eps
+    return J
+
+
+def _analyze_jacobian_rank(residual_func, x: np.ndarray, tol: float = 1e-8) -> Dict[str, Any]:
+    """Compute numerical Jacobian rank and derived DOF / constraint status.
+
+    Returns dict with:
+        jacobian_rank, n_vars, n_eq, dof_from_rank, redundant_count, constraint_status
+    Status: "under" (dof > 0), "fully" (dof == 0 and no redundant), "over" (redundant > 0).
+    """
+    x = np.asarray(x, dtype=float)
+    J = _numerical_jacobian(residual_func, x)
+    n_vars = int(x.size)
+    n_eq = int(J.shape[0])
+    if n_eq == 0 or n_vars == 0:
+        rank = 0
+    else:
+        rank = int(np.linalg.matrix_rank(J, tol=tol))
+    dof = max(0, n_vars - rank)
+    redundant = max(0, n_eq - rank)
+    if redundant > 0:
+        status = "over"
+    elif dof > 0:
+        status = "under"
+    else:
+        status = "fully"
+    return {
+        "jacobian_rank": rank,
+        "n_vars": n_vars,
+        "n_eq": n_eq,
+        "dof_from_rank": dof,
+        "redundant_count": redundant,
+        "constraint_status": status,
+    }
 
 
 def _compute_residuals(sketch, coords: Dict[str, Tuple[float, float]], radii: Dict[str, float],
@@ -320,11 +378,16 @@ def solve_sketch(
             "message": str,
             "residuals": List[dict],  # per-constraint residual norms
             "dof_estimate": int,      # free vars - residual count (rough, not Jacobian rank)
+            "jacobian_rank": int,
+            "dof_from_rank": int,     # n_vars - rank (more accurate)
+            "redundant_count": int,
+            "constraint_status": str, # "under" | "fully" | "over"
         }
     """
     if least_squares is None:
         return {"success": False, "cost": float("inf"), "nfev": 0, "message": "scipy not available",
-                "residuals": [], "dof_estimate": 0}
+                "residuals": [], "dof_estimate": 0,
+                "jacobian_rank": 0, "dof_from_rank": 0, "redundant_count": 0, "constraint_status": "unknown"}
 
     # Collect free points (not fixed flag and not subject of a fixed constraint)
     locked: Set[str] = set()
@@ -350,7 +413,8 @@ def solve_sketch(
 
     if not free_points and not free_radii:
         return {"success": True, "cost": 0.0, "nfev": 0, "message": "no free variables",
-                "residuals": [], "dof_estimate": 0}
+                "residuals": [], "dof_estimate": 0,
+                "jacobian_rank": 0, "dof_from_rank": 0, "redundant_count": 0, "constraint_status": "fully"}
 
     # Index map
     idx: Dict[str, Tuple[int, int]] = {}
@@ -387,7 +451,7 @@ def solve_sketch(
                 radii[ent["id"]] = float(ent.get("radius", 1.0))
 
         res_list, _ = _compute_residuals(sketch, coords, radii, parameters)
-        return np.asarray(res_list, dtype=float) if res_list else np.zeros(1)
+        return np.asarray(res_list, dtype=float) if res_list else np.array([], dtype=float)
 
     init_res = residual(x0)
     if init_res.size == 0 or np.allclose(init_res, 0.0, atol=tol):
@@ -403,8 +467,10 @@ def solve_sketch(
             if ent.get("type") in ("circle", "arc") and ent["id"] not in radii:
                 radii[ent["id"]] = float(ent.get("radius", 1.0))
         _, reports = _compute_residuals(sketch, coords, radii, parameters)
+        analysis = _analyze_jacobian_rank(residual, x0)
         return {"success": True, "cost": 0.0, "nfev": 0, "message": "already satisfied",
-                "residuals": reports, "dof_estimate": len(x0) - init_res.size}
+                "residuals": reports, "dof_estimate": len(x0) - init_res.size,
+                **analysis}
 
     lower = np.full_like(x0, -np.inf)
     for ir in radius_idx.values():
@@ -438,7 +504,9 @@ def solve_sketch(
             radii[ent["id"]] = float(ent.get("radius", 1.0))
     _, reports = _compute_residuals(sketch, coords, radii, parameters)
     n_vars = len(x0)
-    n_eq = len(residual(final_x)) if residual(final_x).size > 0 else 0
+    final_res = residual(final_x)
+    n_eq = int(final_res.size)
+    analysis = _analyze_jacobian_rank(residual, final_x)
 
     return {
         "success": bool(result.success),
@@ -447,4 +515,5 @@ def solve_sketch(
         "message": str(result.message),
         "residuals": reports,
         "dof_estimate": max(0, n_vars - n_eq),
+        **analysis,
     }

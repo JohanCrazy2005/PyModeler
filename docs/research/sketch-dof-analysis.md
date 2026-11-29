@@ -17,8 +17,8 @@
 - Status is computed by the constraint solver and shown in real time.
 - Constraint Manager lists constraints with status.
 
-## Implementation Notes for PyModeler (stub)
-- Implement a simple DOF counting heuristic (not a full geometric solver yet):
+## Implementation Notes for PyModeler
+- Simple DOF counting heuristic (legacy):
   - Free point: 2 DOF
   - Fixed point: 0 DOF
   - Circle / Arc radius: +1 DOF (unless dimensioned)
@@ -30,6 +30,17 @@
   - "under" otherwise
   - "over" if remaining DOF < 0 (heuristic)
 - Use status to color entities on the sketch canvas: blue for under, black for fully.
-- Later: integrate a real 2D constraint solver (e.g. via scipy or a dedicated library) for accurate status and solving.
 
-Sources: Autodesk Fusion Help (Fully define and constrain sketches), Onshape Help, community discussions.
+### Jacobian-rank analysis (current increment)
+- After (or instead of pure count) evaluate the residual function’s numerical Jacobian via finite differences.
+- Rank of Jacobian = number of independent constraints/equations at the current configuration.
+- dof_from_rank = n_free_variables − rank.
+- redundant_count = n_equations − rank ( > 0 indicates dependent or conflicting constraints).
+- constraint_status:
+  - "under" if dof_from_rank > 0
+  - "fully" if dof_from_rank == 0 and redundant_count == 0
+  - "over" if redundant_count > 0
+- Reported in solve_sketch result dict alongside residual norms.
+- Note: rank is configuration-dependent; singular poses can temporarily lower rank. For production use, sample near the solved point or use structural analysis. This is a practical starting point used by many numerical GCS solvers (see FreeCAD discussions, Light & Gossard criterion, etc.).
+
+Sources: Autodesk Fusion Help (Fully define and constrain sketches), Onshape Help, community discussions, arXiv reviews on geometric constraint solving.

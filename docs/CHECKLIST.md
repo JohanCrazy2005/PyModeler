@@ -50,8 +50,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Tangent constraint residual (line–circle + circle–circle external)
 - [x] Concentric constraint residual (circle/arc centers coincide)
 - [x] Internal tangent option for circle–circle (via parameters.internal)
+- [x] Jacobian-rank based under/over/fully constrained detection (numerical Jacobian + matrix rank)
 - [ ] Full constraint solver
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (internal tangent option)
+Last updated: 2026-11-29 (Jacobian-rank DOF analysis)

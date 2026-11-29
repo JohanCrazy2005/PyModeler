@@ -355,6 +355,9 @@ def test_tangent_circle_circle_internal():
     tans = [r for r in res["residuals"] if r.get("type") == "tangent"]
     assert len(tans) >= 1
     assert tans[0]["residual_norm"] < 1e-3
+
+
+def test_concentric_constraint():
     """Two circles concentric: centers coincide."""
     sk = Sketch("conc")
     c1 = sk.add_point(0, 0, fixed=True)
@@ -374,3 +377,59 @@ def test_tangent_circle_circle_internal():
     cons = [r for r in res["residuals"] if r.get("type") == "concentric"]
     assert len(cons) >= 1
     assert cons[0]["residual_norm"] < 1e-3
+
+
+def test_jacobian_rank_fully_constrained_rectangle():
+    """Fully constrained rectangle should report status 'fully' and dof_from_rank == 0."""
+    sk = create_rectangle_sketch(width=10, height=5)
+    res = solve_sketch(sk)
+    assert res["success"]
+    assert "jacobian_rank" in res
+    assert "dof_from_rank" in res
+    assert "constraint_status" in res
+    # Fix one corner to remove rigid body and fully constrain
+    sk = Sketch("rect_fixed")
+    p1 = sk.add_point(0, 0, fixed=True)
+    p2 = sk.add_point(10, 0)
+    p3 = sk.add_point(10, 5)
+    p4 = sk.add_point(0, 5)
+    l1 = sk.add_line(p1, p2)
+    l2 = sk.add_line(p2, p3)
+    l3 = sk.add_line(p3, p4)
+    l4 = sk.add_line(p4, p1)
+    sk.add_horizontal(l1)
+    sk.add_horizontal(l3)
+    sk.add_vertical(l2)
+    sk.add_vertical(l4)
+    sk.add_length_dimension(l1, 10.0)
+    sk.add_length_dimension(l2, 5.0)
+    res = solve_sketch(sk)
+    assert res["success"]
+    assert res["constraint_status"] == "fully"
+    assert res["dof_from_rank"] == 0
+    assert res["redundant_count"] == 0
+
+
+def test_jacobian_rank_under_constrained():
+    """Free point with no constraints is under-constrained."""
+    sk = Sketch("under")
+    sk.add_point(1.0, 2.0)  # free
+    res = solve_sketch(sk)
+    assert res["success"]
+    assert res["constraint_status"] == "under"
+    assert res["dof_from_rank"] >= 2
+
+
+def test_jacobian_rank_over_constrained_redundant():
+    """Two identical horizontal constraints on the same line are redundant (over)."""
+    sk = Sketch("over")
+    p1 = sk.add_point(0, 0, fixed=True)
+    p2 = sk.add_point(5, 0.1)
+    ln = sk.add_line(p1, p2)
+    sk.add_horizontal(ln)
+    sk.add_horizontal(ln)  # duplicate
+    res = solve_sketch(sk)
+    assert res["success"]
+    # After solve the line is horizontal; second constraint is redundant
+    assert res["redundant_count"] >= 1
+    assert res["constraint_status"] == "over"
