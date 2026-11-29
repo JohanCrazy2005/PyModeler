@@ -102,6 +102,7 @@ from .sheet_metal import (
     SheetMetalRuleValidationError,
     validate_sheet_metal_rule_data,
     bend_allowance,
+    compute_flat_length,
     create_default_sheet_metal_rules,
 )
 from .toolpath import (
@@ -191,6 +192,7 @@ __all__ = [
     "SheetMetalRuleValidationError",
     "validate_sheet_metal_rule_data",
     "bend_allowance",
+    "compute_flat_length",
     "create_default_sheet_metal_rules",
     "NestingJob",
     "NestingValidationError",
