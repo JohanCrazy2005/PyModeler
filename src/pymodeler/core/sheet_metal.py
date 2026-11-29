@@ -181,6 +181,64 @@ def bend_allowance(
     return (math.pi / 180.0) * angle_deg * (bend_radius + k_factor * thickness)
 
 
+def compute_flat_length(
+    flange_lengths: List[float],
+    bend_angles_deg: List[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+) -> Dict[str, Any]:
+    """Minimal flat-pattern developed-length helper for a linear chain of flanges.
+
+    Computes the total developed (flat) length as the sum of the provided
+    straight flange lengths plus one bend allowance per bend.
+
+    This is a stub suitable for early manufacturing estimates. Flange lengths
+    are assumed to be the lengths of the flat segments between the tangent
+    points of the bends (the most common simple calculator convention).
+    It does not yet handle bend deduction from outside dimensions, multi-body
+    unfolding, reliefs, or non-linear (tree) flange topologies.
+
+    Args:
+        flange_lengths: Lengths of the straight segments. Must have
+            len(flange_lengths) == len(bend_angles_deg) + 1.
+        bend_angles_deg: Bend angles in degrees (positive). One per bend.
+        thickness: Sheet thickness T.
+        bend_radius: Inside bend radius R (same for all bends in this stub).
+        k_factor: K-factor (0 ≤ K ≤ 0.5).
+
+    Returns:
+        Dict with keys:
+            "total_length": float – developed flat length
+            "bend_allowances": List[float] – BA for each bend
+            "flange_lengths": List[float] – echo of input
+            "bend_angles_deg": List[float] – echo of input
+    """
+    if not flange_lengths:
+        raise ValueError("at least one flange length is required")
+    if len(bend_angles_deg) != len(flange_lengths) - 1:
+        raise ValueError(
+            f"expected {len(flange_lengths) - 1} bend angles for "
+            f"{len(flange_lengths)} flanges, got {len(bend_angles_deg)}"
+        )
+    for L in flange_lengths:
+        if L < 0:
+            raise ValueError("flange lengths must be non-negative")
+
+    allowances: List[float] = []
+    for ang in bend_angles_deg:
+        ba = bend_allowance(thickness, bend_radius, k_factor, ang)
+        allowances.append(ba)
+
+    total = sum(flange_lengths) + sum(allowances)
+    return {
+        "total_length": total,
+        "bend_allowances": allowances,
+        "flange_lengths": list(flange_lengths),
+        "bend_angles_deg": list(bend_angles_deg),
+    }
+
+
 def create_default_sheet_metal_rules() -> SheetMetalRuleStore:
     """Return a small starter library of common sheet-metal rules."""
     store = SheetMetalRuleStore(name="Default Sheet Metal Rules")
