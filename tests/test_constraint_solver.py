@@ -334,7 +334,27 @@ def test_tangent_circle_circle_external():
     assert tans[0]["residual_norm"] < 1e-3
 
 
-def test_concentric_constraint():
+def test_tangent_circle_circle_internal():
+    """Two circles internal tangent: distance between centers equals |r1 - r2|."""
+    sk = Sketch("tan_cc_int")
+    c1 = sk.add_point(0, 0, fixed=True)
+    circ1 = sk.add_circle(c1, 5.0)
+    sk.add_radius_dimension(circ1, 5.0)
+
+    # Free center starting outside; smaller circle
+    c2 = sk.add_point(3.0, 0.5)
+    circ2 = sk.add_circle(c2, 2.0)
+    sk.add_radius_dimension(circ2, 2.0)
+
+    sk.add_tangent(circ1, circ2, internal=True)
+    res = solve_sketch(sk)
+    assert res["success"]
+    p2 = sk.get_entity(c2)
+    dist = (p2["x"] ** 2 + p2["y"] ** 2) ** 0.5
+    assert abs(dist - 3.0) < 1e-3  # |5 - 2|
+    tans = [r for r in res["residuals"] if r.get("type") == "tangent"]
+    assert len(tans) >= 1
+    assert tans[0]["residual_norm"] < 1e-3
     """Two circles concentric: centers coincide."""
     sk = Sketch("conc")
     c1 = sk.add_point(0, 0, fixed=True)

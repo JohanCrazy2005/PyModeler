@@ -13,20 +13,21 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- Added **concentric** constraint residual to the lightweight solver:
-  - Two circles/arcs: centers coincide (`dx == 0`, `dy == 0`).
-  - Uses existing `_circle_center_radius` helper.
-  - `Sketch.add_concentric(circle_a, circle_b)` convenience API.
-  - Tests: `test_concentric_circles`, `test_concentric_circle_arc`.
+- Added **internal tangent** option for circle–circle (and circle–arc) constraints:
+  - Default remains external: center distance == r1 + r2.
+  - Set `parameters.internal = true` (or call `Sketch.add_tangent(a, b, internal=True)`) for internal: center distance == |r1 - r2|.
+  - Residual uses absolute difference; free radii and centers still adjusted by the least-squares solver.
+  - Tests: `test_tangent_circle_circle_internal`.
   - Research note and checklist updated.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: internal tangent option for circle–circle (via constraint parameters or min residual).
-2. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
-3. Optional: further linear dimension line alignment to actual measured segment direction.
-4. Optional: start Jacobian-rank based under/over-constrained detection.
+1. Optional: richer flat-pattern representation (simple 2D polyline of flanges + bend zones, or bend deduction from outside dimensions).
+2. Optional: further linear dimension line alignment to actual measured segment direction.
+3. Optional: start Jacobian-rank based under/over-constrained detection.
+4. Optional: arc start/end angles as free variables in the solver.
 
 ## Recently Completed
+- Internal tangent option for circle–circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
 - Tangent constraint residual (line–circle + external circle–circle)
 - Constraint solver midpoint + collinear + residual reporting

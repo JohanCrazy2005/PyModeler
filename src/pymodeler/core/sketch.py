@@ -194,8 +194,15 @@ class Sketch:
     def add_equal(self, entity_a: str, entity_b: str) -> str:
         return self.add_constraint("equal", [entity_a, entity_b])
 
-    def add_tangent(self, entity_a: str, entity_b: str) -> str:
-        return self.add_constraint("tangent", [entity_a, entity_b])
+    def add_tangent(self, entity_a: str, entity_b: str, internal: bool = False) -> str:
+        """Add a tangent constraint.
+
+        For two circles/arcs, internal=True requests internal tangency
+        (center distance == |r1 - r2|) instead of the default external
+        (center distance == r1 + r2).
+        """
+        params = {"internal": True} if internal else {}
+        return self.add_constraint("tangent", [entity_a, entity_b], parameters=params)
 
     def add_concentric(self, circle_or_arc_a: str, circle_or_arc_b: str) -> str:
         return self.add_constraint("concentric", [circle_or_arc_a, circle_or_arc_b])

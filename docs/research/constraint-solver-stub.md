@@ -26,13 +26,14 @@
   - Collinear: cross product of first direction with connecting vector ≈ 0 + parallel directions
   - Tangent line–circle: |distance(center, infinite line) − radius| = 0
   - Tangent circle–circle (external): |distance(centers) − (r1+r2)| = 0
+  - Tangent circle–circle (internal): |distance(centers) − |r1-r2|| = 0 (selected via constraint parameters.internal=true)
   - Concentric: center1.xy − center2.xy = 0
 - Fixed points are removed from the free variable vector.
 - Driving dimensions become equality residuals (or soft with high weight).
 
 ## PyModeler stub plan / status
 - Pure scipy + numpy implementation (no C++ dependency).
-- Handles common constraints present in the schema: horizontal, vertical, equal, coincident, parallel, perpendicular, fixed, **midpoint**, **collinear**, **tangent** (line–circle and circle–circle external), **concentric** (shared center).
+- Handles common constraints present in the schema: horizontal, vertical, equal, coincident, parallel, perpendicular, fixed, **midpoint**, **collinear**, **tangent** (line–circle and circle–circle external/internal), **concentric** (shared center).
 - Method `Sketch.solve(max_nfev=100, parameters=None)` that updates point coordinates in-place.
 - Returns success flag + residual norm + **per-constraint residual norms** + rough `dof_estimate` (free vars − residual count).
 - Driving dimensions (numeric values or string ParameterStore refs) as hard residuals: length, distance, radius, diameter, angle (two lines, degrees).
@@ -42,4 +43,4 @@
 
 This keeps the main branch pure Python + public libs and gives a concrete foundation for further constraint propagation after transforms.
 
-Last updated: 2026-11-29 (concentric residual)
+Last updated: 2026-11-29 (internal tangent option)

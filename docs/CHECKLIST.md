@@ -49,8 +49,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Sheet metal unfold (minimal flat-length helper stub)
 - [x] Tangent constraint residual (line–circle + circle–circle external)
 - [x] Concentric constraint residual (circle/arc centers coincide)
+- [x] Internal tangent option for circle–circle (via parameters.internal)
 - [ ] Full constraint solver
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (concentric residual)
+Last updated: 2026-11-29 (internal tangent option)

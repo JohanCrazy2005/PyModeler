@@ -8,7 +8,7 @@ Supported constraints (matching sketch schema):
 - horizontal, vertical, equal (lengths), coincident, parallel, perpendicular, fixed
 - midpoint (point at midpoint of a line)
 - collinear (two lines share the same infinite line)
-- tangent (line–circle/arc or circle/arc–circle/arc; external for two circles)
+- tangent (line–circle/arc or circle/arc–circle/arc; external by default, internal via parameters.internal=true for two circles)
 - concentric (centers of two circles/arcs coincide)
 
 Supported driving dimensions (numeric values or string parameter refs via ParameterStore):
@@ -213,8 +213,14 @@ def _compute_residuals(sketch, coords: Dict[str, Tuple[float, float]], radii: Di
                     cx1, cy1, r1 = c1
                     cx2, cy2, r2 = c2
                     d = np.hypot(cx2 - cx1, cy2 - cy1)
-                    # External tangent residual (most common CAD default)
-                    local_res.append(d - (r1 + r2))
+                    # Internal if constraint parameters request it; otherwise external (CAD default)
+                    params = con.get("parameters") or {}
+                    if params.get("internal"):
+                        # Internal tangent: centers distance equals |r1 - r2|
+                        local_res.append(d - abs(r1 - r2))
+                    else:
+                        # External tangent residual (most common CAD default)
+                        local_res.append(d - (r1 + r2))
 
         elif ctype == "concentric" and len(ents) >= 2:
             c1 = _circle_center_radius(sketch, ents[0], coords, radii)
