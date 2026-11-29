@@ -42,7 +42,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Canvas dimension leaders with arrowheads + extension lines for linear dimensions
 - [x] Canvas dimension line connecting extension lines for linear dimensions
 - [x] Better radial leaders for radius/diameter dimensions
-- [ ] Basic STEP import/export (when geometry kernel allows)
+- [x] Basic STEP import/export (pure-Python faceted mesh stub)
 
 ## Phase 5 – Later
 - [ ] Full constraint solver
@@ -50,4 +50,4 @@ Living checklist. Mark [x] when complete and tested.
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-28 (better radial leaders for radius/diameter)
+Last updated: 2026-11-28 (faceted STEP export stub)

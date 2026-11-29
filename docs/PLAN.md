@@ -14,7 +14,7 @@
 - `src/pymodeler/core/` – pure parametric logic (no Qt)
 - `src/pymodeler/ui/` – PyQt6 (feature tree, viewport, property panels, sketch editor)
 - `src/pymodeler/render/` – viewport
-- `src/pymodeler/io/` – import/export + manufacturing outputs (DXF via ezdxf)
+- `src/pymodeler/io/` – import/export + manufacturing outputs (DXF via ezdxf, STEP faceted stub)
 - `src/pymodeler/cam/` or manufacturing helpers (later)
 - `docs/research/` – feature research notes from Fusion / Onshape / Mozaik
 
@@ -29,6 +29,7 @@
 - Optional: manifold3d for robust Booleans, CadQuery / OCP later for B-Rep
 
 ## Current Status (2026-11-28)
+- Done: Pure-Python faceted STEP export stub (`export_mesh_to_step` writes ISO-10303-21 with vertices as CARTESIAN_POINT and triangular faces as FACE / CLOSED_SHELL / MANIFOLD_SOLID_BREP). Research in docs/research/step-export.md. Phase 4 checklist item complete at stub level.
 - Done: Canvas dimension leaders with arrowheads and short extension lines for linear dimensions. Research updated in docs/research/sketch-canvas-badges.md.
 - Done: Canvas dimension leader line visualization (axis-aligned for ordinate, straight for others). Research updated in docs/research/sketch-canvas-badges.md.
 - Done: Canvas ordinate badge alignment snapping (axis-aligned to origin + group-mate snap for stacked leaders). Research updated in docs/research/sketch-canvas-badges.md.
@@ -117,7 +118,8 @@
 45. (done) Canvas ordinate badge alignment snapping (axis-aligned leaders + group mate).
 46. (done) Canvas dimension leader line visualization.
 47. (done) Canvas dimension leaders with arrowheads + extension lines.
+48. (done) Pure-Python faceted STEP export stub.
 
 Keep PLAN, CHECKLIST, and NEXT_STEPS synchronized after every significant run.
 
-Last updated: 2026-11-28 (dimension leaders with arrowheads + extensions)
+Last updated: 2026-11-28 (faceted STEP export stub)

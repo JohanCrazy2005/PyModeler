@@ -1,0 +1,58 @@
+"""Tests for the faceted STEP export stub."""
+
+from pathlib import Path
+
+import pytest
+
+from pymodeler.core.mesh import Mesh
+from pymodeler.io.step import export_mesh_to_step
+
+
+def _cube_mesh() -> Mesh:
+    """Simple axis-aligned unit cube (12 triangles)."""
+    verts = [
+        [0, 0, 0],
+        [1, 0, 0],
+        [1, 1, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+        [1, 0, 1],
+        [1, 1, 1],
+        [0, 1, 1],
+    ]
+    # Two triangles per face
+    faces = [
+        [0, 1, 2], [0, 2, 3],  # bottom
+        [4, 6, 5], [4, 7, 6],  # top
+        [0, 4, 5], [0, 5, 1],  # front
+        [1, 5, 6], [1, 6, 2],  # right
+        [2, 6, 7], [2, 7, 3],  # back
+        [3, 7, 4], [3, 4, 0],  # left
+    ]
+    return Mesh(vertices=verts, faces=faces, name="TestCube")
+
+
+def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
+    mesh = _cube_mesh()
+    out = tmp_path / "cube.stp"
+    export_mesh_to_step(mesh, out)
+
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("ISO-10303-21;")
+    assert "END-ISO-10303-21;" in text
+    assert "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));" in text
+    assert "CARTESIAN_POINT" in text
+    assert "FACE" in text
+    assert "MANIFOLD_SOLID_BREP" in text
+    # 8 vertices
+    assert text.count("CARTESIAN_POINT") == 8
+    # 12 triangular faces
+    assert text.count("FACE(") >= 12
+
+
+def test_export_empty_mesh_does_not_crash(tmp_path: Path):
+    mesh = Mesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]], faces=[], name="Empty")
+    out = tmp_path / "empty.stp"
+    export_mesh_to_step(mesh, out)
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("ISO-10303-21;")

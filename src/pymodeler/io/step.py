@@ -1,0 +1,135 @@
+"""Basic faceted STEP (ISO 10303-21) export stub.
+
+Pure-Python writer for a triangulated Mesh as a minimal STEP file.
+Produces a valid header + product structure plus vertex and face entities.
+This is a faceted approximation stub (not a full analytic B-Rep).
+Many CAD systems can open it as geometry; full solid topology comes later
+when a geometry kernel is available.
+
+Research: docs/research/step-export.md
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Sequence
+
+from pymodeler.core.mesh import Mesh
+
+
+def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
+    """Export a Mesh as a minimal faceted STEP file (AP214-style stub).
+
+    Writes ISO-10303-21 clear text containing:
+    - Standard header
+    - Product / shape definition
+    - CARTESIAN_POINT for every vertex
+    - Simple FACE / POLY_LOOP style entries for each triangular face
+
+    The result is a documented stub suitable for round-trip testing and
+    later replacement by a real kernel-backed exporter.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    name = mesh.name or "PyModelerMesh"
+
+    lines: list[str] = [
+        "ISO-10303-21;",
+        "HEADER;",
+        "FILE_DESCRIPTION(('PyModeler faceted STEP stub'),'2;1');",
+        f"FILE_NAME('{name}','{now}',('PyModeler'),('PyModeler'),'PyModeler step stub','PyModeler','');",
+        "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));",
+        "ENDSEC;",
+        "DATA;",
+    ]
+
+    # Minimal product structure (IDs start at 1)
+    eid = 1
+    lines += [
+        f"#{eid}=APPLICATION_CONTEXT('mechanical design');",
+    ]
+    eid += 1
+    app_ctx = eid - 1
+    lines += [
+        f"#{eid}=PRODUCT_CONTEXT('',#{app_ctx},'');",
+    ]
+    eid += 1
+    lines += [
+        f"#{eid}=PRODUCT('{name}','{name}','',(#{eid-1}));",
+    ]
+    eid += 1
+    product = eid - 1
+    lines += [
+        f"#{eid}=PRODUCT_DEFINITION_FORMATION('1',$,#{product});",
+    ]
+    eid += 1
+    lines += [
+        f"#{eid}=PRODUCT_DEFINITION('design',$,#{eid-1},#{app_ctx});",
+    ]
+    eid += 1
+    lines += [
+        f"#{eid}=PRODUCT_DEFINITION_SHAPE('',#{eid-1});",
+    ]
+    eid += 1
+    shape_def = eid - 1
+
+    # Vertices as CARTESIAN_POINT
+    vert_ids: list[int] = []
+    for v in mesh.vertices:
+        x, y, z = (float(c) for c in v)
+        lines.append(f"#{eid}=CARTESIAN_POINT('',({x},{y},{z}));")
+        vert_ids.append(eid)
+        eid += 1
+
+    # Faces as simple POLY_LOOP + FACE (faceted stub)
+    face_ids: list[int] = []
+    for face in mesh.faces:
+        if len(face) < 3:
+            continue
+        # POLY_LOOP of the vertex points
+        pts = ",".join(f"#{vert_ids[i]}" for i in face)
+        lines.append(f"#{eid}=POLY_LOOP('',({pts}));")
+        loop = eid
+        eid += 1
+        lines.append(f"#{eid}=FACE_OUTER_BOUND('',#{loop},.T.);")
+        bound = eid
+        eid += 1
+        lines.append(f"#{eid}=FACE('',(#{bound}));")
+        face_ids.append(eid)
+        eid += 1
+
+    # Collect faces into a shell / representation
+    if face_ids:
+        faces_list = ",".join(f"#{fid}" for fid in face_ids)
+        lines.append(f"#{eid}=CLOSED_SHELL('',({faces_list}));")
+        shell = eid
+        eid += 1
+        lines.append(f"#{eid}=MANIFOLD_SOLID_BREP('',#{shell});")
+        solid = eid
+        eid += 1
+        lines.append(
+            f"#{eid}=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{app_ctx});"
+        )
+        rep = eid
+        eid += 1
+        lines.append(f"#{eid}=SHAPE_DEFINITION_REPRESENTATION(#{shape_def},#{rep});")
+
+    lines += [
+        "ENDSEC;",
+        "END-ISO-10303-21;",
+    ]
+
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def export_mesh_to_step_str(mesh: Mesh) -> str:
+    """Convenience: return the STEP content as a string (for tests)."""
+    from io import StringIO
+
+    # Re-use the writer logic by writing to a temp path is overkill;
+    # duplicate the generation briefly for the string helper.
+    # For simplicity we call the file version and read it back in tests.
+    raise NotImplementedError("Use export_mesh_to_step; string helper is optional")

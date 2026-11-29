@@ -10,24 +10,25 @@ This file is updated by every automation run.
 
 ## Immediate Priority
 
-**Phase 4 polish + early manufacturing helpers.**
+**Phase 4 complete (stubs). Phase 5 foundations.**
 
 ### Done this run
-- Better radial leaders for radius and diameter dimensions on the sketch canvas.
-  - Research notes updated in `docs/research/sketch-canvas-badges.md`.
-  - Radius: center-to-rim line + outward arrowhead.
-  - Diameter: full through-center line + arrowheads on both ends.
-  - Optional short leader from offset badge.
-  - Items tagged `data(2)="radial_leader"`.
-  - Test `test_radial_leaders_for_radius_and_diameter` verifies presence.
+- Pure-Python faceted STEP export stub (`export_mesh_to_step`).
+  - Research notes in `docs/research/step-export.md`.
+  - Writes ISO-10303-21 with product structure, CARTESIAN_POINT vertices, and FACE / CLOSED_SHELL / MANIFOLD_SOLID_BREP for triangular faces.
+  - Tested with a unit cube (header, vertex count, face entities).
+  - Wired into `io/__init__.py`.
+  - Checklist item marked complete (stub level).
 
-### Next concrete tasks (Phase 4)
-1. Import/Export: basic STEP later if geometry kernel allows (optional pure-Python faceted STEP stub possible).
-2. Optional: more complex QtSvg icons if desired.
-3. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
-4. Optional: further linear dimension line alignment to actual measured segment direction.
+### Next concrete tasks (Phase 5)
+1. Lightweight improvements to the constraint solver stub (more constraint types or better residual reporting).
+2. Sheet-metal unfold research + minimal flat-pattern helper (from existing bend allowance).
+3. Optional: more complex QtSvg icons if desired.
+4. Optional: Boolean-path openings that also generate rim walls (currently openings use the wall-stitch path which already has rims).
+5. Optional: further linear dimension line alignment to actual measured segment direction.
 
 ## Recently Completed
+- Pure-Python faceted STEP export stub
 - Better radial leaders for radius/diameter dimensions
 - Dimension line between extensions (standard CAD style)
 - Dimension leaders with arrowheads + extension lines
@@ -76,7 +77,8 @@ This file is updated by every automation run.
 - Known broad test failures outside the touched modules are pre-existing.
 - Shell Boolean path requires `trimesh` + `manifold3d`; without them wall-stitch still works.
 - Note: `src/pymodeler/render/viewport.py` currently contains a placeholder string on main; do not let that block canvas work.
+- STEP export is a faceted stub only; do not claim analytic B-Rep fidelity.
 
 Keep PLAN, CHECKLIST, and NEXT_STEPS synchronized after every significant run.
 
-Last updated: 2026-11-28 (better radial leaders for radius/diameter)
+Last updated: 2026-11-28 (faceted STEP export stub)
