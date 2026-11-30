@@ -6,6 +6,8 @@ Supports:
 - revolute: 1 rotational DOF around a mate-frame axis
 - slider: 1 translational DOF along a mate-frame axis
 - coincident: align origins (location) of free instance to grounded (+ optional offset)
+- cylindrical: 2 DOF – translation + rotation about mate-frame axis (Tz + Rz)
+- planar: 3 DOF – Tx + Ty + Rz in mate frame (axis is the plane normal)
 """
 
 from __future__ import annotations
@@ -86,14 +88,54 @@ def _rotation_about_axis(axis: str, angle: float) -> np.ndarray:
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], dtype=float)
 
 
-def _compose_motion_matrix(axis: str, mate_type: str, value: float) -> np.ndarray:
-    """4x4 motion relative to the zero-offset pose for the free DOF."""
+def _compose_motion_matrix(axis: str, mate_type: str, value) -> np.ndarray:
+    """4x4 motion relative to the zero-offset pose for the free DOF(s).
+
+    value: float (1-DOF), sequence (multi-DOF), or None (identity).
+    """
     m = np.eye(4, dtype=float)
+    if value is None:
+        return m
+
     if mate_type == "revolute":
-        m[:3, :3] = _rotation_about_axis(axis, value)
+        ang = float(value) if not isinstance(value, (list, tuple)) else float(value[0])
+        m[:3, :3] = _rotation_about_axis(axis, ang)
     elif mate_type == "slider":
+        dist = float(value) if not isinstance(value, (list, tuple)) else float(value[0])
         idx = _AXIS_INDEX.get(axis, 0)
-        m[idx, 3] = value
+        m[idx, 3] = dist
+    elif mate_type == "cylindrical":
+        # value = [translation, rotation] or single number treated as rotation
+        if isinstance(value, (list, tuple)):
+            trans = float(value[0]) if len(value) > 0 else 0.0
+            rot = float(value[1]) if len(value) > 1 else 0.0
+        else:
+            trans = 0.0
+            rot = float(value)
+        idx = _AXIS_INDEX.get(axis, 2)
+        m[idx, 3] = trans
+        m[:3, :3] = _rotation_about_axis(axis, rot)
+    elif mate_type == "planar":
+        # value = [tx, ty, rz]; axis is the normal (usually z)
+        if isinstance(value, (list, tuple)):
+            tx = float(value[0]) if len(value) > 0 else 0.0
+            ty = float(value[1]) if len(value) > 1 else 0.0
+            rz = float(value[2]) if len(value) > 2 else 0.0
+        else:
+            tx = ty = 0.0
+            rz = float(value)
+        # Local axes: assume axis is z for planar (normal). tx/ty in the perpendicular plane.
+        # For simplicity map: if axis=z, tx->x, ty->y; generalise lightly.
+        if axis == "z":
+            m[0, 3] = tx
+            m[1, 3] = ty
+        elif axis == "y":
+            m[0, 3] = tx
+            m[2, 3] = ty
+        else:  # x
+            m[1, 3] = tx
+            m[2, 3] = ty
+        m[:3, :3] = _rotation_about_axis(axis, rz)
     return m
 
 
@@ -155,9 +197,13 @@ class Mate:
     - revolute: 1 rotational DOF around ``axis`` in the offset frame
     - slider: 1 translational DOF along ``axis`` in the offset frame
     - coincident: align origins
+    - cylindrical: 2 DOF (translation + rotation about ``axis``)
+    - planar: 3 DOF (Tx + Ty + rotation about normal ``axis``)
 
-    ``value`` drives the free DOF (radians for revolute, distance for slider).
-    When ``value`` is None, the solver preserves the free component projected
+    ``value`` drives the free DOF(s):
+    - single float for revolute/slider
+    - sequence for multi-DOF (cylindrical: [trans, rot], planar: [tx, ty, rz])
+    When ``value`` is None, the solver preserves the free component(s) projected
     from the current free-instance pose.
     """
 
@@ -173,7 +219,7 @@ class Mate:
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
-        if type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
+        if type not in ("rigid", "fastened", "revolute", "slider", "coincident", "cylindrical", "planar"):
             raise ValueError(f"Unsupported mate type: {type}")
         if axis is not None and axis not in ("x", "y", "z"):
             raise ValueError(f"Unsupported mate axis: {axis}")
@@ -184,7 +230,10 @@ class Mate:
         self.instance_b = instance_b
         self.offset = offset or Transform()
         if axis is None:
-            self.axis = "x" if type == "slider" else "z"
+            if type == "slider":
+                self.axis = "x"
+            else:
+                self.axis = "z"  # revolute, cylindrical, planar default normal
         else:
             self.axis = axis
         self.value = value
@@ -349,40 +398,74 @@ class Assembly:
         mat_grounded: np.ndarray,
         mat_free: np.ndarray,
         free_is_b: bool,
-    ) -> float:
+    ):
+        """Project free DOF component(s) from current relative pose.
+
+        Returns float for 1-DOF, list for multi-DOF.
+        """
         mat_offset = mate.offset.matrix().astype(float)
         if free_is_b:
             mat_b0 = mat_grounded @ mat_offset
             try:
                 rel = np.linalg.inv(mat_b0) @ mat_free
             except np.linalg.LinAlgError:
-                return 0.0
+                return 0.0 if mate.type in ("revolute", "slider") else [0.0, 0.0]
         else:
             try:
                 mat_offset_inv = np.linalg.inv(mat_offset)
             except np.linalg.LinAlgError:
-                return 0.0
+                return 0.0 if mate.type in ("revolute", "slider") else [0.0, 0.0]
             mat_a0 = mat_grounded @ mat_offset_inv
             try:
                 rel = np.linalg.inv(mat_a0) @ mat_free
             except np.linalg.LinAlgError:
-                return 0.0
+                return 0.0 if mate.type in ("revolute", "slider") else [0.0, 0.0]
 
+        R = rel[:3, :3]
         if mate.type == "slider":
             idx = _AXIS_INDEX.get(mate.axis, 0)
             return float(rel[idx, 3])
-        R = rel[:3, :3]
-        if mate.axis == "x":
-            return float(np.arctan2(R[2, 1], R[1, 1]))
-        if mate.axis == "y":
-            return float(np.arctan2(R[0, 2], R[0, 0]))
-        return float(np.arctan2(R[1, 0], R[0, 0]))
+        if mate.type == "revolute":
+            if mate.axis == "x":
+                return float(np.arctan2(R[2, 1], R[1, 1]))
+            if mate.axis == "y":
+                return float(np.arctan2(R[0, 2], R[0, 0]))
+            return float(np.arctan2(R[1, 0], R[0, 0]))
+        if mate.type == "cylindrical":
+            idx = _AXIS_INDEX.get(mate.axis, 2)
+            trans = float(rel[idx, 3])
+            if mate.axis == "x":
+                rot = float(np.arctan2(R[2, 1], R[1, 1]))
+            elif mate.axis == "y":
+                rot = float(np.arctan2(R[0, 2], R[0, 0]))
+            else:
+                rot = float(np.arctan2(R[1, 0], R[0, 0]))
+            return [trans, rot]
+        if mate.type == "planar":
+            # Extract tx, ty relative to axis normal, plus rotation about normal
+            if mate.axis == "z":
+                tx = float(rel[0, 3])
+                ty = float(rel[1, 3])
+                rz = float(np.arctan2(R[1, 0], R[0, 0]))
+            elif mate.axis == "y":
+                tx = float(rel[0, 3])
+                ty = float(rel[2, 3])
+                rz = float(np.arctan2(R[0, 2], R[0, 0]))
+            else:  # x
+                tx = float(rel[1, 3])
+                ty = float(rel[2, 3])
+                rz = float(np.arctan2(R[2, 1], R[1, 1]))
+            return [tx, ty, rz]
+        return 0.0
 
     def solve_mates(self) -> None:
-        """Apply mates with rigid/fastened lock, revolute/slider 1-DOF, coincident origins."""
+        """Apply mates with rigid/fastened lock, 1-/2-/3-DOF motion, coincident origins."""
         by_id = {inst.id: inst for inst in self.instances}
         for mate in self.mates:
-            if mate.type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
+            if mate.type not in (
+                "rigid", "fastened", "revolute", "slider", "coincident",
+                "cylindrical", "planar",
+            ):
                 continue
             a = by_id.get(mate.instance_a)
             b = by_id.get(mate.instance_b)
@@ -429,7 +512,7 @@ class Assembly:
                         continue
             else:
                 if mate.value is not None:
-                    val = float(mate.value)
+                    val = mate.value
                 else:
                     val = self._project_free_value(mate, mat_g, mat_f, free_is_b)
 

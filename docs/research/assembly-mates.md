@@ -42,3 +42,23 @@ Future increments: cylindrical/planar mates, full motion simulation, UI exposure
 - Slider: `world_free = world_grounded @ offset @ T_axis(value)`.
 - `value=null` projects free component from current free-instance pose.
 - Defaults: revolute axis=z, slider axis=x.
+
+## Update 2026-11-30 – Cylindrical and Planar mates
+
+### Onshape (confirmed)
+- **Cylindrical** mate: 2 DOF – translation along Z and rotation about Z of the mate connector (Tz + Rz). Combination of slider + revolute on the same axis.
+- **Planar** mate: 3 DOF – translation along X and Y, rotation about Z (Tx + Ty + Rz). Parts can slide and spin while remaining coplanar.
+
+### Fusion
+- Equivalent joints exist (Cylindrical, Planar) that open the same DOF sets.
+
+### PyModeler implementation plan
+- Add `"cylindrical"` and `"planar"` to mate type enum.
+- For multi-DOF, `value` becomes optional number | array | null:
+  - cylindrical: array `[translation, rotation]` (or null to project both)
+  - planar: array `[tx, ty, rz]`
+- Solver composes translation + rotation in the mate frame.
+- Projection extracts free components from current relative pose.
+- Defaults: cylindrical/planar axis = z (normal).
+
+This keeps the existing 1-DOF path unchanged while enabling richer assembly motion.

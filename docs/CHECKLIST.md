@@ -58,6 +58,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Revolute + slider mate real DOF (axis, value, projection from current pose)
 - [x] Coincident mate type (origin alignment)
 - [ ] CAM toolpaths beyond stubs / sketch-driven profiles
-- [ ] Assemblies with more mate types (cylindrical, planar, \u2026)
+- [x] Cylindrical + planar mate types (2-DOF Tz+Rz, 3-DOF Tx+Ty+Rz with projection)
 
-Last updated: 2026-11-30 (revolute/slider DOF + coincident retained)
+Last updated: 2026-11-30 (cylindrical + planar mates)

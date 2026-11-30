@@ -216,3 +216,80 @@ def test_coincident_mate_aligns_origins():
     assert ib.transform.location == [5.0, 10.0, 2.0]
     assert ib.transform.rotation == [0.0, 0.0, 0.0]
     assert ia.transform.location == [5.0, 10.0, 0.0]
+
+
+def test_cylindrical_driven_values():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(part_b)
+    asm.add_mate(
+        ia, ib, type="cylindrical",
+        offset=Transform(),
+        axis="z",
+        value=[8.0, np.pi / 2],
+    )
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[0]) < 1e-5
+    assert abs(loc[1]) < 1e-5
+    assert abs(loc[2] - 8.0) < 1e-5
+    rot = ib.transform.rotation
+    assert abs(rot[2] - np.pi / 2) < 1e-5
+
+
+def test_cylindrical_preserves_projected_when_none():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(
+        part_b,
+        transform=Transform(location=[0.0, 0.0, 6.0], rotation=[0.0, 0.0, np.pi / 4]),
+    )
+    asm.add_mate(ia, ib, type="cylindrical", axis="z", value=None)
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[2] - 6.0) < 1e-4
+    rot = ib.transform.rotation
+    assert abs(rot[2] - np.pi / 4) < 1e-4
+
+
+def test_planar_driven_values():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(part_b)
+    asm.add_mate(
+        ia, ib, type="planar",
+        axis="z",
+        value=[3.0, 4.0, np.pi / 6],
+    )
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[0] - 3.0) < 1e-5
+    assert abs(loc[1] - 4.0) < 1e-5
+    assert abs(loc[2]) < 1e-5
+    rot = ib.transform.rotation
+    assert abs(rot[2] - np.pi / 6) < 1e-5
+
+
+def test_planar_preserves_projected_when_none():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(
+        part_b,
+        transform=Transform(location=[1.5, -2.0, 0.0], rotation=[0.0, 0.0, 0.3]),
+    )
+    asm.add_mate(ia, ib, type="planar", axis="z", value=None)
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[0] - 1.5) < 1e-4
+    assert abs(loc[1] + 2.0) < 1e-4
+    assert abs(loc[2]) < 1e-4
+    rot = ib.transform.rotation
+    assert abs(rot[2] - 0.3) < 1e-4

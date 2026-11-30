@@ -94,8 +94,8 @@
           },
           "type": {
             "type": "string",
-            "enum": ["rigid", "fastened", "revolute", "slider", "coincident"],
-            "description": "Mate type. rigid/fastened: 0 DOF. revolute: 1 rotational DOF around axis. slider: 1 translational DOF along axis. coincident: align origins."
+            "enum": ["rigid", "fastened", "revolute", "slider", "coincident", "cylindrical", "planar"],
+            "description": "Mate type. rigid/fastened: 0 DOF. revolute: 1 rotational DOF around axis. slider: 1 translational DOF along axis. coincident: align origins. cylindrical: 2 DOF (Tz+Rz). planar: 3 DOF (Tx+Ty+Rz)."
           },
           "instance_a": {
             "type": "string",
@@ -139,8 +139,18 @@
             "description": "Free DOF axis in the offset (mate) frame. Default z for revolute, x for slider if omitted in code defaults."
           },
           "value": {
-            "type": ["number", "null"],
-            "description": "Driven free-DOF value: angle in radians for revolute, distance for slider. null = preserve projected current pose along the free axis."
+            "oneOf": [
+              { "type": "number" },
+              { "type": "null" },
+              {
+                "type": "array",
+                "items": { "type": "number" },
+                "minItems": 1,
+                "maxItems": 3,
+                "description": "Driven free-DOF values. 1-DOF: single number. cylindrical: [trans, rot]. planar: [tx, ty, rz]. null = project all free components."
+              }
+            ],
+            "description": "Driven free-DOF value(s). Single number for revolute/slider. Array for multi-DOF mates. null preserves projected current pose."
           },
           "metadata": {
             "type": "object",

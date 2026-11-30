@@ -13,36 +13,35 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Real revolute / slider mate DOF handling** (were stubs; coincident mate retained):
-  - Schema: optional `axis` (x/y/z) and `value` (radians or distance; null = preserve projected free DOF).
-  - Revolute: locks origin + two rotations; free rotation about mate-frame axis.
-  - Slider: locks orientation + lateral translation; free translation along mate-frame axis.
-  - Solver uses 4x4 composition: `world_free = world_grounded @ offset @ motion` (or inverse).
-  - When `value` is null, free component is projected from the current free-instance pose.
-  - Defaults: revolute axis=z, slider axis=x.
-  - Coincident mate retained (origin alignment).
-  - Round-trip, driven, preserve-projected, and coincident tests all pass (14 assembly tests).
+- **Cylindrical + planar mate types** (Onshape-style DOF patterns):
+  - Schema: types added; `value` now number | array | null.
+  - Cylindrical: 2 DOF – translation + rotation about mate-frame axis (`[trans, rot]`).
+  - Planar: 3 DOF – Tx + Ty + rotation about normal (`[tx, ty, rz]`).
+  - Solver composes motion in the offset frame; null value projects free components from current pose.
+  - Defaults: axis=z (normal) for both.
+  - Round-trip, driven, and preserve-projected tests pass (18 assembly tests total).
 
 ### Next concrete tasks (Phase 5)
-1. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
-2. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
-3. Optional: cylindrical / planar mate types (additional DOF patterns).
-4. CAM toolpaths beyond current rectangular strategies (profile from sketch geometry, lead-in arcs).
-5. Optional: further linear dimension line alignment / tangent-at-end residual polish.
+1. CAM toolpaths beyond rectangular strategies (profile from sketch geometry, lead-in arcs).
+2. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
+3. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
+4. Optional: further linear dimension line alignment / tangent-at-end residual polish.
+5. Optional: pin-slot mate or full motion limits UI exposure.
 
 ## Recently Completed
+- Cylindrical + planar mates (2-DOF / 3-DOF with projection)
 - Revolute + slider mate real DOF (axis + value + projection)
 - Coincident assembly mate (origin alignment)
 - Improved redundant constraint isolation (contribution-score weighted sequential rank pruning) + full solver restore
-- Arc endpoint coincidence residuals (point \u2194 arc end)
+- Arc endpoint coincidence residuals (point ↔ arc end)
 - Arc start/end angles as free variables + sweep dimension
 - Jacobian-rank based under/over/fully constrained detection
-- Internal tangent option for circle\u2013circle constraints
+- Internal tangent option for circle–circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
-- Tangent constraint residual (line\u2013circle + external circle\u2013circle)
+- Tangent constraint residual (line–circle + external circle–circle)
 - Constraint solver midpoint + collinear + residual reporting
 - Sheet-metal minimal flat-length helper + bend deduction / polyline helpers
 - Pure-Python faceted STEP export stub
 
 ## Process reminder
-Research first for new areas \u2192 small tested increments \u2192 update schemas/tests/docs \u2192 push. Never break main.
+Research first for new areas → small tested increments → update schemas/tests/docs → push. Never break main.
