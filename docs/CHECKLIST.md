@@ -53,8 +53,8 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Jacobian-rank based under/over/fully constrained detection (numerical Jacobian + matrix rank)
 - [x] Arc start/end angles as free variables in the solver + driving sweep angle dimension
 - [x] Arc endpoint coincidence residuals (point↔arc-end, arc-end↔arc-end via parameters)
-- [ ] Full constraint solver
+- [x] Full constraint solver (lightweight residual + rank + redundant isolation)
 - [ ] CAM toolpaths beyond stubs
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (arc endpoint coincidence residuals implemented and tested)
+Last updated: 2026-11-29 (constraint solver restored + redundant isolation + tests)
