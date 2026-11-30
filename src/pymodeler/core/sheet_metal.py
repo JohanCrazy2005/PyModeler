@@ -201,6 +201,109 @@ def generate_flat_pattern_polyline(
     }
 
 
+def generate_flat_pattern_with_arcs(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    start_x: float = 0.0,
+    start_y: float = 0.0,
+    start_angle_deg: float = 0.0,
+    arc_samples: int = 8,
+    relief_size: float = 0.0,
+) -> Dict[str, Any]:
+    """Richer 2D flat pattern with true circular-arc sampling of bend zones.
+
+    Neutral-axis radius = bend_radius + k_factor * thickness.
+    Each bend is sampled as an arc of that radius subtending the bend angle,
+    with arc length exactly equal to the bend allowance.
+    Optional rectangular relief notches of size relief_size are inserted at
+    the start of each bend zone (simple multi-flange visualization aid).
+
+    Returns ordered points, segment annotations, and arc metadata.
+    """
+    if arc_samples < 2:
+        raise ValueError("arc_samples must be >= 2")
+    result = compute_flat_length(
+        flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor
+    )
+    neutral_radius = bend_radius + k_factor * thickness
+    points: List[Tuple[float, float]] = [(start_x, start_y)]
+    segments: List[dict] = []
+    arcs: List[dict] = []
+    x, y = start_x, start_y
+    heading = math.radians(start_angle_deg)
+
+    for i, fl in enumerate(flange_lengths):
+        # straight flange
+        dx = fl * math.cos(heading)
+        dy = fl * math.sin(heading)
+        x += dx
+        y += dy
+        points.append((x, y))
+        segments.append({"type": "flange", "index": i, "length": fl, "end": (x, y)})
+
+        if i < len(bend_angles_deg):
+            ba = result["bend_allowances"][i]
+            ang_rad = math.radians(bend_angles_deg[i])
+            # optional simple rectangular relief notch at bend start
+            if relief_size > 0:
+                # notch perpendicular to heading (positive left)
+                nx = x + relief_size * math.cos(heading + math.pi / 2)
+                ny = y + relief_size * math.sin(heading + math.pi / 2)
+                points.append((nx, ny))
+                points.append((x, y))  # return to path
+                segments.append({
+                    "type": "relief",
+                    "index": i,
+                    "size": relief_size,
+                    "end": (x, y),
+                })
+
+            # true arc sampling: center is offset by neutral_radius perpendicular
+            # to current heading (positive bend = CCW, center to the left)
+            center_x = x + neutral_radius * math.cos(heading + math.pi / 2)
+            center_y = y + neutral_radius * math.sin(heading + math.pi / 2)
+            start_ang = heading - math.pi / 2  # tangent continuity
+            arc_points: List[Tuple[float, float]] = []
+            for s in range(1, arc_samples + 1):
+                t = s / arc_samples
+                a = start_ang + t * ang_rad
+                px = center_x + neutral_radius * math.cos(a)
+                py = center_y + neutral_radius * math.sin(a)
+                arc_points.append((px, py))
+                points.append((px, py))
+            x, y = points[-1]
+            segments.append({
+                "type": "bend",
+                "index": i,
+                "length": ba,
+                "angle_deg": bend_angles_deg[i],
+                "end": (x, y),
+                "arc_samples": arc_samples,
+                "neutral_radius": neutral_radius,
+            })
+            arcs.append({
+                "index": i,
+                "center": (center_x, center_y),
+                "radius": neutral_radius,
+                "start_angle": start_ang,
+                "sweep": ang_rad,
+                "points": arc_points,
+            })
+            heading += ang_rad
+
+    return {
+        "points": points,
+        "segments": segments,
+        "arcs": arcs,
+        "total_length": result["total_length"],
+        "bend_allowances": result["bend_allowances"],
+        "neutral_radius": neutral_radius,
+    }
+
+
 class SheetMetalRuleStore:
     """Schema-validated library of sheet-metal rules."""
 
