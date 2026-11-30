@@ -13,21 +13,20 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Full morphing spiral toolpath strategy** (Fusion-style Morphed Spiral / linear-morph Archimedean):
-  - Implemented `_emit_morph` in ToolpathJob: continuous spiral where radius at each θ is scale(θ) × ray-distance to the tool-center rectangle boundary.
-  - Scale decreases linearly with θ; radial pitch controlled by stepover_fraction.
-  - Short G01 segments, one plunge per Z-level, covers full rectangle including corners (unlike pure inscribed Archimedean).
-  - Radial lead-in/out supported; falls back cleanly for tiny pockets.
-  - Schema already accepted "morph"; tests pass (21 toolpath tests).
+- **Richer flat-pattern representation** (true arc sampling for bend zones):
+  - Added `generate_flat_pattern_with_arcs` that samples each bend as a true circular arc along the neutral axis (radius = R + K·T, arc length = BA, subtended angle = bend angle).
+  - Configurable arc_samples; optional simple rectangular relief notches at bend starts for multi-flange visualization.
+  - Existing linear polyline helper retained; tests pass (22 sheet-metal tests).
 
 ### Next concrete tasks (Phase 5)
-1. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
-2. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
-3. Optional: further linear dimension line alignment / tangent-at-end residual polish.
-4. Optional: pin-slot mate or full motion limits UI exposure.
-5. Optional: arc segments in sketch-driven profile toolpaths.
+1. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
+2. Optional: further linear dimension line alignment / tangent-at-end residual polish.
+3. Optional: pin-slot mate or full motion limits UI exposure.
+4. Optional: arc segments in sketch-driven profile toolpaths.
+5. Optional: multi-flange with proper corner relief geometry (beyond simple notches).
 
 ## Recently Completed
+- Richer flat-pattern representation (true arc sampling for bend zones + optional relief notches)
 - Full morphing spiral toolpath strategy
 - Sketch-driven profile toolpaths with tangent lead-in arcs
 - Cylindrical + planar mates (2-DOF / 3-DOF with projection)
