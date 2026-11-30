@@ -1,8 +1,11 @@
 """Simple Assembly: container for Part instances with transforms and basic mates.
 
 Validated against schemas/assembly.schema.json.
-Supports rigid / fastened mates with proper matrix-based location + rotation composition.
-Revolute / slider types accepted as stubs (currently apply the fixed offset; DOF freeing later).
+Supports:
+- rigid / fastened: full 6-DOF lock via 4x4 matrix composition
+- revolute: 1 rotational DOF around a mate-frame axis
+- slider: 1 translational DOF along a mate-frame axis
+- coincident: align origins (location) of free instance to grounded (+ optional offset)
 """
 
 from __future__ import annotations
@@ -12,9 +15,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import jsonschema
-from jsonschema import Draft202012Validator
 import numpy as np
+from jsonschema import Draft202012Validator
 
 from .part import Part
 from .scene import Transform
@@ -26,6 +28,8 @@ with open(_ASSEMBLY_SCHEMA_PATH, encoding="utf-8") as f:
     ASSEMBLY_SCHEMA = json.load(f)
 
 _ASSEMBLY_VALIDATOR = Draft202012Validator(ASSEMBLY_SCHEMA)
+
+_AXIS_INDEX = {"x": 0, "y": 1, "z": 2}
 
 
 class AssemblyValidationError(ValueError):
@@ -48,8 +52,7 @@ def _new_id(prefix: str = "asm") -> str:
 def _matrix_to_transform(mat: np.ndarray) -> Transform:
     """Extract location and XYZ Euler rotation from a 4x4 matrix (scale assumed ~1)."""
     loc = mat[:3, 3].tolist()
-    R = mat[:3, :3]
-    # Normalize columns in case of residual scale
+    R = np.array(mat[:3, :3], dtype=float, copy=True)
     for i in range(3):
         n = np.linalg.norm(R[:, i])
         if n > 1e-8:
@@ -67,6 +70,33 @@ def _matrix_to_transform(mat: np.ndarray) -> Transform:
     return Transform(location=loc, rotation=[rx, ry, rz])
 
 
+def _axis_unit(axis: str) -> np.ndarray:
+    v = np.zeros(3, dtype=float)
+    v[_AXIS_INDEX.get(axis, 2)] = 1.0
+    return v
+
+
+def _rotation_about_axis(axis: str, angle: float) -> np.ndarray:
+    """3x3 rotation matrix for angle (radians) about local x/y/z."""
+    c, s = np.cos(angle), np.sin(angle)
+    if axis == "x":
+        return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], dtype=float)
+    if axis == "y":
+        return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], dtype=float)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], dtype=float)
+
+
+def _compose_motion_matrix(axis: str, mate_type: str, value: float) -> np.ndarray:
+    """4x4 motion relative to the zero-offset pose for the free DOF."""
+    m = np.eye(4, dtype=float)
+    if mate_type == "revolute":
+        m[:3, :3] = _rotation_about_axis(axis, value)
+    elif mate_type == "slider":
+        idx = _AXIS_INDEX.get(axis, 0)
+        m[idx, 3] = value
+    return m
+
+
 class Instance:
     """One placement of a Part inside an Assembly."""
 
@@ -82,13 +112,13 @@ class Instance:
         part: Optional[Part] = None,
     ):
         self.id = id or _new_id("inst")
+        self.name = name or "Instance"
         self.part_id = part_id
-        self.name = name or part_id
         self.transform = transform or Transform()
         self.grounded = grounded
         self.visible = visible
         self.metadata = metadata or {}
-        self.part = part  # runtime reference; not serialized directly
+        self.part = part
 
     def to_dict(self) -> dict:
         data: dict[str, Any] = {
@@ -120,7 +150,15 @@ class Instance:
 class Mate:
     """A mate locking or constraining the relative transform of two instances.
 
-    Types: rigid/fastened (0 DOF), revolute/slider (stubs).
+    Types:
+    - rigid / fastened: 0 DOF (full relative pose lock)
+    - revolute: 1 rotational DOF around ``axis`` in the offset frame
+    - slider: 1 translational DOF along ``axis`` in the offset frame
+    - coincident: align origins
+
+    ``value`` drives the free DOF (radians for revolute, distance for slider).
+    When ``value`` is None, the solver preserves the free component projected
+    from the current free-instance pose.
     """
 
     def __init__(
@@ -129,18 +167,27 @@ class Mate:
         instance_b: str,
         type: str = "rigid",
         offset: Optional[Transform] = None,
+        axis: Optional[str] = None,
+        value: Optional[float] = None,
         name: Optional[str] = None,
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
         if type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
             raise ValueError(f"Unsupported mate type: {type}")
+        if axis is not None and axis not in ("x", "y", "z"):
+            raise ValueError(f"Unsupported mate axis: {axis}")
         self.id = id or _new_id("mate")
         self.name = name or f"{type.capitalize()} Mate"
         self.type = type
         self.instance_a = instance_a
         self.instance_b = instance_b
         self.offset = offset or Transform()
+        if axis is None:
+            self.axis = "x" if type == "slider" else "z"
+        else:
+            self.axis = axis
+        self.value = value
         self.metadata = metadata or {}
 
     def to_dict(self) -> dict:
@@ -150,10 +197,17 @@ class Mate:
             "type": self.type,
             "instance_a": self.instance_a,
             "instance_b": self.instance_b,
+            "axis": self.axis,
         }
         offset_dict = self.offset.to_dict()
-        if offset_dict != {"location": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]}:
+        if offset_dict != {
+            "location": [0.0, 0.0, 0.0],
+            "rotation": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+        }:
             data["offset"] = offset_dict
+        if self.value is not None:
+            data["value"] = self.value
         if self.metadata:
             data["metadata"] = self.metadata
         return data
@@ -165,6 +219,8 @@ class Mate:
             instance_b=data["instance_b"],
             type=data.get("type", "rigid"),
             offset=Transform.from_dict(data.get("offset")),
+            axis=data.get("axis"),
+            value=data.get("value"),
             name=data.get("name"),
             metadata=data.get("metadata"),
             id=data.get("id"),
@@ -172,7 +228,7 @@ class Mate:
 
 
 class Assembly:
-    """Collection of Part instances with placement transforms."""
+    """Collection of Part instances with placement transforms and mates."""
 
     def __init__(
         self,
@@ -182,31 +238,28 @@ class Assembly:
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
-        self.id = id or _new_id("asm")
+        self.id = id or _newnew_id("asm")
         self.name = name
-        self.instances: List[Instance] = instances or []
-        self.mates: List[Mate] = mates or []
+        self.instances: List[Instance] = list(instances or [])
+        self.mates: List[Mate] = list(mates or [])
         self.metadata = metadata or {}
-        self.validate()
+
+    def validate(self) -> None:
+        validate_assembly_data(self.to_dict())
 
     def to_dict(self) -> dict:
         data: dict[str, Any] = {
             "id": self.id,
             "name": self.name,
-            "instances": [inst.to_dict() for inst in self.instances],
+            "instances": [i.to_dict() for i in self.instances],
+            "mates": [m.to_dict() for m in self.mates],
         }
-        if self.mates:
-            data["mates"] = [m.to_dict() for m in self.mates]
         if self.metadata:
             data["metadata"] = self.metadata
         return data
 
-    def validate(self) -> None:
-        validate_assembly_data(self.to_dict())
-
     @classmethod
     def from_dict(cls, data: dict, parts: Optional[Dict[str, Part]] = None) -> "Assembly":
-        validate_assembly_data(data)
         parts = parts or {}
         instances = []
         for idata in data.get("instances", []):
@@ -229,7 +282,6 @@ class Assembly:
         grounded: bool = False,
         visible: bool = True,
     ) -> Instance:
-        """Add a Part instance. Stores the runtime Part reference."""
         inst = Instance(
             part_id=part.id,
             transform=transform or Transform(),
@@ -262,14 +314,23 @@ class Assembly:
         instance_b: Instance | str,
         type: str = "rigid",
         offset: Optional[Transform] = None,
+        axis: Optional[str] = None,
+        value: Optional[float] = None,
         name: Optional[str] = None,
     ) -> Mate:
-        """Add a rigid/fastened mate between two instances."""
         id_a = instance_a.id if isinstance(instance_a, Instance) else instance_a
         id_b = instance_b.id if isinstance(instance_b, Instance) else instance_b
         if self.get_instance(id_a) is None or self.get_instance(id_b) is None:
             raise ValueError("Both instances must exist in the assembly")
-        mate = Mate(instance_a=id_a, instance_b=id_b, type=type, offset=offset, name=name)
+        mate = Mate(
+            instance_a=id_a,
+            instance_b=id_b,
+            type=type,
+            offset=offset,
+            axis=axis,
+            value=value,
+            name=name,
+        )
         self.mates.append(mate)
         self.validate()
         return mate
@@ -282,18 +343,43 @@ class Assembly:
             return True
         return False
 
-    def solve_mates(self) -> None:
-        """Solver for mates.
+    def _project_free_value(
+        self,
+        mate: Mate,
+        mat_grounded: np.ndarray,
+        mat_free: np.ndarray,
+        free_is_b: bool,
+    ) -> float:
+        mat_offset = mate.offset.matrix().astype(float)
+        if free_is_b:
+            mat_b0 = mat_grounded @ mat_offset
+            try:
+                rel = np.linalg.inv(mat_b0) @ mat_free
+            except np.linalg.LinAlgError:
+                return 0.0
+        else:
+            try:
+                mat_offset_inv = np.linalg.inv(mat_offset)
+            except np.linalg.LinAlgError:
+                return 0.0
+            mat_a0 = mat_grounded @ mat_offset_inv
+            try:
+                rel = np.linalg.inv(mat_a0) @ mat_free
+            except np.linalg.LinAlgError:
+                return 0.0
 
-        Rigid/fastened: compose world transform of free instance as
-        world_free = world_grounded * offset (or inverse) using full 4x4 matrices,
-        then extract location + XYZ Euler. This correctly handles rotation composition.
-        Revolute/slider: currently apply the same fixed offset (stubs; DOF freeing later).
-        Coincident: align the location (origin) of the free instance to the grounded one
-        (offset location is added if present; rotation left unchanged).
-        Multiple mates applied in list order; last write wins for conflicts.
-        If neither or both grounded, leave transforms as-is.
-        """
+        if mate.type == "slider":
+            idx = _AXIS_INDEX.get(mate.axis, 0)
+            return float(rel[idx, 3])
+        R = rel[:3, :3]
+        if mate.axis == "x":
+            return float(np.arctan2(R[2, 1], R[1, 1]))
+        if mate.axis == "y":
+            return float(np.arctan2(R[0, 2], R[0, 0]))
+        return float(np.arctan2(R[1, 0], R[0, 0]))
+
+    def solve_mates(self) -> None:
+        """Apply mates with rigid/fastened lock, revolute/slider 1-DOF, coincident origins."""
         by_id = {inst.id: inst for inst in self.instances}
         for mate in self.mates:
             if mate.type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
@@ -302,8 +388,8 @@ class Assembly:
             b = by_id.get(mate.instance_b)
             if a is None or b is None:
                 continue
+
             if mate.type == "coincident":
-                # Align origins. Prefer grounded as reference.
                 offset_loc = mate.offset.location if mate.offset else [0.0, 0.0, 0.0]
                 if a.grounded and not b.grounded:
                     b.transform.location = [
@@ -317,29 +403,51 @@ class Assembly:
                         b.transform.location[1] - offset_loc[1],
                         b.transform.location[2] - offset_loc[2],
                     ]
-                # else leave as-is
                 continue
 
-            # Existing rigid / fastened / stub path
-            mat_offset = mate.offset.matrix()
+            mat_offset = mate.offset.matrix().astype(float)
+            free_is_b: Optional[bool] = None
             if a.grounded and not b.grounded:
-                mat_a = a.transform.matrix()
-                mat_b = mat_a @ mat_offset
-                new_t = _matrix_to_transform(mat_b)
-                b.transform.location = new_t.location
-                b.transform.rotation = new_t.rotation
+                free_is_b = True
+                grounded, free = a, b
             elif b.grounded and not a.grounded:
-                mat_b = b.transform.matrix()
-                # inverse: world_A = world_B * inv(offset)
-                try:
-                    mat_offset_inv = np.linalg.inv(mat_offset)
-                except np.linalg.LinAlgError:
-                    continue
-                mat_a = mat_b @ mat_offset_inv
-                new_t = _matrix_to_transform(mat_a)
-                a.transform.location = new_t.location
-                a.transform.rotation = new_t.rotation
-            # If neither or both grounded, leave transforms as-is (user responsibility)
+                free_is_b = False
+                grounded, free = b, a
+            else:
+                continue
+
+            mat_g = grounded.transform.matrix().astype(float)
+            mat_f = free.transform.matrix().astype(float)
+
+            if mate.type in ("rigid", "fastened"):
+                if free_is_b:
+                    mat_new = mat_g @ mat_offset
+                else:
+                    try:
+                        mat_new = mat_g @ np.linalg.inv(mat_offset)
+                    except np.linalg.LinAlgError:
+                        continue
+            else:
+                if mate.value is not None:
+                    val = float(mate.value)
+                else:
+                    val = self._project_free_value(mate, mat_g, mat_f, free_is_b)
+
+                motion = _compose_motion_matrix(mate.axis, mate.type, val)
+                if free_is_b:
+                    mat_new = mat_g @ mat_offset @ motion
+                else:
+                    try:
+                        mat_new = mat_g @ np.linalg.inv(mat_offset @ motion)
+                    except np.linalg.LinAlgError:
+                        continue
+
+            new_t = _matrix_to_transform(mat_new)
+            free.transform.location = new_t.location
+            free.transform.rotation = new_t.rotation
 
     def __repr__(self) -> str:
-        return f"<Assembly id={self.id!r} name={self.name!r} instances={len(self.instances)} mates={len(self.mates)}>"
+        return (
+            f"<Assembly id={self.id!r} name={self.name!r} "
+            f"instances={len(self.instances)} mates={len(self.mates)}>"
+        )
