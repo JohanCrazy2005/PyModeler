@@ -61,4 +61,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] CAM toolpaths beyond stubs / sketch-driven profiles (profile segments + tangent lead-in arcs + sketch helper)
 - [x] Cylindrical + planar mate types (2-DOF Tz+Rz, 3-DOF Tx+Ty+Rz with projection)
 
-Last updated: 2026-11-30 (QR/null-space residual pruning)
+Last updated: 2026-11-30 (QR/null-space residual pruning — greedy independent-set implemented)
