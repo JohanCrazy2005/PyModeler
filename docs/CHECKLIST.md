@@ -47,6 +47,7 @@ Living checklist. Mark [x] when complete and tested.
 ## Phase 5 – Later
 - [x] Lightweight constraint solver improvements (midpoint, collinear, residual reporting + dof_estimate)
 - [x] Sheet metal unfold (minimal flat-length helper stub)
+- [x] Richer flat-pattern representation (true arc sampling for bend zones + optional relief notches)
 - [x] Tangent constraint residual (line–circle + circle–circle external)
 - [x] Concentric constraint residual (circle/arc centers coincide)
 - [x] Internal tangent option for circle–circle (via parameters.internal)
@@ -60,4 +61,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] CAM toolpaths beyond stubs / sketch-driven profiles (profile segments + tangent lead-in arcs + sketch helper)
 - [x] Cylindrical + planar mate types (2-DOF Tz+Rz, 3-DOF Tx+Ty+Rz with projection)
 
-Last updated: 2026-11-30 (full morphing spiral toolpath strategy)
+Last updated: 2026-11-30 (richer flat-pattern with true arc sampling)
