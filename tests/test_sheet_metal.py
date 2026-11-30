@@ -13,6 +13,7 @@ from pymodeler.core.sheet_metal import (
     compute_flat_length,
     compute_flat_length_from_outside,
     generate_flat_pattern_polyline,
+    generate_flat_pattern_with_arcs,
     create_default_sheet_metal_rules,
 )
 
@@ -266,3 +267,59 @@ def test_generate_flat_pattern_polyline_no_bends():
     assert result["points"][1][1] == pytest.approx(0.0)
     assert result["total_length"] == 25.0
 
+
+def test_generate_flat_pattern_with_arcs_l_shape():
+    result = generate_flat_pattern_with_arcs(
+        flange_lengths=[40.0, 30.0],
+        bend_angles_deg=[90.0],
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+        arc_samples=8,
+    )
+    # start + flange1 + 8 arc samples + flange2 = 11 points
+    assert len(result["points"]) == 1 + 1 + 8 + 1
+    assert len(result["segments"]) == 3
+    assert result["segments"][1]["type"] == "bend"
+    assert result["segments"][1]["arc_samples"] == 8
+    assert len(result["arcs"]) == 1
+    assert result["neutral_radius"] == pytest.approx(1.5 + 0.40 * 1.5)
+    # total length matches
+    assert result["total_length"] == pytest.approx(
+        compute_flat_length([40.0, 30.0], [90.0], 1.5, 1.5, 0.40)["total_length"]
+    )
+    # arc length approx matches BA (chord sampling, but close for 8 samples)
+    ba = result["bend_allowances"][0]
+    arc_pts = result["arcs"][0]["points"]
+    # first point of arc is after flange, last is end
+    # rough length check via consecutive distances
+    length = 0.0
+    prev = result["points"][2]  # after first flange
+    for p in arc_pts:
+        length += math.hypot(p[0] - prev[0], p[1] - prev[1])
+        prev = p
+    assert length == pytest.approx(ba, rel=0.15)  # chordal approximation, 8 samples on 90°
+
+
+def test_generate_flat_pattern_with_arcs_relief():
+    result = generate_flat_pattern_with_arcs(
+        flange_lengths=[20.0, 20.0],
+        bend_angles_deg=[90.0],
+        thickness=1.0,
+        bend_radius=1.0,
+        k_factor=0.4,
+        arc_samples=4,
+        relief_size=1.5,
+    )
+    relief_segs = [s for s in result["segments"] if s["type"] == "relief"]
+    assert len(relief_segs) == 1
+    assert relief_segs[0]["size"] == 1.5
+    # more points due to relief out-and-back
+    assert len(result["points"]) > 1 + 1 + 4 + 1
+
+
+def test_generate_flat_pattern_with_arcs_invalid_samples():
+    with pytest.raises(ValueError, match="arc_samples"):
+        generate_flat_pattern_with_arcs(
+            [10.0, 10.0], [90.0], 1.0, 1.0, 0.4, arc_samples=1
+        )
