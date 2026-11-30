@@ -38,3 +38,7 @@ References:
 - Romero-Carrillo et al., Analytic construction of spiral pocketing via linear morphing (CAD 2015).
 - Fusion 360 Manufacture: Morphed Spiral strategy (boundary-following spiral).
 - Abrahamsen, Spiral tool paths for high-speed machining of 2D pockets (2015/2018).
+
+## Implementation complete (2026-11-30)
+- Full morphing spiral strategy implemented in ToolpathJob._emit_morph.
+- Matches the linear-morph description above; tests confirm continuous path, corner coverage, limited rapids.

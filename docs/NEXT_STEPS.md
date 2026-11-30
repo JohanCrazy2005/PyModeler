@@ -13,21 +13,22 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Sketch-driven profile toolpaths + tangent lead-in arcs** (Fusion-style 2D Contour):
-  - Schema: `lead_in_radius`, `lead_in_sweep_deg`, optional `profile_segments` (line/arc).
-  - Generator: when profile_segments present on contour, follow them; emit G02/G03 tangent lead-in arc.
-  - Helper `generate_profile_from_sketch(entities, ...)` extracts line chains from sketch points/lines.
-  - Rectangular strategies remain intact (morph strategy now accepted, stubbed to spiral).
-  - Tests cover schema, arc lead-in, sketch helper, round-trip (24 toolpath tests pass).
+- **Full morphing spiral toolpath strategy** (Fusion-style Morphed Spiral / linear-morph Archimedean):
+  - Implemented `_emit_morph` in ToolpathJob: continuous spiral where radius at each θ is scale(θ) × ray-distance to the tool-center rectangle boundary.
+  - Scale decreases linearly with θ; radial pitch controlled by stepover_fraction.
+  - Short G01 segments, one plunge per Z-level, covers full rectangle including corners (unlike pure inscribed Archimedean).
+  - Radial lead-in/out supported; falls back cleanly for tiny pockets.
+  - Schema already accepted "morph"; tests pass (21 toolpath tests).
 
 ### Next concrete tasks (Phase 5)
-1. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
-2. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
+1. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
+2. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
 3. Optional: further linear dimension line alignment / tangent-at-end residual polish.
 4. Optional: pin-slot mate or full motion limits UI exposure.
-5. Optional: full morphing spiral implementation (currently stubbed) and arc segments in profiles.
+5. Optional: arc segments in sketch-driven profile toolpaths.
 
 ## Recently Completed
+- Full morphing spiral toolpath strategy
 - Sketch-driven profile toolpaths with tangent lead-in arcs
 - Cylindrical + planar mates (2-DOF / 3-DOF with projection)
 - Revolute + slider mate real DOF (axis + value + projection)
