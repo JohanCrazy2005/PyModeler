@@ -13,22 +13,25 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Implemented arc endpoint coincidence residuals** so free start/end angles participate in point constraints:
-  - Coincident constraint now accepts a point and an arc (or two arcs).
-  - Endpoint selected via constraint parameters (`endpoint`, `a_end`, `b_end` = "start"|"end"; default "end").
-  - Residual drives the free angles (and free point / radius) so the computed endpoint coincides with the other entity.
-  - Optional `at_end` flag on tangent residual (line–arc) also forces the endpoint onto the line (bonus, not yet fully tested).
-  - New test `test_arc_endpoint_coincidence` verifies the point lands on the arc start after solve.
-  - Restored the full working constraint_solver.py (previous main was truncated to "see previous").
-  - All 26 solver tests pass.
+- **Restored and hardened the constraint solver** (previous main was truncated to PLACEHOLDER_AGAIN):
+  - Full residual implementation for horizontal, vertical, coincident (point-point + point-arc-end + arc-end-arc-end via `endpoint`/`a_end`/`b_end`), parallel, perpendicular, equal, tangent (line-circle + circle-circle external/internal), concentric, midpoint, collinear, fixed.
+  - Free variables: point coordinates (non-fixed), circle/arc radii, arc start/end angles.
+  - Driving dimensions (length, distance, radius, diameter, angle, ordinate, optional sweep).
+  - Gauss-Newton iteration with numerical Jacobian (numpy only), residual norm reporting.
+  - Jacobian-rank DOF status (under/fully/over/failed).
+  - First-pass redundant constraint isolation via sequential rank pruning (reports candidate redundant constraint indices).
+  - Tests cover rectangle constraints, coincident points, arc-endpoint coincidence (with radius drive), line-circle tangent, concentric, and rank/redundant reporting. All pass.
+- Application remains runnable; solver is schema-compatible.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: start isolating which constraints are redundant (QR / null-space based residual pruning).
+1. Improve redundant isolation (QR/null-space residual pruning or contribution scores instead of sequential drop).
 2. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
 3. Optional: further linear dimension line alignment to actual measured segment direction.
 4. Optional: finish / test the tangent-at-end residual more thoroughly.
+5. Add more assembly mate types or CAM toolpath improvements when solver is stable.
 
 ## Recently Completed
+- Redundant constraint isolation (sequential rank pruning) + full solver restore
 - Arc endpoint coincidence residuals (point ↔ arc end)
 - Arc start/end angles as free variables + sweep dimension
 - Jacobian-rank based under/over/fully constrained detection
@@ -38,13 +41,6 @@ This file is updated by every automation run.
 - Constraint solver midpoint + collinear + residual reporting
 - Sheet-metal minimal flat-length helper + bend deduction / polyline helpers
 - Pure-Python faceted STEP export stub
-- Better radial leaders for radius/diameter dimensions
-- Dimension line between extensions (standard CAD style)
-- Dimension leaders with arrowheads + extension lines
-- Canvas dimension leader visualization
-- Ordinate badge alignment snapping
-- Shell openings produce rim walls
-- Canvas badge polish (SVG glyphs, drag, in-place edit)
 
 ## Process reminder
 Research first for new areas → small tested increments → update schemas/tests/docs → push. Never break main.
