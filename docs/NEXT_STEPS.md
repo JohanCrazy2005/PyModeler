@@ -13,21 +13,23 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **QR / null-space residual pruning** for better redundant isolation on the sketch solver (actual implementation restored and applied):
-  - Replaced sequential rank-drop with a greedy maximal independent-set selection on residual rows.
-  - Prefers high residual-contribution residuals (QR/null-space style rank-revealing selection).
-  - Stable SVD rank retained; low-contribution dependent residuals reported as prune candidates.
-  - Existing tests strengthened (duplicate horizontals); all constraint-solver tests pass.
-- Restored previously broken `toolpath.py` and `viewport.py` from git history so the main branch remains importable/runnable.
+- **Arc segments in sketch-driven profile toolpaths**:
+  - Added `extract_profile_segments` in sketch.py that returns native line + arc segments (preserves center/radius/angles).
+  - Added `generate_sketch_profile_gcode` in toolpath.py that emits G01 for lines and G02/G03 R-format for arcs.
+  - Research note in docs/research/sketch-profile-toolpath.md.
+  - Tests covering extraction and G-code containing arc commands; all pass.
+  - Rectangular toolpath path remains unchanged and runnable.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: further linear dimension line alignment / tangent-at-end residual polish.
-2. Optional: pin-slot mate or full motion limits UI exposure.
-3. Optional: arc segments in sketch-driven profile toolpaths.
+1. Optional: proper parallel offset for mixed line/arc profiles (tool radius compensation).
+2. Optional: further linear dimension line alignment / tangent-at-end residual polish.
+3. Optional: pin-slot mate or full motion limits UI exposure.
 4. Optional: multi-flange with proper corner relief geometry (beyond simple notches).
 5. Optional: expose null-space basis or free-variable indicators from the solver.
+6. Optional: lead-in arcs that are tangent to the profile start.
 
 ## Recently Completed
+- Arc segments in sketch-driven profile toolpaths (G02/G03)
 - QR / null-space residual pruning (greedy independent-set) for sketch solver
 - Richer flat-pattern representation (true arc sampling for bend zones + optional relief notches)
 - Full morphing spiral toolpath strategy

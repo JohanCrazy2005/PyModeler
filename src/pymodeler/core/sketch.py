@@ -533,3 +533,126 @@ def _polygon_area(points: list[tuple[float, float]]) -> float:
         x2, y2 = points[(i + 1) % n]
         area += x1 * y2 - x2 * y1
     return abs(area) / 2.0
+
+
+def extract_profile_segments(sketch: "Sketch") -> list[dict]:
+    """Extract closed profiles as lists of native segments (line or arc).
+
+    Returns list of profile dicts:
+    - {"segments": [{"type": "line", "start": (x,y), "end": (x,y)},
+                     {"type": "arc", "center": (cx,cy), "radius": r,
+                      "start_angle": sa, "end_angle": ea,
+                      "start": (x,y), "end": (x,y)}, ...]}
+    Arcs preserve exact geometry for G02/G03 emission.
+    Full circles are returned as a single arc of 360°.
+    """
+    import math
+
+    point_map: dict[str, tuple[float, float]] = {}
+    for e in sketch.entities:
+        if e["type"] == "point":
+            point_map[e["id"]] = (float(e["x"]), float(e["y"]))
+
+    def nearest_point(x: float, y: float, tol: float = 1e-4) -> str | None:
+        best = None
+        best_d = tol
+        for pid, (px, py) in point_map.items():
+            d = math.hypot(px - x, py - y)
+            if d < best_d:
+                best_d = d
+                best = pid
+        return best
+
+    # Collect edges as segments keyed by point ids
+    edges: dict[tuple[str, str], dict] = {}  # (start_id, end_id) -> segment info
+
+    # Lines
+    for ln in [e for e in sketch.entities if e["type"] == "line" and not e.get("construction", False)]:
+        a, b = ln["start_point"], ln["end_point"]
+        if a in point_map and b in point_map:
+            sx, sy = point_map[a]
+            ex, ey = point_map[b]
+            edges[(a, b)] = {"type": "line", "start": (sx, sy), "end": (ex, ey)}
+            edges[(b, a)] = {"type": "line", "start": (ex, ey), "end": (sx, sy)}
+
+    # Arcs
+    for e in sketch.entities:
+        if e["type"] == "arc" and not e.get("construction", False):
+            cid = e["center"]
+            if cid not in point_map:
+                continue
+            cx, cy = point_map[cid]
+            r = float(e["radius"])
+            sa = float(e["start_angle"])
+            ea = float(e["end_angle"])
+            da = (ea - sa) % 360.0
+            if da < 1e-3:
+                da = 360.0
+            start_xy = (cx + r * math.cos(math.radians(sa)), cy + r * math.sin(math.radians(sa)))
+            end_xy = (cx + r * math.cos(math.radians(ea)), cy + r * math.sin(math.radians(ea)))
+            start_pt = nearest_point(*start_xy)
+            end_pt = nearest_point(*end_xy)
+            if start_pt and end_pt:
+                seg = {
+                    "type": "arc",
+                    "center": (cx, cy),
+                    "radius": r,
+                    "start_angle": sa,
+                    "end_angle": ea,
+                    "start": start_xy,
+                    "end": end_xy,
+                }
+                edges[(start_pt, end_pt)] = seg
+                # reverse arc
+                edges[(end_pt, start_pt)] = {
+                    "type": "arc",
+                    "center": (cx, cy),
+                    "radius": r,
+                    "start_angle": ea,
+                    "end_angle": sa,
+                    "start": end_xy,
+                    "end": start_xy,
+                }
+
+    # Simple cycle extraction (reuse graph idea)
+    graph: dict[str, list[str]] = {}
+    for (a, b) in edges:
+        graph.setdefault(a, []).append(b)
+
+    profiles = []
+    if not graph:
+        return profiles
+
+    visited = set()
+
+    def ek(u, v):
+        return (min(u, v), max(u, v))
+
+    for start in list(graph):
+        if any(ek(start, n) in visited for n in graph.get(start, [])):
+            continue
+        # DFS for cycle
+        stack = [(start, [start])]
+        while stack:
+            node, path = stack.pop()
+            for neigh in graph.get(node, []):
+                key = ek(node, neigh)
+                if key in visited:
+                    continue
+                if neigh == path[0] and len(path) > 2:
+                    # cycle found
+                    segs = []
+                    for i in range(len(path)):
+                        a = path[i]
+                        b = path[(i + 1) % len(path)]
+                        if (a, b) in edges:
+                            segs.append(edges[(a, b)])
+                    if segs:
+                        profiles.append({"segments": segs})
+                    for i in range(len(path)):
+                        visited.add(ek(path[i], path[(i + 1) % len(path)]))
+                    break
+                if neigh not in path:
+                    stack.append((neigh, path + [neigh]))
+
+    return profiles

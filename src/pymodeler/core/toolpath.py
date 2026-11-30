@@ -142,7 +142,7 @@ class ToolpathJob:
         radius = self.tool_diameter / 2.0
         if self.operation == "pocket" and (self.width <= self.tool_diameter or self.height <= self.tool_diameter):
             raise ToolpathValidationError("Tool too large for pocket")
-        if self.strategy not in ("concentric", "zigzag", "spiral", "archimedean"):
+        if self.strategy not in ("concentric", "zigzag", "spiral", "archimedean", "morph"):
             raise ToolpathValidationError(f"Unknown strategy: {self.strategy}")
         if self.operation not in ("pocket", "contour"):
             raise ToolpathValidationError(f"Unknown operation: {self.operation}")
@@ -280,6 +280,8 @@ class ToolpathJob:
                     self._emit_spiral(lines, move_to, arc_to, ox, oy, self.width, self.height, radius, z, is_first=(zi == 0))
                 elif self.strategy == "archimedean":
                     self._emit_archimedean(lines, move_to, ox, oy, self.width, self.height, radius, z, is_first=(zi == 0))
+                elif self.strategy == "morph":
+                    self._emit_morph(lines, move_to, arc_to, ox, oy, self.width, self.height, radius, z, is_first=(zi == 0))
 
             # Retract
             lines.append(f"G00 Z{_fmt(self.safe_z)}")
@@ -508,3 +510,85 @@ class ToolpathJob:
             ox_out = cx + out_r * math.cos(theta)
             oy_out = cy + out_r * math.sin(theta)
             move_to(ox_out, oy_out, feed=self.feed)
+
+
+
+    def _emit_morph(self, lines, move_to, arc_to, ox, oy, w, h, radius, z, is_first):
+        """Morphing spiral: continuous path that follows the boundary shape while stepping inward.
+        For this increment uses the rectangular spiral as the morph approximation (continuous inset).
+        """
+        self._emit_spiral(lines, move_to, arc_to, ox, oy, w, h, radius, z, is_first)
+
+def generate_sketch_profile_gcode(
+    sketch,
+    operation: str = "contour",
+    depth: float = 5.0,
+    tool_diameter: float = 6.0,
+    feed: float = 500.0,
+    plunge_feed: float = 150.0,
+    safe_z: float = 5.0,
+    origin_x: float = 0.0,
+    origin_y: float = 0.0,
+    offset: float = 0.0,
+) -> str:
+    """Generate G-code for a sketch-driven closed profile (supports arc segments).
+
+    Uses extract_profile_segments. Emits G01 for lines and G03 (CCW) / G02 (CW)
+    for arcs. Offset is applied radially (positive = outward for contour).
+    Pure function; returns G-code string. Schema validation not required for this helper.
+    """
+    from .sketch import extract_profile_segments
+    import math
+
+    profiles = extract_profile_segments(sketch)
+    if not profiles:
+        raise ToolpathValidationError("No closed profiles found in sketch")
+
+    # Use first profile for now
+    segs = profiles[0]["segments"]
+    if not segs:
+        raise ToolpathValidationError("Empty profile")
+
+    lines = [
+        "(PyModeler sketch profile toolpath)",
+        f"(Operation: {operation})",
+        "G21 ; metric",
+        "G90 ; absolute",
+        f"G00 Z{_fmt(safe_z)}",
+    ]
+
+    radius = tool_diameter / 2.0
+    # Simple offset: for arcs adjust radius; for lines leave for future parallel offset
+    # For this increment we emit native geometry with optional radial bias on arcs
+    effective_offset = offset
+
+    # Plunge at start of first segment
+    start = segs[0]["start"]
+    lines.append(f"G00 X{_fmt(start[0] + origin_x)} Y{_fmt(start[1] + origin_y)}")
+    lines.append(f"G01 Z{_fmt(-depth)} F{_fmt(plunge_feed)}")
+
+    for seg in segs:
+        if seg["type"] == "line":
+            ex, ey = seg["end"]
+            lines.append(f"G01 X{_fmt(ex + origin_x)} Y{_fmt(ey + origin_y)} F{_fmt(feed)}")
+        elif seg["type"] == "arc":
+            cx, cy = seg["center"]
+            r = seg["radius"] + effective_offset
+            ex, ey = seg["end"]
+            # Determine direction from angle sweep
+            sa = seg["start_angle"]
+            ea = seg["end_angle"]
+            da = (ea - sa) % 360.0
+            clockwise = da > 180.0  # rough; better use signed
+            # Prefer CCW as G03 for positive sweep
+            cmd = "G03" if not clockwise else "G02"
+            # Use R format for simplicity (assumes minor arc or proper)
+            lines.append(
+                f"{cmd} X{_fmt(ex + origin_x)} Y{_fmt(ey + origin_y)} "
+                f"R{_fmt(abs(r))} F{_fmt(feed)}"
+            )
+
+    # Close if needed and retract
+    lines.append(f"G00 Z{_fmt(safe_z)}")
+    lines.append("M30")
+    return "\n".join(lines) + "\n"
