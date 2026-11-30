@@ -4,9 +4,7 @@
   "title": "Assembly",
   "description": "A simple Assembly container that holds instances of Parts (or future sub-assemblies) with transforms and basic mates.",
   "type": "object",
-  "required": [
-    "instances"
-  ],
+  "required": ["instances"],
   "additionalProperties": false,
   "properties": {
     "id": {
@@ -22,9 +20,7 @@
       "description": "Ordered list of part instances placed in the assembly",
       "items": {
         "type": "object",
-        "required": [
-          "part_id"
-        ],
+        "required": ["part_id"],
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -46,25 +42,19 @@
             "properties": {
               "location": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               },
               "rotation": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               },
               "scale": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               }
@@ -92,11 +82,7 @@
       "default": [],
       "items": {
         "type": "object",
-        "required": [
-          "instance_a",
-          "instance_b",
-          "type"
-        ],
+        "required": ["instance_a", "instance_b", "type"],
         "additionalProperties": false,
         "properties": {
           "id": {
@@ -108,14 +94,8 @@
           },
           "type": {
             "type": "string",
-            "enum": [
-              "rigid",
-              "fastened",
-              "revolute",
-              "slider",
-              "coincident"
-            ],
-            "description": "Mate type. rigid/fastened lock relative transform (0 DOF). revolute/slider are stubs that currently apply fixed offset. coincident aligns the origins (locations) of the two instances."
+            "enum": ["rigid", "fastened", "revolute", "slider", "coincident"],
+            "description": "Mate type. rigid/fastened: 0 DOF. revolute: 1 rotational DOF around axis. slider: 1 translational DOF along axis. coincident: align origins."
           },
           "instance_a": {
             "type": "string",
@@ -129,34 +109,38 @@
           },
           "offset": {
             "type": "object",
-            "description": "Desired relative transform of B with respect to A (location + rotation for rigid/fastened; stubs for others)",
+            "description": "Relative transform of B with respect to A at zero motion (value=0)",
             "additionalProperties": false,
             "properties": {
               "location": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               },
               "rotation": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               },
               "scale": {
                 "type": "array",
-                "items": {
-                  "type": "number"
-                },
+                "items": { "type": "number" },
                 "minItems": 3,
                 "maxItems": 3
               }
             }
+          },
+          "axis": {
+            "type": "string",
+            "enum": ["x", "y", "z"],
+            "default": "z",
+            "description": "Free DOF axis in the offset (mate) frame. Default z for revolute, x for slider if omitted in code defaults."
+          },
+          "value": {
+            "type": ["number", "null"],
+            "description": "Driven free-DOF value: angle in radians for revolute, distance for slider. null = preserve projected current pose along the free axis."
           },
           "metadata": {
             "type": "object",
