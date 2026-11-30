@@ -1,6 +1,6 @@
 # Assembly Mates / Joints Research Notes
 
-Research for PyModeler basic Assembly mates (rigid / fastened). Sources: Autodesk Fusion Help (Joints, Rigid Groups), Onshape Learning Center (Mating Basics, Fastened mate). Last updated: 2026-11-17.
+Research for PyModeler basic Assembly mates (rigid / fastened). Sources: Autodesk Fusion Help (Joints, Rigid Groups), Onshape Learning Center (Mating Basics, Fastened mate). Last updated: 2026-11-30.
 
 ## Fusion 360 / Autodesk Fusion
 - Uses **Joints** (and Constraints) rather than traditional multi-mate stacks.
@@ -16,24 +16,29 @@ Research for PyModeler basic Assembly mates (rigid / fastened). Sources: Autodes
 - Other mates (Revolute, Slider, Cylindrical, Planar, Ball, …) leave specific DOFs free.
 - A single Fastened mate often replaces several traditional coincident/concentric/parallel mates.
 
-## Key Concepts for PyModeler (this increment)
+## Key Concepts for PyModeler
 - Extend the Assembly data model with a list of **mates**.
 - Each mate references two instances (`instance_a`, `instance_b`) and a type.
-- Supported types this increment: `"rigid"` and `"fastened"` (treated identically — both enforce a fixed relative transform).
-- Store an optional **offset** transform that describes the desired relative placement of B with respect to A.
-- Provide a simple solver that, given grounded instances as anchors, updates free instance transforms so rigid/fastened mates are satisfied (basic translation offset for now; full 6-DOF composition later).
-- Schema-driven so mates are versionable and validated.
+- Supported types: `"rigid"`, `"fastened"` (0 DOF), `"revolute"` (1 rotational DOF), `"slider"` (1 translational DOF), `"coincident"` (origin alignment).
+- Store an optional **offset** transform (relative pose at zero motion).
+- Optional **axis** (x/y/z in the offset frame) and **value** (driven free DOF; null preserves projected current pose).
 
-## Implementation Plan (this increment)
-1. Update `schemas/assembly.schema.json` with optional `mates` array.
-2. Add `Mate` class and solver helper in `src/pymodeler/core/assembly.py`.
-3. Tests for schema validation, round-trip, and basic rigid solve.
-4. Update living docs and research note (this file).
+## Implementation status
+1. Schema `mates` array with type, offset, axis, value — done.
+2. Mate class + solver with full 4x4 composition — done.
+3. Revolute/slider real DOF (no longer pure stubs) — done 2026-11-30.
+4. Coincident origin alignment — done.
+5. Tests for schema, round-trip, rigid, revolute driven/projected, slider driven/projected, coincident — done.
 
-Future increments: revolute/slider, full transform composition, UI exposure, motion simulation.
+Future increments: cylindrical/planar mates, full motion simulation, UI exposure.
 
 ## Update 2026-11-19 – Richer solver
 - Rigid/fastened now use full 4x4 matrix composition (world_B = world_A @ offset) with Euler extraction.
-- Revolute and slider types are accepted as stubs (apply fixed offset; full DOF later).
+- Revolute and slider types accepted as stubs (apply fixed offset; full DOF later).
 - Tests cover rotation composition and stub acceptance.
 
+## Update 2026-11-30 – Revolute / slider DOF
+- Revolute: `world_free = world_grounded @ offset @ R_axis(value)`.
+- Slider: `world_free = world_grounded @ offset @ T_axis(value)`.
+- `value=null` projects free component from current free-instance pose.
+- Defaults: revolute axis=z, slider axis=x.
