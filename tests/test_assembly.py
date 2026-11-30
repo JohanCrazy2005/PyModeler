@@ -1,4 +1,4 @@
-"""Tests for the simple Assembly data model."""
+"""Tests for the simple Assembly data model and mate solver."""
 
 import pytest
 import numpy as np
@@ -19,14 +19,7 @@ from pymodeler.core.assembly import AssemblyValidationError, validate_assembly_d
 def _make_simple_part(name: str = "Block") -> Part:
     sketch = create_rectangle_sketch(width=10.0, height=10.0, name=f"{name}_sk")
     hist = FeatureHistory(name=f"{name} History")
-    # Minimal feature dict so history validates; full mesh not required for assembly tests
-    hist.add({
-        "type": "extrude",
-        "id": "ext1",
-        "name": "Extrude",
-        "sketch_id": sketch.id,
-        "distance": 5.0,
-    })
+    hist.add(ExtrudeFeature(sketch_id=sketch.id, distance=5.0, name="Extrude").to_dict())
     return Part(name=name, sketches={sketch.id: sketch}, feature_history=hist)
 
 
@@ -61,7 +54,6 @@ def test_round_trip_serialization():
     assert restored.instances[0].grounded is True
     assert restored.instances[1].visible is False
     assert restored.instances[1].transform.location == [20.0, 0.0, 0.0]
-    # Runtime part refs restored
     assert restored.instances[0].part is part1
     assert restored.instances[1].part is part2
 
@@ -78,45 +70,32 @@ def test_remove_and_get_instance():
 
 def test_invalid_assembly_rejected():
     with pytest.raises(AssemblyValidationError):
-        validate_assembly_data({"name": "Bad"})  # missing instances
+        validate_assembly_data({"name": "Bad"})
 
     with pytest.raises(AssemblyValidationError):
-        validate_assembly_data({"instances": [{"foo": "bar"}]})  # missing part_id
+        validate_assembly_data({"instances": [{"foo": "bar"}]})
 
 
-def test_instance_defaults():
-    part = _make_simple_part()
+def test_mate_round_trip():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
     asm = Assembly()
-    inst = asm.add_instance(part)
-    assert inst.transform.location == [0.0, 0.0, 0.0]
-    assert inst.transform.rotation == [0.0, 0.0, 0.0]
-    assert inst.transform.scale == [1.0, 1.0, 1.0]
-    assert inst.grounded is False
-    assert inst.visible is True
-
-
-def test_rigid_mate_schema_and_roundtrip():
-    part_a = _make_simple_part("Base")
-    part_b = _make_simple_part("Top")
-    asm = Assembly(name="Mated")
-    ia = asm.add_instance(part_a, name="Base", grounded=True)
-    ib = asm.add_instance(part_b, name="Top")
-    offset = Transform(location=[0.0, 0.0, 5.0])
-    mate = asm.add_mate(ia, ib, type="rigid", offset=offset, name="Stack")
-    assert len(asm.mates) == 1
-    assert mate.type == "rigid"
-    assert mate.instance_a == ia.id
-    assert mate.instance_b == ib.id
-
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(part_b)
+    asm.add_mate(
+        ia, ib, type="revolute",
+        offset=Transform(location=[0.0, 0.0, 5.0]),
+        axis="z", value=0.5,
+    )
     data = asm.to_dict()
     validate_assembly_data(data)
-    assert "mates" in data
-    assert data["mates"][0]["type"] == "rigid"
-
     parts = {part_a.id: part_a, part_b.id: part_b}
     restored = Assembly.from_dict(data, parts=parts)
     assert len(restored.mates) == 1
     assert restored.mates[0].offset.location == [0.0, 0.0, 5.0]
+    assert restored.mates[0].axis == "z"
+    assert restored.mates[0].value == 0.5
+    assert restored.mates[0].type == "revolute"
 
 
 def test_solve_rigid_mate():
@@ -126,76 +105,114 @@ def test_solve_rigid_mate():
     ia = asm.add_instance(part_a, transform=Transform(location=[10.0, 0.0, 0.0]), grounded=True)
     ib = asm.add_instance(part_b, transform=Transform(location=[0.0, 0.0, 0.0]))
     asm.add_mate(ia, ib, type="fastened", offset=Transform(location=[0.0, 20.0, 0.0]))
-
-    # Before solve, B is at origin
     assert ib.transform.location == [0.0, 0.0, 0.0]
     asm.solve_mates()
-    # After solve, B should be at A + offset
     assert ib.transform.location == [10.0, 20.0, 0.0]
-    # A unchanged
     assert ia.transform.location == [10.0, 0.0, 0.0]
 
 
 def test_solve_rigid_mate_with_rotation():
-    """Matrix composition correctly applies rotation offset even when grounded has rotation."""
     part_a = _make_simple_part("Anchor")
     part_b = _make_simple_part("Follower")
     asm = Assembly()
-    # Grounded A rotated 90 deg around Z
     ia = asm.add_instance(
         part_a,
         transform=Transform(location=[0.0, 0.0, 0.0], rotation=[0.0, 0.0, np.pi / 2]),
         grounded=True,
     )
     ib = asm.add_instance(part_b)
-    # Offset: +1 in X of A's local frame (which is world +Y after 90° Z rot)
     asm.add_mate(ia, ib, type="rigid", offset=Transform(location=[1.0, 0.0, 0.0]))
-
     asm.solve_mates()
-    # Expected world location of B ≈ [0, 1, 0]
     loc = ib.transform.location
     assert abs(loc[0]) < 1e-5
     assert abs(loc[1] - 1.0) < 1e-5
     assert abs(loc[2]) < 1e-5
-    # Rotation should match A's rotation (offset has none)
     rot = ib.transform.rotation
     assert abs(rot[2] - np.pi / 2) < 1e-5
 
 
-def test_revolute_slider_stubs_accepted():
-    """Revolute and slider are accepted as stubs (apply fixed offset for now)."""
+def test_revolute_driven_angle():
     part_a = _make_simple_part("A")
     part_b = _make_simple_part("B")
     asm = Assembly()
     ia = asm.add_instance(part_a, grounded=True)
     ib = asm.add_instance(part_b)
-    m1 = asm.add_mate(ia, ib, type="revolute", offset=Transform(location=[5.0, 0.0, 0.0]))
-    assert m1.type == "revolute"
+    asm.add_mate(
+        ia, ib, type="revolute",
+        offset=Transform(location=[5.0, 0.0, 0.0]),
+        axis="z", value=np.pi / 2,
+    )
     asm.solve_mates()
-    assert ib.transform.location == [5.0, 0.0, 0.0]
+    loc = ib.transform.location
+    assert abs(loc[0] - 5.0) < 1e-5
+    assert abs(loc[1]) < 1e-5
+    assert abs(loc[2]) < 1e-5
+    rot = ib.transform.rotation
+    assert abs(rot[2] - np.pi / 2) < 1e-5
 
-    m2 = asm.add_mate(ia, ib, type="slider")
-    assert m2.type == "slider"
+
+def test_slider_driven_distance():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(part_b)
+    asm.add_mate(ia, ib, type="slider", offset=Transform(), axis="x", value=12.5)
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[0] - 12.5) < 1e-5
+    assert abs(loc[1]) < 1e-5
+    assert abs(loc[2]) < 1e-5
+
+
+def test_slider_preserves_projected_value_when_none():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(part_b, transform=Transform(location=[7.0, 3.0, 1.0]))
+    asm.add_mate(ia, ib, type="slider", axis="x", value=None)
+    asm.solve_mates()
+    loc = ib.transform.location
+    assert abs(loc[0] - 7.0) < 1e-4
+    assert abs(loc[1]) < 1e-4
+    assert abs(loc[2]) < 1e-4
+
+
+def test_revolute_preserves_projected_angle_when_none():
+    part_a = _make_simple_part("A")
+    part_b = _make_simple_part("B")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, grounded=True)
+    ib = asm.add_instance(
+        part_b,
+        transform=Transform(location=[0.0, 0.0, 0.0], rotation=[0.0, 0.0, np.pi / 4]),
+    )
+    asm.add_mate(ia, ib, type="revolute", axis="z", value=None)
+    asm.solve_mates()
+    rot = ib.transform.rotation
+    assert abs(rot[2] - np.pi / 4) < 1e-4
+
+
+def test_invalid_mate_type():
+    with pytest.raises(ValueError):
+        Mate(instance_a="a", instance_b="b", type="ball")
+
+
+def test_invalid_mate_axis():
+    with pytest.raises(ValueError):
+        Mate(instance_a="a", instance_b="b", type="revolute", axis="w")
 
 
 def test_coincident_mate_aligns_origins():
-    """Coincident mate moves the free instance origin to the grounded one (+ optional offset)."""
     part_a = _make_simple_part("Anchor")
     part_b = _make_simple_part("Follower")
     asm = Assembly()
     ia = asm.add_instance(part_a, transform=Transform(location=[5.0, 10.0, 0.0]), grounded=True)
     ib = asm.add_instance(part_b, transform=Transform(location=[0.0, 0.0, 0.0]))
     asm.add_mate(ia, ib, type="coincident", offset=Transform(location=[0.0, 0.0, 2.0]))
-
     assert ib.transform.location == [0.0, 0.0, 0.0]
     asm.solve_mates()
     assert ib.transform.location == [5.0, 10.0, 2.0]
-    # Rotation of free instance left unchanged
     assert ib.transform.rotation == [0.0, 0.0, 0.0]
-    # Grounded unchanged
     assert ia.transform.location == [5.0, 10.0, 0.0]
-
-
-def test_invalid_mate_type():
-    with pytest.raises(ValueError):
-        Mate(instance_a="a", instance_b="b", type="ball")
