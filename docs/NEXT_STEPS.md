@@ -13,24 +13,23 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Completed and improved the constraint solver** (main was truncated after helpers only; `solve_sketch` was missing):
-  - Full residual implementation for horizontal, vertical, coincident (point-point + point-arc-end + arc-end-arc-end), parallel, perpendicular, equal, tangent (line-circle + circle-circle external/internal), concentric, midpoint, collinear, fixed.
-  - Free variables: point coordinates (non-fixed), circle/arc radii, arc start/end angles.
-  - Driving dimensions (length, distance, radius, diameter, angle, ordinate, optional sweep).
-  - Gauss-Newton iteration with numerical Jacobian (numpy only), residual norm reporting.
-  - Jacobian-rank DOF status (under/fully/over/failed).
-  - **Improved redundant isolation**: sequential rank pruning weighted by residual-contribution scores (prefer dropping low-contribution candidates).
-  - Tests cover rectangle constraints, coincident points, arc-endpoint coincidence (with radius drive), line-circle tangent, concentric, and rank/redundant reporting. All pass.
-- Application remains runnable; solver is schema-compatible.
+- **Added "coincident" assembly mate type**:
+  - Schema enum extended; Mate accepts the type.
+  - `solve_mates` aligns the free instance's location (origin) to the grounded instance's location plus optional offset location; rotation of the free instance is left unchanged.
+  - Existing rigid/fastened matrix path and revolute/slider stubs unchanged.
+  - New test `test_coincident_mate_aligns_origins` covers the behavior; all assembly tests pass (helper fixed to use feature dict instead of missing `add_extrude`).
+- Application remains runnable; data validates against updated schema.
 
 ### Next concrete tasks (Phase 5)
 1. Optional: QR / null-space residual pruning for still-better redundant isolation.
 2. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
 3. Optional: further linear dimension line alignment to actual measured segment direction.
 4. Optional: finish / test the tangent-at-end residual more thoroughly.
-5. Add more assembly mate types or CAM toolpath improvements when solver is stable.
+5. Add more assembly mate types (e.g. parallel, perpendicular, distance) or CAM toolpath improvements.
+6. Improve revolute/slider to actually free the expected DOF (rotation about axis / translation along axis).
 
 ## Recently Completed
+- Coincident assembly mate (origin alignment)
 - Improved redundant constraint isolation (contribution-score weighted sequential rank pruning) + full solver restore
 - Arc endpoint coincidence residuals (point ↔ arc end)
 - Arc start/end angles as free variables + sweep dimension

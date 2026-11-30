@@ -56,6 +56,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Full constraint solver (lightweight residual + rank + redundant isolation)
 - [x] Improved redundant isolation (contribution-score weighted sequential rank pruning)
 - [ ] CAM toolpaths beyond stubs
+- [x] Coincident mate type (origin alignment)
 - [ ] Assemblies with more mate types
 
-Last updated: 2026-11-29 (constraint solver completed + improved redundant isolation + tests)
+Last updated: 2026-11-29 (coincident assembly mate + tests)

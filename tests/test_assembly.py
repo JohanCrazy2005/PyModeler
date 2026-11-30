@@ -19,7 +19,14 @@ from pymodeler.core.assembly import AssemblyValidationError, validate_assembly_d
 def _make_simple_part(name: str = "Block") -> Part:
     sketch = create_rectangle_sketch(width=10.0, height=10.0, name=f"{name}_sk")
     hist = FeatureHistory(name=f"{name} History")
-    hist.add_extrude(ExtrudeFeature(sketch_id=sketch.id, distance=5.0, name="Extrude"))
+    # Minimal feature dict so history validates; full mesh not required for assembly tests
+    hist.add({
+        "type": "extrude",
+        "id": "ext1",
+        "name": "Extrude",
+        "sketch_id": sketch.id,
+        "distance": 5.0,
+    })
     return Part(name=name, sketches={sketch.id: sketch}, feature_history=hist)
 
 
@@ -169,6 +176,24 @@ def test_revolute_slider_stubs_accepted():
 
     m2 = asm.add_mate(ia, ib, type="slider")
     assert m2.type == "slider"
+
+
+def test_coincident_mate_aligns_origins():
+    """Coincident mate moves the free instance origin to the grounded one (+ optional offset)."""
+    part_a = _make_simple_part("Anchor")
+    part_b = _make_simple_part("Follower")
+    asm = Assembly()
+    ia = asm.add_instance(part_a, transform=Transform(location=[5.0, 10.0, 0.0]), grounded=True)
+    ib = asm.add_instance(part_b, transform=Transform(location=[0.0, 0.0, 0.0]))
+    asm.add_mate(ia, ib, type="coincident", offset=Transform(location=[0.0, 0.0, 2.0]))
+
+    assert ib.transform.location == [0.0, 0.0, 0.0]
+    asm.solve_mates()
+    assert ib.transform.location == [5.0, 10.0, 2.0]
+    # Rotation of free instance left unchanged
+    assert ib.transform.rotation == [0.0, 0.0, 0.0]
+    # Grounded unchanged
+    assert ia.transform.location == [5.0, 10.0, 0.0]
 
 
 def test_invalid_mate_type():

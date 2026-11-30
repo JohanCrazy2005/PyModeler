@@ -133,7 +133,7 @@ class Mate:
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
-        if type not in ("rigid", "fastened", "revolute", "slider"):
+        if type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
             raise ValueError(f"Unsupported mate type: {type}")
         self.id = id or _new_id("mate")
         self.name = name or f"{type.capitalize()} Mate"
@@ -289,17 +289,38 @@ class Assembly:
         world_free = world_grounded * offset (or inverse) using full 4x4 matrices,
         then extract location + XYZ Euler. This correctly handles rotation composition.
         Revolute/slider: currently apply the same fixed offset (stubs; DOF freeing later).
+        Coincident: align the location (origin) of the free instance to the grounded one
+        (offset location is added if present; rotation left unchanged).
         Multiple mates applied in list order; last write wins for conflicts.
         If neither or both grounded, leave transforms as-is.
         """
         by_id = {inst.id: inst for inst in self.instances}
         for mate in self.mates:
-            if mate.type not in ("rigid", "fastened", "revolute", "slider"):
+            if mate.type not in ("rigid", "fastened", "revolute", "slider", "coincident"):
                 continue
             a = by_id.get(mate.instance_a)
             b = by_id.get(mate.instance_b)
             if a is None or b is None:
                 continue
+            if mate.type == "coincident":
+                # Align origins. Prefer grounded as reference.
+                offset_loc = mate.offset.location if mate.offset else [0.0, 0.0, 0.0]
+                if a.grounded and not b.grounded:
+                    b.transform.location = [
+                        a.transform.location[0] + offset_loc[0],
+                        a.transform.location[1] + offset_loc[1],
+                        a.transform.location[2] + offset_loc[2],
+                    ]
+                elif b.grounded and not a.grounded:
+                    a.transform.location = [
+                        b.transform.location[0] - offset_loc[0],
+                        b.transform.location[1] - offset_loc[1],
+                        b.transform.location[2] - offset_loc[2],
+                    ]
+                # else leave as-is
+                continue
+
+            # Existing rigid / fastened / stub path
             mat_offset = mate.offset.matrix()
             if a.grounded and not b.grounded:
                 mat_a = a.transform.matrix()
