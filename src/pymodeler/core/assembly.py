@@ -238,7 +238,7 @@ class Assembly:
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
-        self.id = id or _newnew_id("asm")
+        self.id = id or _new_id("asm")
         self.name = name
         self.instances: List[Instance] = list(instances or [])
         self.mates: List[Mate] = list(mates or [])
