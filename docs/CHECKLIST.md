@@ -2,13 +2,13 @@
 
 Living checklist. Mark [x] when complete and tested.
 
-## Phase 0 – Foundation
+## Phase 0 \u2013 Foundation
 - [x] Repo structure, schemas/, src/, tests/, docs/
 - [x] JSON Schema validation infrastructure
 - [x] Basic Sketch / Point / Line models
 - [x] Parameter store
 
-## Phase 1 – Sketching + Parametric Features
+## Phase 1 \u2013 Sketching + Parametric Features
 - [x] Sketch entities (point, line, circle, arc, rectangle)
 - [x] Constraints + dimensions (schema + basic solver stub)
 - [x] Extrude / Revolve features + mesh generation
@@ -16,21 +16,21 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Sketch canvas tools (select, draw modes, snap, multi-select, box select)
 - [x] Canvas constraint + dimension badges
 
-## Phase 2 – Parts, Assemblies, Manufacturing Helpers
+## Phase 2 \u2013 Parts, Assemblies, Manufacturing Helpers
 - [x] Part model + materials / stock
 - [x] Cut list / BOM
 - [x] Assembly mates
 - [x] Configurations
 - [x] DXF I/O (ezdxf) including dimensions
 
-## Phase 3 – Viewport + Direct Modeling
+## Phase 3 \u2013 Viewport + Direct Modeling
 - [x] Viewport essentials (axes, views, shading, orthographic)
 - [x] Selection + outline highlight
 - [x] Gizmo (translate/rotate/scale) with parametric intent
 - [x] Viewport edge/face picking
 
-## Phase 4 – Advanced Features + Polish
-- [x] Hole / Fillet / Chamfer / Shell features (stubs → basic mesh)
+## Phase 4 \u2013 Advanced Features + Polish
+- [x] Hole / Fillet / Chamfer / Shell features (stubs \u2192 basic mesh)
 - [x] Sheet-metal rule + bend allowance
 - [x] Rectangular nesting + toolpath / G-code stubs
 - [x] Canvas badge polish: visibility toggle, hover highlight, double-click dimension edit, related-entity selection on badge click
@@ -44,19 +44,20 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Better radial leaders for radius/diameter dimensions
 - [x] Basic STEP import/export (pure-Python faceted mesh stub)
 
-## Phase 5 – Later
+## Phase 5 \u2013 Later
 - [x] Lightweight constraint solver improvements (midpoint, collinear, residual reporting + dof_estimate)
 - [x] Sheet metal unfold (minimal flat-length helper stub)
-- [x] Tangent constraint residual (line–circle + circle–circle external)
+- [x] Tangent constraint residual (line\u2013circle + circle\u2013circle external)
 - [x] Concentric constraint residual (circle/arc centers coincide)
-- [x] Internal tangent option for circle–circle (via parameters.internal)
+- [x] Internal tangent option for circle\u2013circle (via parameters.internal)
 - [x] Jacobian-rank based under/over/fully constrained detection (numerical Jacobian + matrix rank)
 - [x] Arc start/end angles as free variables in the solver + driving sweep angle dimension
-- [x] Arc endpoint coincidence residuals (point↔arc-end, arc-end↔arc-end via parameters)
+- [x] Arc endpoint coincidence residuals (point\u2194arc-end, arc-end\u2194arc-end via parameters)
 - [x] Full constraint solver (lightweight residual + rank + redundant isolation)
 - [x] Improved redundant isolation (contribution-score weighted sequential rank pruning)
-- [ ] CAM toolpaths beyond stubs
+- [x] Revolute + slider mate real DOF (axis, value, projection from current pose)
 - [x] Coincident mate type (origin alignment)
-- [ ] Assemblies with more mate types
+- [ ] CAM toolpaths beyond stubs / sketch-driven profiles
+- [ ] Assemblies with more mate types (cylindrical, planar, \u2026)
 
-Last updated: 2026-11-29 (coincident assembly mate + tests)
+Last updated: 2026-11-30 (revolute/slider DOF + coincident retained)

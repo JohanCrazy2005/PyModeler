@@ -13,33 +13,36 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **Added "coincident" assembly mate type**:
-  - Schema enum extended; Mate accepts the type.
-  - `solve_mates` aligns the free instance's location (origin) to the grounded instance's location plus optional offset location; rotation of the free instance is left unchanged.
-  - Existing rigid/fastened matrix path and revolute/slider stubs unchanged.
-  - New test `test_coincident_mate_aligns_origins` covers the behavior; all assembly tests pass (helper fixed to use feature dict instead of missing `add_extrude`).
-- Application remains runnable; data validates against updated schema.
+- **Real revolute / slider mate DOF handling** (were stubs; coincident mate retained):
+  - Schema: optional `axis` (x/y/z) and `value` (radians or distance; null = preserve projected free DOF).
+  - Revolute: locks origin + two rotations; free rotation about mate-frame axis.
+  - Slider: locks orientation + lateral translation; free translation along mate-frame axis.
+  - Solver uses 4x4 composition: `world_free = world_grounded @ offset @ motion` (or inverse).
+  - When `value` is null, free component is projected from the current free-instance pose.
+  - Defaults: revolute axis=z, slider axis=x.
+  - Coincident mate retained (origin alignment).
+  - Round-trip, driven, preserve-projected, and coincident tests all pass (14 assembly tests).
 
 ### Next concrete tasks (Phase 5)
-1. Optional: QR / null-space residual pruning for still-better redundant isolation.
-2. Optional: richer flat-pattern representation improvements (true arc sampling for bend zones, or multi-flange with reliefs).
-3. Optional: further linear dimension line alignment to actual measured segment direction.
-4. Optional: finish / test the tangent-at-end residual more thoroughly.
-5. Add more assembly mate types (e.g. parallel, perpendicular, distance) or CAM toolpath improvements.
-6. Improve revolute/slider to actually free the expected DOF (rotation about axis / translation along axis).
+1. Optional: QR / null-space residual pruning for still-better redundant isolation on the sketch solver.
+2. Optional: richer flat-pattern representation (true arc sampling for bend zones, multi-flange with reliefs).
+3. Optional: cylindrical / planar mate types (additional DOF patterns).
+4. CAM toolpaths beyond current rectangular strategies (profile from sketch geometry, lead-in arcs).
+5. Optional: further linear dimension line alignment / tangent-at-end residual polish.
 
 ## Recently Completed
+- Revolute + slider mate real DOF (axis + value + projection)
 - Coincident assembly mate (origin alignment)
 - Improved redundant constraint isolation (contribution-score weighted sequential rank pruning) + full solver restore
-- Arc endpoint coincidence residuals (point ↔ arc end)
+- Arc endpoint coincidence residuals (point \u2194 arc end)
 - Arc start/end angles as free variables + sweep dimension
 - Jacobian-rank based under/over/fully constrained detection
-- Internal tangent option for circle–circle constraints
+- Internal tangent option for circle\u2013circle constraints
 - Concentric constraint residual (circle/arc centers coincide)
-- Tangent constraint residual (line–circle + external circle–circle)
+- Tangent constraint residual (line\u2013circle + external circle\u2013circle)
 - Constraint solver midpoint + collinear + residual reporting
 - Sheet-metal minimal flat-length helper + bend deduction / polyline helpers
 - Pure-Python faceted STEP export stub
 
 ## Process reminder
-Research first for new areas → small tested increments → update schemas/tests/docs → push. Never break main.
+Research first for new areas \u2192 small tested increments \u2192 update schemas/tests/docs \u2192 push. Never break main.
