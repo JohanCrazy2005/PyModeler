@@ -7,14 +7,13 @@ High-level roadmap. Detailed task queue lives in NEXT_STEPS.md; completion track
 - Phase 5 in progress:
   - Lightweight constraint solver: full residual set, Jacobian-rank DOF status, contribution-score weighted sequential rank-based redundant isolation.
   - Assembly mates: rigid/fastened (full lock), coincident (origin), revolute/slider (1-DOF), cylindrical (2-DOF Tz+Rz), planar (3-DOF Tx+Ty+Rz) with driven/projected values.
-  - Sheet-metal: rule store, bend allowance, minimal flat-length helper.
+  - Sheet-metal: rule store, bend allowance, minimal flat-length helper, richer flat-pattern with true neutral-axis arc sampling + optional relief notches.
   - Pure-Python faceted STEP export stub.
   - Rectangular toolpath/G-code generator (pocket/contour, multiple strategies).
 
 ## Near-term Phase 5 priorities
 1. CAM toolpaths from sketch geometry (profile + lead-in arcs + morphing spiral).
-2. Richer sheet-metal flat pattern (true arcs / multi-flange).
-3. Optional QR/null-space redundant isolation for sketch solver.
+2. Optional QR/null-space redundant isolation for sketch solver.
 
 ## Architecture constraints (unchanged)
 - PyQt6 UI, JSON Schema validation for all major data modules, cross-platform public Python libraries only.
