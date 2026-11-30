@@ -13,7 +13,7 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
-- **QR / null-space residual pruning** for better redundant isolation on the sketch solver:
+- **QR / null-space residual pruning** for better redundant isolation on the sketch solver (actual implementation restored and applied):
   - Replaced sequential rank-drop with a greedy maximal independent-set selection on residual rows.
   - Prefers high residual-contribution residuals (QR/null-space style rank-revealing selection).
   - Stable SVD rank retained; low-contribution dependent residuals reported as prune candidates.
