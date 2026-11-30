@@ -94,7 +94,7 @@ def test_jacobian_status_and_redundant():
     assert "status" in res
     # at least the duplicates should be flagged as candidate redundant
     assert isinstance(res["redundant"], list)
-    assert len(res["redundant"]) >= 2
+    assert len(res["redundant"]) >= 2  # duplicates flagged by greedy independent-set
 
 
 def test_concentric():
