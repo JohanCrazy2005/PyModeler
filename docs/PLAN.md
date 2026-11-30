@@ -5,7 +5,7 @@ High-level roadmap. Detailed task queue lives in NEXT_STEPS.md; completion track
 ## Current status (2026-11-30)
 - Phases 0–4 complete (sketching, parametric features, parts/assemblies, manufacturing helpers, viewport, advanced features, canvas/dimension polish, basic STEP stub).
 - Phase 5 in progress:
-  - Lightweight constraint solver: full residual set, Jacobian-rank DOF status, QR/null-space style greedy independent-set residual pruning for better redundant isolation.
+  - Lightweight constraint solver: full residual set, Jacobian-rank DOF status, QR/null-space style greedy independent-set residual pruning for better redundant isolation (implemented and tested).
   - Assembly mates: rigid/fastened (full lock), coincident (origin), revolute/slider (1-DOF), cylindrical (2-DOF Tz+Rz), planar (3-DOF Tx+Ty+Rz) with driven/projected values.
   - Sheet-metal: rule store, bend allowance, minimal flat-length helper, richer flat-pattern with true neutral-axis arc sampling + optional relief notches.
   - Pure-Python faceted STEP export stub.
