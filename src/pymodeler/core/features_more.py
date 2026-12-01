@@ -7,6 +7,7 @@ from .mesh import Mesh
 from .parameters import ParameterStore
 from .features_core import (
     validate_sweep_data,
+    validate_loft_data,
     FeatureValidationError,
     validate_fillet_data,
     validate_chamfer_data,
@@ -142,6 +143,11 @@ class FeatureHistory:
                     sketch = sketches.get(feat.sketch_id)
                     if sketch:
                         result[fid] = feat.generate_mesh(sketch, parameters)
+                elif ftype == "loft":
+                    feat = LoftFeature.from_dict(fdict)
+                    section_sketches = [sketches.get(sid) for sid in feat.sketch_ids]
+                    if all(section_sketches):
+                        result[fid] = feat.generate_mesh(section_sketches, parameters)
             except Exception:
                 continue
         return result
@@ -277,5 +283,132 @@ class SweepFeature:
         top_start = len(vertices) - n
         for j in range(1, n - 1):
             faces.append([top_start, top_start + j, top_start + j + 1])
+
+        return Mesh(vertices=vertices, faces=faces, name=self.id)
+
+
+class LoftFeature:
+    """Loft between two or more sketch profiles using linear interpolation."""
+
+    def __init__(self, sketch_ids: list, name: str = "Loft", sections: int = 1,
+                 operation: str = "new", metadata=None, id: Optional[str] = None):
+        self.id = id or _new_id("loft")
+        self.type = "loft"
+        self.name = name
+        self.sketch_ids = list(sketch_ids)
+        self.sections = sections
+        self.operation = operation
+        self.metadata = metadata or {}
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "sketch_ids": self.sketch_ids,
+            "sections": self.sections,
+            "operation": self.operation,
+        }
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_loft_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "LoftFeature":
+        validate_loft_data(data)
+        return cls(
+            sketch_ids=data["sketch_ids"],
+            name=data.get("name", "Loft"),
+            sections=data.get("sections", 1),
+            operation=data.get("operation", "new"),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+        )
+
+    def generate_mesh(self, sketches: list, parameters=None) -> Mesh:
+        """Generate a lofted solid mesh by linearly interpolating profiles.
+
+        sketches: ordered list of Sketch objects matching sketch_ids.
+        Profiles are assumed planar in XY; simple linear blend in parameter space.
+        """
+        from .sketch import extract_simple_profiles
+        from .mesh import Mesh, create_cube
+
+        if len(sketches) < 2:
+            return create_cube(size=1.0, name=self.id)
+
+        # Extract first polygon from each sketch
+        profiles = []
+        for sk in sketches:
+            projs = extract_simple_profiles(sk)
+            poly = next((p for p in projs if p["type"] == "polygon" and p.get("points")), None)
+            if poly is None:
+                return create_cube(size=1.0, name=self.id)
+            profiles.append(poly["points"])
+
+        # For simplicity, resample all profiles to the same number of points (use the first)
+        n = len(profiles[0])
+        if n < 3:
+            return create_cube(size=1.0, name=self.id)
+        # Truncate or pad later profiles to n points (basic)
+        aligned = [profiles[0]]
+        for pts in profiles[1:]:
+            if len(pts) >= n:
+                aligned.append(pts[:n])
+            else:
+                # Repeat last point
+                padded = list(pts) + [pts[-1]] * (n - len(pts))
+                aligned.append(padded)
+
+        # Generate intermediate stations by linear interpolation
+        stations = []
+        for i in range(len(aligned) - 1):
+            a = aligned[i]
+            b = aligned[i + 1]
+            steps = max(1, self.sections)
+            for s in range(steps + 1):
+                if i > 0 and s == 0:
+                    continue  # avoid duplicate
+                t = s / steps
+                station = []
+                for j in range(n):
+                    x = a[j][0] * (1 - t) + b[j][0] * t
+                    y = a[j][1] * (1 - t) + b[j][1] * t
+                    # Z: place sections along Z for visibility; simple stacking
+                    z = float(i) + t
+                    station.append([x, y, z])
+                stations.append(station)
+
+        if not stations:
+            return create_cube(size=1.0, name=self.id)
+
+        vertices = []
+        faces = []
+        for station in stations:
+            base = len(vertices)
+            vertices.extend(station)
+            if base > 0:
+                prev = base - n
+                for j in range(n):
+                    j2 = (j + 1) % n
+                    a = prev + j
+                    b = prev + j2
+                    c = base + j2
+                    d = base + j
+                    faces.append([a, b, c])
+                    faces.append([a, c, d])
+
+        # Caps
+        # Bottom
+        for j in range(1, n - 1):
+            faces.append([0, j + 1, j])
+        # Top
+        top = len(vertices) - n
+        for j in range(1, n - 1):
+            faces.append([top, top + j, top + j + 1])
 
         return Mesh(vertices=vertices, faces=faces, name=self.id)
