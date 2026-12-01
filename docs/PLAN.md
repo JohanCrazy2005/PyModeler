@@ -6,13 +6,13 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Phase 0–5 largely complete: foundation, sketching + constraints + solver, Extrude/Revolve/Hole/Fillet/Chamfer/Shell, parts/assemblies/mates/configurations, manufacturing helpers (cutlist/BOM/nesting/toolpaths/G-code/DXF/STEP stubs), viewport + picking + gizmo, sheet metal rules + flat pattern, constraint solver improvements.
 
 ## Current Focus
-- Expand parametric solid features beyond Extrude/Revolve: Sweep (basic now done), then Loft and Patterns.
+- Expand parametric solid features beyond Extrude/Revolve: Sweep and Loft (basic now done), then Patterns.
 - Continue polishing UI interaction and manufacturing outputs.
 - Keep data models strictly schema-driven.
 
 ## Near-term Roadmap
 1. Sweep (done this increment): profile along straight or polyline path.
-2. Loft: multi-section loft with simple linear blend.
+2. Loft (done this increment): multi-section loft with simple linear blend.
 3. Pattern: linear and circular patterns of features.
 4. Interactive creation UI for new features.
 5. Better solid representation or improved mesh Booleans.

@@ -63,10 +63,10 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Basic Sweep feature (straight path + polyline path, schema, mesh generation, FeatureHistory integration)
 
 ## Phase 6 – Next Capabilities
-- [ ] Loft feature (multi-profile loft)
+- [x] Loft feature (multi-profile loft)
 - [ ] Pattern features (linear / circular)
 - [ ] True curve path Sweep (arc / spline path)
 - [ ] UI property panels for Sweep / advanced features
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (basic SweepFeature implemented)
+Last updated: 2026-12-01 (basic LoftFeature implemented)
