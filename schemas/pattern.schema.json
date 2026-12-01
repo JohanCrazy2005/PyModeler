@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/pattern.schema.json",
+  "title": "PatternFeature",
+  "description": "Parametric Pattern feature: linearly or circularly duplicates a source feature mesh.",
+  "type": "object",
+  "required": ["id", "type", "source_feature_id", "pattern_type"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "pattern",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Pattern",
+      "description": "Human-readable feature name"
+    },
+    "source_feature_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the source feature whose mesh is patterned"
+    },
+    "pattern_type": {
+      "type": "string",
+      "enum": ["linear", "circular"],
+      "description": "Linear translation or circular rotation pattern"
+    },
+    "count": {
+      "description": "Number of instances including the original (minimum 2)",
+      "oneOf": [
+        { "type": "integer", "minimum": 2, "maximum": 64 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 2
+    },
+    "spacing": {
+      "description": "Distance between consecutive linear instances (or total length if mode=extent). Numeric or parameter.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 10.0
+    },
+    "direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [1.0, 0.0, 0.0],
+      "description": "Direction vector for linear pattern (unit length not required)"
+    },
+    "axis_point": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [0.0, 0.0, 0.0],
+      "description": "Point on the circular pattern axis"
+    },
+    "axis_direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [0.0, 0.0, 1.0],
+      "description": "Direction of the circular pattern axis"
+    },
+    "angle": {
+      "description": "Total angle in degrees for circular pattern (360 = full). Numeric or parameter.",
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 360 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 360.0
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "new",
+      "description": "Boolean operation intent (currently only 'new' is implemented; result is combined mesh)"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
