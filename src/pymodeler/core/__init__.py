@@ -40,6 +40,7 @@ from .features import (
     ShellFeature,
     SweepFeature,
     LoftFeature,
+    PatternFeature,
     FeatureHistory,
     FeatureValidationError,
     validate_extrude_data,
@@ -50,6 +51,7 @@ from .features import (
     validate_shell_data,
     validate_sweep_data,
     validate_loft_data,
+    validate_pattern_data,
     validate_history_data,
 )
 from .part import Part, PartValidationError, validate_part_data
@@ -152,6 +154,7 @@ __all__ = [
     "ShellFeature",
     "SweepFeature",
     "LoftFeature",
+    "PatternFeature",
     "FeatureHistory",
     "FeatureValidationError",
     "validate_extrude_data",
@@ -162,6 +165,7 @@ __all__ = [
     "validate_shell_data",
     "validate_sweep_data",
     "validate_loft_data",
+    "validate_pattern_data",
     "validate_history_data",
     "Part",
     "PartValidationError",
