@@ -1,0 +1,29 @@
+# PyModeler Development Plan
+
+High-level plan aligned with GOAL.md. Updated as living documents evolve.
+
+## Completed Phases (see CHECKLIST for details)
+- Phase 0–5 largely complete: foundation, sketching + constraints + solver, Extrude/Revolve/Hole/Fillet/Chamfer/Shell, parts/assemblies/mates/configurations, manufacturing helpers (cutlist/BOM/nesting/toolpaths/G-code/DXF/STEP stubs), viewport + picking + gizmo, sheet metal rules + flat pattern, constraint solver improvements.
+
+## Current Focus
+- Expand parametric solid features beyond Extrude/Revolve: Sweep (basic now done), then Loft and Patterns.
+- Continue polishing UI interaction and manufacturing outputs.
+- Keep data models strictly schema-driven.
+
+## Near-term Roadmap
+1. Sweep (done this increment): profile along straight or polyline path.
+2. Loft: multi-section loft with simple linear blend.
+3. Pattern: linear and circular patterns of features.
+4. Interactive creation UI for new features.
+5. Better solid representation or improved mesh Booleans.
+6. CAM enhancements (compensation, strategies).
+7. Optional geometry kernel evaluation (if pure-Python limits become blocking).
+
+## Guiding Principles
+- Research first for major areas (docs/research/).
+- JSON Schema for every major module.
+- PyQt6 UI.
+- Cross-platform public libraries only.
+- Tested increments that leave main runnable.
+
+Last updated: 2026-12-01

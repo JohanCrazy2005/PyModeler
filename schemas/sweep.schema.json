@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/sweep.schema.json",
+  "title": "SweepFeature",
+  "description": "Parametric Sweep feature: sweeps a sketch profile along a path (straight or polyline) to create a solid.",
+  "type": "object",
+  "required": ["id", "type", "sketch_id"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "sweep",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Sweep",
+      "description": "Human-readable feature name"
+    },
+    "sketch_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the driving profile Sketch"
+    },
+    "distance": {
+      "description": "Path length for straight sweep (numeric or parameter/expression). Used when path_points not provided.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Direction vector for straight sweep (defaults to [0,0,1])"
+    },
+    "path_points": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "description": "Optional polyline path points in 3D. Overrides distance/direction when present."
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "new",
+      "description": "Boolean operation intent (currently only 'new' is implemented)"
+    },
+    "segments": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "description": "Number of segments along path for approximation (1 for straight)"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

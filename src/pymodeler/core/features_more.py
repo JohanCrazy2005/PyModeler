@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 from .mesh import Mesh
 from .parameters import ParameterStore
 from .features_core import (
+    validate_sweep_data,
     FeatureValidationError,
     validate_fillet_data,
     validate_chamfer_data,
@@ -117,7 +118,7 @@ class FeatureHistory:
         return self.features[:marker]
 
     def recompute_meshes(self, sketches: dict, parameters=None) -> Dict[str, Mesh]:
-        from .features import ExtrudeFeature, RevolveFeature, HoleFeature
+        from .features import ExtrudeFeature, RevolveFeature, HoleFeature, SweepFeature
         result: Dict[str, Mesh] = {}
         for fdict in self.active_features():
             ftype = fdict.get("type")
@@ -136,6 +137,145 @@ class FeatureHistory:
                 elif ftype == "hole":
                     feat = HoleFeature.from_dict(fdict)
                     result[fid] = feat.generate_mesh(parameters)
+                elif ftype == "sweep":
+                    feat = SweepFeature.from_dict(fdict)
+                    sketch = sketches.get(feat.sketch_id)
+                    if sketch:
+                        result[fid] = feat.generate_mesh(sketch, parameters)
             except Exception:
                 continue
         return result
+
+
+class SweepFeature:
+    """Sweep a sketch profile along a straight path or polyline."""
+
+    def __init__(self, sketch_id: str, distance: float | str = 1.0, name: str = "Sweep",
+                 direction=None, path_points=None, operation: str = "new",
+                 segments: int = 1, metadata=None, id: Optional[str] = None):
+        self.id = id or _new_id("sweep")
+        self.type = "sweep"
+        self.name = name
+        self.sketch_id = sketch_id
+        self.distance = distance
+        self.direction = direction or [0.0, 0.0, 1.0]
+        self.path_points = path_points
+        self.operation = operation
+        self.segments = segments
+        self.metadata = metadata or {}
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "sketch_id": self.sketch_id,
+            "distance": self.distance,
+            "direction": self.direction,
+            "operation": self.operation,
+            "segments": self.segments,
+        }
+        if self.path_points is not None:
+            data["path_points"] = self.path_points
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_sweep_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "SweepFeature":
+        validate_sweep_data(data)
+        return cls(
+            sketch_id=data["sketch_id"],
+            distance=data.get("distance", 1.0),
+            name=data.get("name", "Sweep"),
+            direction=data.get("direction"),
+            path_points=data.get("path_points"),
+            operation=data.get("operation", "new"),
+            segments=data.get("segments", 1),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+        )
+
+    def resolved_distance(self, parameters=None) -> float:
+        return _resolve_value(self.distance, parameters, 1.0)
+
+    def generate_mesh(self, sketch: Sketch, parameters=None) -> Mesh:
+        from .sketch import extract_simple_profiles
+        profiles = extract_simple_profiles(sketch)
+        if not profiles:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        prof = profiles[0]
+        if prof["type"] != "polygon" or not prof.get("points"):
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        pts2d = prof["points"]  # list of (x, y)
+        if self.path_points and len(self.path_points) >= 2:
+            return self._sweep_along_polyline(pts2d, self.path_points)
+        else:
+            dist = self.resolved_distance(parameters)
+            dir_vec = self.direction
+            length = (dir_vec[0]**2 + dir_vec[1]**2 + dir_vec[2]**2) ** 0.5
+            if length < 1e-8:
+                dir_vec = [0.0, 0.0, 1.0]
+                length = 1.0
+            unit = [d / length for d in dir_vec]
+            end = [unit[0] * dist, unit[1] * dist, unit[2] * dist]
+            return self._sweep_along_polyline(pts2d, [[0.0, 0.0, 0.0], end])
+
+    def _sweep_along_polyline(self, pts2d, path):
+        """Create a simple prismatic mesh by translating the 2D profile along path segments.
+        Assumes path starts at origin and profile is in XY; basic implementation for straight/polyline.
+        """
+        import numpy as np
+        from .mesh import Mesh
+
+        n = len(pts2d)
+        if n < 3:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        vertices = []
+        faces = []
+
+        # Bottom (first path point)
+        origin = path[0]
+        for x, y in pts2d:
+            vertices.append([origin[0] + x, origin[1] + y, origin[2]])
+
+        # Subsequent stations
+        for i in range(1, len(path)):
+            p = path[i]
+            base_idx = len(vertices)
+            for x, y in pts2d:
+                vertices.append([p[0] + x, p[1] + y, p[2]])
+
+            # Side faces between previous and current
+            prev_base = base_idx - n
+            for j in range(n):
+                j2 = (j + 1) % n
+                # Quad as two triangles
+                a = prev_base + j
+                b = prev_base + j2
+                c = base_idx + j2
+                d = base_idx + j
+                faces.append([a, b, c])
+                faces.append([a, c, d])
+
+        # Bottom cap (first station, reverse winding)
+        bottom = list(range(n))
+        for j in range(1, n - 1):
+            faces.append([bottom[0], bottom[j + 1], bottom[j]])
+
+        # Top cap
+        top_start = len(vertices) - n
+        for j in range(1, n - 1):
+            faces.append([top_start, top_start + j, top_start + j + 1])
+
+        return Mesh(vertices=vertices, faces=faces, name=self.id)

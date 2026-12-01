@@ -38,6 +38,7 @@ from .features import (
     FilletFeature,
     ChamferFeature,
     ShellFeature,
+    SweepFeature,
     FeatureHistory,
     FeatureValidationError,
     validate_extrude_data,
@@ -46,6 +47,7 @@ from .features import (
     validate_fillet_data,
     validate_chamfer_data,
     validate_shell_data,
+    validate_sweep_data,
     validate_history_data,
 )
 from .part import Part, PartValidationError, validate_part_data
@@ -146,6 +148,7 @@ __all__ = [
     "FilletFeature",
     "ChamferFeature",
     "ShellFeature",
+    "SweepFeature",
     "FeatureHistory",
     "FeatureValidationError",
     "validate_extrude_data",
