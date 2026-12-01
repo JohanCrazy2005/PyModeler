@@ -67,6 +67,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Pattern features (linear / circular)
 - [x] True curve path Sweep (arc / spline path)
 - [x] UI property panels for Sweep / Loft / Pattern features
+- [x] Improved Loft: arc-length profile resampling + start_offset alignment
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (Sweep improved: arc paths, twist, proper profile orientation)
+Last updated: 2026-12-01 (Loft improved with resampling and alignment)
