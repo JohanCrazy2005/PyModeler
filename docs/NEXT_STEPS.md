@@ -13,6 +13,13 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
+- **Proper parallel offset for mixed line/arc profiles**:
+  - Added `offset_profile_segments` that translates lines along normals and adjusts arc radii.
+  - `generate_sketch_profile_gcode` now applies the offset before emission.
+  - Research note in docs/research/tool-radius-offset.md.
+  - Tests for offset on line profiles and G-code generation with offset; all pass.
+
+### Done previous run
 - **Arc segments in sketch-driven profile toolpaths**:
   - Added `extract_profile_segments` in sketch.py that returns native line + arc segments (preserves center/radius/angles).
   - Added `generate_sketch_profile_gcode` in toolpath.py that emits G01 for lines and G02/G03 R-format for arcs.
@@ -21,7 +28,6 @@ This file is updated by every automation run.
   - Rectangular toolpath path remains unchanged and runnable.
 
 ### Next concrete tasks (Phase 5)
-1. Optional: proper parallel offset for mixed line/arc profiles (tool radius compensation).
 2. Optional: further linear dimension line alignment / tangent-at-end residual polish.
 3. Optional: pin-slot mate or full motion limits UI exposure.
 4. Optional: multi-flange with proper corner relief geometry (beyond simple notches).

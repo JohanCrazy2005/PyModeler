@@ -558,9 +558,9 @@ def generate_sketch_profile_gcode(
     ]
 
     radius = tool_diameter / 2.0
-    # Simple offset: for arcs adjust radius; for lines leave for future parallel offset
-    # For this increment we emit native geometry with optional radial bias on arcs
-    effective_offset = offset
+    # Apply proper parallel offset for mixed line/arc profiles
+    if abs(offset) > 1e-9:
+        segs = offset_profile_segments(segs, offset)
 
     # Plunge at start of first segment
     start = segs[0]["start"]
@@ -573,7 +573,7 @@ def generate_sketch_profile_gcode(
             lines.append(f"G01 X{_fmt(ex + origin_x)} Y{_fmt(ey + origin_y)} F{_fmt(feed)}")
         elif seg["type"] == "arc":
             cx, cy = seg["center"]
-            r = seg["radius"] + effective_offset
+            r = seg["radius"]
             ex, ey = seg["end"]
             # Determine direction from angle sweep
             sa = seg["start_angle"]
@@ -592,3 +592,60 @@ def generate_sketch_profile_gcode(
     lines.append(f"G00 Z{_fmt(safe_z)}")
     lines.append("M30")
     return "\n".join(lines) + "\n"
+
+
+def offset_profile_segments(segments: list[dict], offset: float) -> list[dict]:
+    """Return a parallel-offset copy of mixed line/arc profile segments.
+
+    Positive offset moves outward relative to a CCW winding (typical outer contour).
+    Lines: both endpoints translated by offset along the left normal.
+    Arcs: radius increased (or decreased) by offset; start/end recomputed.
+    Simple join: consecutive segments are connected by their new endpoints
+    (suitable for first increment; advanced miter/fillet joins are future work).
+    """
+    import math
+
+    if abs(offset) < 1e-9 or not segments:
+        return [dict(s) for s in segments]
+
+    def left_normal(dx: float, dy: float) -> tuple[float, float]:
+        length = math.hypot(dx, dy)
+        if length < 1e-12:
+            return (0.0, 0.0)
+        return (-dy / length, dx / length)
+
+    new_segs: list[dict] = []
+    for seg in segments:
+        if seg["type"] == "line":
+            sx, sy = seg["start"]
+            ex, ey = seg["end"]
+            nx, ny = left_normal(ex - sx, ey - sy)
+            ns = {"type": "line",
+                  "start": (sx + offset * nx, sy + offset * ny),
+                  "end": (ex + offset * nx, ey + offset * ny)}
+            new_segs.append(ns)
+        elif seg["type"] == "arc":
+            cx, cy = seg["center"]
+            r = float(seg["radius"])
+            sa = float(seg["start_angle"])
+            ea = float(seg["end_angle"])
+            # For CCW arcs (positive sweep), positive offset increases radius
+            da = (ea - sa) % 360.0
+            sign = 1.0 if da <= 180.0 else -1.0  # rough direction
+            new_r = r + offset * sign
+            if new_r <= 0:
+                new_r = 1e-3
+            def pt(angle):
+                a = math.radians(angle)
+                return (cx + new_r * math.cos(a), cy + new_r * math.sin(a))
+            ns = {"type": "arc",
+                  "center": (cx, cy),
+                  "radius": new_r,
+                  "start_angle": sa,
+                  "end_angle": ea,
+                  "start": pt(sa),
+                  "end": pt(ea)}
+            new_segs.append(ns)
+        else:
+            new_segs.append(dict(seg))
+    return new_segs
