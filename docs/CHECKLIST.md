@@ -62,5 +62,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Cylindrical + planar mate types (2-DOF Tz+Rz, 3-DOF Tx+Ty+Rz with projection)
 - [x] Arc segments in sketch-driven profile toolpaths (native G02/G03)
 - [x] Proper parallel offset for mixed line/arc profiles (tool radius compensation foundation)
+- [x] Tangent lead-in arcs for sketch-driven profile toolpaths
 
-Last updated: 2026-11-30 (parallel offset for profile toolpaths)
+Last updated: 2026-11-30 (tangent lead-in arcs)

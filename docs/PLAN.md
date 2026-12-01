@@ -2,7 +2,7 @@
 
 High-level roadmap. Detailed task queue lives in NEXT_STEPS.md; completion tracking in CHECKLIST.md.
 
-## Current status (2026-11-30 — parallel offset profiles)
+## Current status (2026-11-30 — tangent lead-in arcs)
 - Phases 0–4 complete (sketching, parametric features, parts/assemblies, manufacturing helpers, viewport, advanced features, canvas/dimension polish, basic STEP stub).
 - Phase 5 in progress:
   - Lightweight constraint solver: full residual set, Jacobian-rank DOF status, QR/null-space style greedy independent-set residual pruning for better redundant isolation (implemented and tested).
@@ -12,8 +12,9 @@ High-level roadmap. Detailed task queue lives in NEXT_STEPS.md; completion track
   - Rectangular toolpath/G-code generator (pocket/contour, multiple strategies).
 
 ## Near-term Phase 5 priorities
-1. Proper parallel offset for mixed line/arc profiles — done this run.
-2. Optional: further linear dimension line alignment / tangent-at-end residual polish.
+1. Proper parallel offset for mixed line/arc profiles — done.
+2. Tangent lead-in arcs for profile toolpaths — done this run.
+3. Optional: further linear dimension line alignment / tangent-at-end residual polish.
 
 ## Architecture constraints (unchanged)
 - PyQt6 UI, JSON Schema validation for all major data modules, cross-platform public Python libraries only.

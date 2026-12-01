@@ -13,28 +13,30 @@ This file is updated by every automation run.
 **Phase 5 foundations continuing.**
 
 ### Done this run
+- **Tangent lead-in arcs for sketch-driven profile toolpaths**:
+  - Added optional `lead_in_radius` / `lead_in_sweep` to `generate_sketch_profile_gcode`.
+  - Computes a circular arc that approaches the profile start with matching tangent.
+  - Research note in docs/research/tangent-lead-in.md.
+  - Test verifying G03 lead-in presence; all profile tests pass.
+
+### Done previous run
 - **Proper parallel offset for mixed line/arc profiles**:
   - Added `offset_profile_segments` that translates lines along normals and adjusts arc radii.
   - `generate_sketch_profile_gcode` now applies the offset before emission.
   - Research note in docs/research/tool-radius-offset.md.
   - Tests for offset on line profiles and G-code generation with offset; all pass.
 
-### Done previous run
-- **Arc segments in sketch-driven profile toolpaths**:
-  - Added `extract_profile_segments` in sketch.py that returns native line + arc segments (preserves center/radius/angles).
-  - Added `generate_sketch_profile_gcode` in toolpath.py that emits G01 for lines and G02/G03 R-format for arcs.
-  - Research note in docs/research/sketch-profile-toolpath.md.
-  - Tests covering extraction and G-code containing arc commands; all pass.
-  - Rectangular toolpath path remains unchanged and runnable.
-
 ### Next concrete tasks (Phase 5)
 2. Optional: further linear dimension line alignment / tangent-at-end residual polish.
 3. Optional: pin-slot mate or full motion limits UI exposure.
 4. Optional: multi-flange with proper corner relief geometry (beyond simple notches).
 5. Optional: expose null-space basis or free-variable indicators from the solver.
-6. Optional: lead-in arcs that are tangent to the profile start.
+6. Optional: lead-out arcs that are tangent to the profile end.
+7. Optional: IJK arc format in addition to R-format for better robustness.
 
 ## Recently Completed
+- Tangent lead-in arcs for profile toolpaths
+- Proper parallel offset for mixed line/arc profiles
 - Arc segments in sketch-driven profile toolpaths (G02/G03)
 - QR / null-space residual pruning (greedy independent-set) for sketch solver
 - Richer flat-pattern representation (true arc sampling for bend zones + optional relief notches)

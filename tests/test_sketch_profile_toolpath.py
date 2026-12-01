@@ -73,3 +73,25 @@ def test_generate_with_offset():
     assert "G01" in gcode
     # Should contain coordinates shifted by roughly the offset
     assert "M30" in gcode
+
+
+def test_tangent_lead_in_arc():
+    """Lead-in radius produces an extra G03 before the profile."""
+    sk = Sketch()
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(30, 0)
+    p3 = sk.add_point(30, 20)
+    p4 = sk.add_point(0, 20)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    gcode = generate_sketch_profile_gcode(
+        sk, depth=2, tool_diameter=6, lead_in_radius=5.0, lead_in_sweep=90
+    )
+    assert "G03" in gcode
+    # Should have more G00 than the no-lead case
+    assert gcode.count("G00") >= 2
+    assert "M30" in gcode
+    # Profile start should still appear
+    assert "X0" in gcode or "X0.0" in gcode or "X0.000" in gcode

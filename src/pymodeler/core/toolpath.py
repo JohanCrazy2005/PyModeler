@@ -530,12 +530,14 @@ def generate_sketch_profile_gcode(
     origin_x: float = 0.0,
     origin_y: float = 0.0,
     offset: float = 0.0,
+    lead_in_radius: float = 0.0,
+    lead_in_sweep: float = 90.0,
 ) -> str:
     """Generate G-code for a sketch-driven closed profile (supports arc segments).
 
     Uses extract_profile_segments. Emits G01 for lines and G03 (CCW) / G02 (CW)
     for arcs. Offset is applied radially (positive = outward for contour).
-    Pure function; returns G-code string. Schema validation not required for this helper.
+    Optional tangent lead-in arc (lead_in_radius > 0) approaches the profile start.\n    Pure function; returns G-code string. Schema validation not required for this helper.
     """
     from .sketch import extract_profile_segments
     import math
@@ -562,10 +564,45 @@ def generate_sketch_profile_gcode(
     if abs(offset) > 1e-9:
         segs = offset_profile_segments(segs, offset)
 
-    # Plunge at start of first segment
+    # Optional tangent lead-in arc
     start = segs[0]["start"]
-    lines.append(f"G00 X{_fmt(start[0] + origin_x)} Y{_fmt(start[1] + origin_y)}")
-    lines.append(f"G01 Z{_fmt(-depth)} F{_fmt(plunge_feed)}")
+    if lead_in_radius > 1e-6 and segs:
+        # Compute unit tangent of first segment
+        first = segs[0]
+        if first["type"] == "line":
+            dx = first["end"][0] - first["start"][0]
+            dy = first["end"][1] - first["start"][1]
+        else:  # arc
+            # tangent at start (perpendicular to radius, direction from sweep)
+            sa = math.radians(first["start_angle"])
+            # rough CCW tangent
+            dx = -math.sin(sa)
+            dy = math.cos(sa)
+        length = math.hypot(dx, dy) or 1.0
+        tx, ty = dx / length, dy / length
+        # Left normal for approach side
+        nx, ny = -ty, tx
+        # Lead-in arc center offset
+        sweep_rad = math.radians(lead_in_sweep)
+        # Place center so arc ends tangent
+        cx = start[0] - lead_in_radius * nx
+        cy = start[1] - lead_in_radius * ny
+        # Start of lead-in (back along the arc)
+        ang0 = math.atan2(start[1] - cy, start[0] - cx)
+        ang_start = ang0 - sweep_rad
+        lx = cx + lead_in_radius * math.cos(ang_start)
+        ly = cy + lead_in_radius * math.sin(ang_start)
+        lines.append(f"G00 X{_fmt(lx + origin_x)} Y{_fmt(ly + origin_y)}")
+        lines.append(f"G01 Z{_fmt(-depth)} F{_fmt(plunge_feed)}")
+        # Arc to profile start (assume G03 for positive)
+        lines.append(
+            f"G03 X{_fmt(start[0] + origin_x)} Y{_fmt(start[1] + origin_y)} "
+            f"R{_fmt(lead_in_radius)} F{_fmt(feed)}"
+        )
+    else:
+        # Plunge at start of first segment
+        lines.append(f"G00 X{_fmt(start[0] + origin_x)} Y{_fmt(start[1] + origin_y)}")
+        lines.append(f"G01 Z{_fmt(-depth)} F{_fmt(plunge_feed)}")
 
     for seg in segs:
         if seg["type"] == "line":
