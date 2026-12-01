@@ -3,16 +3,16 @@
 Living document. Highest-value concrete tasks first.
 
 ## Immediate (this run complete)
-- [x] Basic LoftFeature: schema, class, linear interpolation of multiple sketch profiles, FeatureHistory support, tests.
+- [x] Basic PatternFeature: schema, class, linear translation and circular rotation of source meshes, FeatureHistory support, tests.
 
 ## Next priorities
-1. Linear / Circular Pattern features that replicate existing features or meshes.
-2. UI: add Sweep and Loft to the feature tree / property panel so users can create them interactively.
-3. Improve Sweep: support arc paths, twist, and proper profile orientation along path.
-4. Improve Loft: better profile alignment / resampling, ruled surfaces, or guide curves.
-5. Strengthen mesh quality and Boolean operations for join/cut on swept / lofted solids.
-6. Continue CAM: tool-radius compensation, adaptive stepover, or better spiral strategies.
-7. Documentation: keep research notes current before each major feature.
+1. UI: add Sweep, Loft, and Pattern to the feature tree / property panel so users can create them interactively.
+2. Improve Sweep: support arc paths, twist, and proper profile orientation along path.
+3. Improve Loft: better profile alignment / resampling, ruled surfaces, or guide curves.
+4. Strengthen mesh quality and Boolean operations for join/cut on swept / lofted / patterned solids.
+5. Continue CAM: tool-radius compensation, adaptive stepover, or better spiral strategies.
+6. Documentation: keep research notes current before each major feature.
+7. Optional: pattern suppress list, two-direction rectangular, pattern-on-path.
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.
