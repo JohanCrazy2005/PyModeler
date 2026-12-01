@@ -160,11 +160,28 @@ class FeatureHistory:
 
 
 class SweepFeature:
-    """Sweep a sketch profile along a straight path or polyline."""
+    """Sweep a sketch profile along a path (straight, polyline, or arc) with optional twist and proper orientation."""
 
-    def __init__(self, sketch_id: str, distance: float | str = 1.0, name: str = "Sweep",
-                 direction=None, path_points=None, operation: str = "new",
-                 segments: int = 1, metadata=None, id: Optional[str] = None):
+    def __init__(
+        self,
+        sketch_id: str,
+        distance: float | str = 1.0,
+        name: str = "Sweep",
+        direction=None,
+        path_points=None,
+        path_type: str = "polyline",
+        arc_center=None,
+        arc_radius: float | str | None = None,
+        arc_start_angle: float | str = 0.0,
+        arc_sweep_angle: float | str = 90.0,
+        arc_axis=None,
+        arc_segments: int = 16,
+        twist: float | str = 0.0,
+        operation: str = "new",
+        segments: int = 1,
+        metadata=None,
+        id: Optional[str] = None,
+    ):
         self.id = id or _new_id("sweep")
         self.type = "sweep"
         self.name = name
@@ -172,6 +189,14 @@ class SweepFeature:
         self.distance = distance
         self.direction = direction or [0.0, 0.0, 1.0]
         self.path_points = path_points
+        self.path_type = path_type if path_type in ("polyline", "arc") else "polyline"
+        self.arc_center = arc_center or [0.0, 0.0, 0.0]
+        self.arc_radius = arc_radius
+        self.arc_start_angle = arc_start_angle
+        self.arc_sweep_angle = arc_sweep_angle
+        self.arc_axis = arc_axis or [0.0, 0.0, 1.0]
+        self.arc_segments = max(2, min(128, arc_segments))
+        self.twist = twist
         self.operation = operation
         self.segments = segments
         self.metadata = metadata or {}
@@ -185,11 +210,21 @@ class SweepFeature:
             "sketch_id": self.sketch_id,
             "distance": self.distance,
             "direction": self.direction,
+            "path_type": self.path_type,
             "operation": self.operation,
             "segments": self.segments,
         }
         if self.path_points is not None:
             data["path_points"] = self.path_points
+        if self.path_type == "arc":
+            data["arc_center"] = self.arc_center
+            data["arc_radius"] = self.arc_radius
+            data["arc_start_angle"] = self.arc_start_angle
+            data["arc_sweep_angle"] = self.arc_sweep_angle
+            data["arc_axis"] = self.arc_axis
+            data["arc_segments"] = self.arc_segments
+        if self.twist not in (0, 0.0, "0", "0.0"):
+            data["twist"] = self.twist
         if self.metadata:
             data["metadata"] = self.metadata
         return data
@@ -206,6 +241,14 @@ class SweepFeature:
             name=data.get("name", "Sweep"),
             direction=data.get("direction"),
             path_points=data.get("path_points"),
+            path_type=data.get("path_type", "polyline"),
+            arc_center=data.get("arc_center"),
+            arc_radius=data.get("arc_radius"),
+            arc_start_angle=data.get("arc_start_angle", 0.0),
+            arc_sweep_angle=data.get("arc_sweep_angle", 90.0),
+            arc_axis=data.get("arc_axis"),
+            arc_segments=data.get("arc_segments", 16),
+            twist=data.get("twist", 0.0),
             operation=data.get("operation", "new"),
             segments=data.get("segments", 1),
             metadata=data.get("metadata"),
@@ -214,6 +257,18 @@ class SweepFeature:
 
     def resolved_distance(self, parameters=None) -> float:
         return _resolve_value(self.distance, parameters, 1.0)
+
+    def resolved_arc_radius(self, parameters=None) -> float:
+        return _resolve_value(self.arc_radius, parameters, 10.0) if self.arc_radius is not None else 10.0
+
+    def resolved_arc_start_angle(self, parameters=None) -> float:
+        return _resolve_value(self.arc_start_angle, parameters, 0.0)
+
+    def resolved_arc_sweep_angle(self, parameters=None) -> float:
+        return _resolve_value(self.arc_sweep_angle, parameters, 90.0)
+
+    def resolved_twist(self, parameters=None) -> float:
+        return _resolve_value(self.twist, parameters, 0.0)
 
     def generate_mesh(self, sketch: Sketch, parameters=None) -> Mesh:
         from .sketch import extract_simple_profiles
@@ -228,69 +283,148 @@ class SweepFeature:
             return create_cube(size=1.0, name=self.id)
 
         pts2d = prof["points"]  # list of (x, y)
-        if self.path_points and len(self.path_points) >= 2:
-            return self._sweep_along_polyline(pts2d, self.path_points)
-        else:
-            dist = self.resolved_distance(parameters)
-            dir_vec = self.direction
-            length = (dir_vec[0]**2 + dir_vec[1]**2 + dir_vec[2]**2) ** 0.5
-            if length < 1e-8:
-                dir_vec = [0.0, 0.0, 1.0]
-                length = 1.0
-            unit = [d / length for d in dir_vec]
-            end = [unit[0] * dist, unit[1] * dist, unit[2] * dist]
-            return self._sweep_along_polyline(pts2d, [[0.0, 0.0, 0.0], end])
+        path = self._build_path(parameters)
+        if len(path) < 2:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+        return self._sweep_along_path(pts2d, path, parameters)
 
-    def _sweep_along_polyline(self, pts2d, path):
-        """Create a simple prismatic mesh by translating the 2D profile along path segments.
-        Assumes path starts at origin and profile is in XY; basic implementation for straight/polyline.
+    def _build_path(self, parameters=None):
+        if self.path_type == "arc":
+            return self._build_arc_path(parameters)
+        if self.path_points and len(self.path_points) >= 2:
+            return self.path_points
+        # Straight
+        dist = self.resolved_distance(parameters)
+        dir_vec = self.direction
+        length = (dir_vec[0]**2 + dir_vec[1]**2 + dir_vec[2]**2) ** 0.5
+        if length < 1e-8:
+            dir_vec = [0.0, 0.0, 1.0]
+            length = 1.0
+        unit = [d / length for d in dir_vec]
+        end = [unit[0] * dist, unit[1] * dist, unit[2] * dist]
+        return [[0.0, 0.0, 0.0], end]
+
+    def _build_arc_path(self, parameters=None):
+        import math
+        import numpy as np
+        radius = self.resolved_arc_radius(parameters)
+        start_deg = self.resolved_arc_start_angle(parameters)
+        sweep_deg = self.resolved_arc_sweep_angle(parameters)
+        if abs(sweep_deg) < 1e-3 or radius <= 0:
+            return [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+        segs = self.arc_segments
+        axis = np.asarray(self.arc_axis, dtype=float)
+        axis_norm = np.linalg.norm(axis)
+        if axis_norm < 1e-8:
+            axis = np.array([0.0, 0.0, 1.0])
+        else:
+            axis = axis / axis_norm
+        center = np.asarray(self.arc_center, dtype=float)
+        # Build local basis: find two orthogonal vectors in the plane
+        if abs(axis[2]) < 0.9:
+            ref = np.array([0.0, 0.0, 1.0])
+        else:
+            ref = np.array([1.0, 0.0, 0.0])
+        u = np.cross(axis, ref)
+        u = u / np.linalg.norm(u)
+        v = np.cross(axis, u)
+        start_rad = math.radians(start_deg)
+        sweep_rad = math.radians(sweep_deg)
+        points = []
+        for i in range(segs + 1):
+            t = i / segs
+            ang = start_rad + t * sweep_rad
+            offset = radius * (math.cos(ang) * u + math.sin(ang) * v)
+            points.append((center + offset).tolist())
+        return points
+
+    def _sweep_along_path(self, pts2d, path, parameters=None):
+        """Sweep profile along path with local frame orientation and optional twist.
+        Profile is assumed in local XY (normal +Z). Frame is built so local Z follows path tangent.
         """
+        import math
         import numpy as np
         from .mesh import Mesh
 
         n = len(pts2d)
-        if n < 3:
+        if n < 3 or len(path) < 2:
             from .mesh import create_cube
             return create_cube(size=1.0, name=self.id)
 
+        path = [np.asarray(p, dtype=float) for p in path]
         vertices = []
         faces = []
+        total_twist = math.radians(self.resolved_twist(parameters))
+        n_stations = len(path)
 
-        # Bottom (first path point)
-        origin = path[0]
-        for x, y in pts2d:
-            vertices.append([origin[0] + x, origin[1] + y, origin[2]])
+        # Initial up vector preference
+        prev_up = np.array([0.0, 1.0, 0.0])
 
-        # Subsequent stations
-        for i in range(1, len(path)):
-            p = path[i]
-            base_idx = len(vertices)
+        for i, pos in enumerate(path):
+            if i == 0:
+                tangent = path[1] - path[0]
+            elif i == n_stations - 1:
+                tangent = path[-1] - path[-2]
+            else:
+                tangent = path[i + 1] - path[i - 1]
+            t_norm = np.linalg.norm(tangent)
+            if t_norm < 1e-8:
+                tangent = np.array([0.0, 0.0, 1.0])
+            else:
+                tangent = tangent / t_norm
+
+            # Build orthonormal frame: z = tangent, x/y from cross with preferred up
+            up = prev_up - np.dot(prev_up, tangent) * tangent
+            up_norm = np.linalg.norm(up)
+            if up_norm < 1e-6:
+                # Fallback
+                if abs(tangent[2]) < 0.9:
+                    up = np.array([0.0, 0.0, 1.0])
+                else:
+                    up = np.array([1.0, 0.0, 0.0])
+                up = up - np.dot(up, tangent) * tangent
+                up_norm = np.linalg.norm(up)
+            up = up / up_norm
+            right = np.cross(tangent, up)
+            # Apply twist
+            if abs(total_twist) > 1e-6 and n_stations > 1:
+                twist_ang = total_twist * (i / (n_stations - 1))
+                c, s = math.cos(twist_ang), math.sin(twist_ang)
+                # Rotate right/up around tangent
+                new_right = c * right + s * up
+                new_up = -s * right + c * up
+                right, up = new_right, new_up
+            prev_up = up
+
+            # Transform profile points: local (x,y,0) -> right*x + up*y + pos
+            base = len(vertices)
             for x, y in pts2d:
-                vertices.append([p[0] + x, p[1] + y, p[2]])
+                pt = pos + right * float(x) + up * float(y)
+                vertices.append(pt.tolist())
 
-            # Side faces between previous and current
-            prev_base = base_idx - n
-            for j in range(n):
-                j2 = (j + 1) % n
-                # Quad as two triangles
-                a = prev_base + j
-                b = prev_base + j2
-                c = base_idx + j2
-                d = base_idx + j
-                faces.append([a, b, c])
-                faces.append([a, c, d])
+            if i > 0:
+                prev_base = base - n
+                for j in range(n):
+                    j2 = (j + 1) % n
+                    a = prev_base + j
+                    b = prev_base + j2
+                    c = base + j2
+                    d = base + j
+                    faces.append([a, b, c])
+                    faces.append([a, c, d])
 
-        # Bottom cap (first station, reverse winding)
-        bottom = list(range(n))
+        # Caps
+        # Bottom
         for j in range(1, n - 1):
-            faces.append([bottom[0], bottom[j + 1], bottom[j]])
-
-        # Top cap
-        top_start = len(vertices) - n
+            faces.append([0, j + 1, j])
+        # Top
+        top = len(vertices) - n
         for j in range(1, n - 1):
-            faces.append([top_start, top_start + j, top_start + j + 1])
+            faces.append([top, top + j, top + j + 1])
 
         return Mesh(vertices=vertices, faces=faces, name=self.id)
+
 
 
 class LoftFeature:

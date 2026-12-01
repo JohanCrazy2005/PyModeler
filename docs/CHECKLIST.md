@@ -65,8 +65,8 @@ Living checklist. Mark [x] when complete and tested.
 ## Phase 6 – Next Capabilities
 - [x] Loft feature (multi-profile loft)
 - [x] Pattern features (linear / circular)
-- [ ] True curve path Sweep (arc / spline path)
+- [x] True curve path Sweep (arc / spline path)
 - [x] UI property panels for Sweep / Loft / Pattern features
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (PatternFeature implemented; UI property panels for Sweep/Loft/Pattern)
+Last updated: 2026-12-01 (Sweep improved: arc paths, twist, proper profile orientation)

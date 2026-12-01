@@ -12,6 +12,7 @@ def test_sweep_schema_and_construction():
     data = feat.to_dict()
     assert data["type"] == "sweep"
     assert data["distance"] == 20.0
+    assert data["path_type"] == "polyline"
     # Round-trip
     feat2 = SweepFeature.from_dict(data)
     assert feat2.id == feat.id
@@ -37,6 +38,40 @@ def test_sweep_polyline_path():
     mesh = feat.generate_mesh(sketch)
     assert len(mesh.vertices) == 4 * 3  # 4 points * 3 stations
     assert len(mesh.faces) > 0
+
+
+def test_sweep_arc_path():
+    sketch = create_rectangle_sketch(width=2, height=2)
+    feat = SweepFeature(
+        sketch_id=sketch.id,
+        path_type="arc",
+        arc_center=[0, 0, 0],
+        arc_radius=10.0,
+        arc_start_angle=0.0,
+        arc_sweep_angle=90.0,
+        arc_segments=8,
+        name="ArcSweep",
+    )
+    data = feat.to_dict()
+    assert data["path_type"] == "arc"
+    assert data["arc_radius"] == 10.0
+    mesh = feat.generate_mesh(sketch)
+    assert isinstance(mesh, Mesh)
+    assert len(mesh.vertices) == 4 * 9  # 4 pts * (8+1) stations
+    # Should roughly span the arc (radius ~10)
+    xs = [v[0] for v in mesh.vertices]
+    ys = [v[1] for v in mesh.vertices]
+    assert max(abs(x) for x in xs) > 5
+    assert max(abs(y) for y in ys) > 5
+
+
+def test_sweep_with_twist():
+    sketch = create_rectangle_sketch(width=4, height=2)
+    feat = SweepFeature(sketch_id=sketch.id, distance=10.0, twist=90.0)
+    mesh = feat.generate_mesh(sketch)
+    assert len(mesh.vertices) >= 8
+    # With twist the end profile is rotated; just ensure mesh is valid and non-degenerate
+    assert len(mesh.faces) > 4
 
 
 def test_sweep_in_history():

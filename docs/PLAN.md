@@ -11,7 +11,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Keep data models strictly schema-driven.
 
 ## Near-term Roadmap
-1. Sweep (done): profile along straight or polyline path.
+1. Sweep (done): profile along straight or polyline path; now also arc paths + twist + oriented frames.
 2. Loft (done): multi-section loft with simple linear blend.
 3. Pattern (done): linear and circular patterns of features.
 4. Interactive creation UI for new features (property panels done; creation dialogs next).
