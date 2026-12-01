@@ -29,9 +29,12 @@ from pymodeler.core import (
     FeatureHistory,
     FilletFeature,
     HoleFeature,
+    LoftFeature,
     ParameterStore,
+    PatternFeature,
     RevolveFeature,
     ShellFeature,
+    SweepFeature,
 )
 
 
@@ -88,6 +91,12 @@ class FeatureTreeWidget(QListWidget):
                 feat = ChamferFeature.from_dict(fdict)
             elif ftype == "shell":
                 feat = ShellFeature.from_dict(fdict)
+            elif ftype == "sweep":
+                feat = SweepFeature.from_dict(fdict)
+            elif ftype == "loft":
+                feat = LoftFeature.from_dict(fdict)
+            elif ftype == "pattern":
+                feat = PatternFeature.from_dict(fdict)
             else:
                 feat = None
             self.feature_selected.emit(feat)
@@ -175,6 +184,9 @@ class PropertyPanel(QWidget):
                 FilletFeature,
                 ChamferFeature,
                 ShellFeature,
+                SweepFeature,
+                LoftFeature,
+                PatternFeature,
             ]
         ] = None
         self.history: Optional[FeatureHistory] = None
@@ -198,6 +210,9 @@ class PropertyPanel(QWidget):
                 FilletFeature,
                 ChamferFeature,
                 ShellFeature,
+                SweepFeature,
+                LoftFeature,
+                PatternFeature,
             ]
         ],
     ) -> None:
@@ -277,6 +292,25 @@ class PropertyPanel(QWidget):
             self.selection_edit.setText(",".join(str(f) for f in feature.faces))
             self.selection_edit.setEnabled(True)
             self.sketch_label.setText("(none)")
+        elif isinstance(feature, SweepFeature):
+            dist = feature.distance
+            self.distance_edit.setText(str(dist) if not isinstance(dist, str) else dist)
+            if feature.direction:
+                self.direction_edit.setText(",".join(str(c) for c in feature.direction))
+            self.direction_edit.setEnabled(True)
+            self.sketch_label.setText(feature.sketch_id)
+        elif isinstance(feature, LoftFeature):
+            self.sketch_label.setText(", ".join(feature.sketch_ids))
+            self.distance_edit.setText(str(feature.sections))
+            self.distance_edit.setEnabled(True)
+        elif isinstance(feature, PatternFeature):
+            self.distance_edit.setText(str(feature.count) if not isinstance(feature.count, str) else feature.count)
+            self.offset_edit.setText(str(feature.spacing) if not isinstance(feature.spacing, str) else feature.spacing)
+            self.offset_edit.setEnabled(True)
+            if feature.direction:
+                self.direction_edit.setText(",".join(str(c) for c in feature.direction))
+            self.direction_edit.setEnabled(True)
+            self.sketch_label.setText(feature.source_feature_id)
         else:
             self.sketch_label.setText("")
 
@@ -354,6 +388,36 @@ class PropertyPanel(QWidget):
                     else:
                         self.current_feature.direction = "inside"
                     self.current_feature.faces = self._parse_selection(self.selection_edit.text())
+                elif isinstance(self.current_feature, SweepFeature):
+                    self.current_feature.distance = value
+                    dir_text = self.direction_edit.text().strip()
+                    if dir_text:
+                        try:
+                            parts = [float(p.strip()) for p in dir_text.split(",")]
+                            if len(parts) == 3:
+                                self.current_feature.direction = parts
+                        except ValueError:
+                            pass
+                elif isinstance(self.current_feature, LoftFeature):
+                    try:
+                        self.current_feature.sections = int(value) if isinstance(value, (int, float)) else 1
+                    except ValueError:
+                        self.current_feature.sections = 1
+                elif isinstance(self.current_feature, PatternFeature):
+                    self.current_feature.count = value
+                    sp_text = self.offset_edit.text().strip()
+                    try:
+                        self.current_feature.spacing = float(sp_text) if sp_text else 10.0
+                    except ValueError:
+                        self.current_feature.spacing = sp_text or 10.0
+                    dir_text = self.direction_edit.text().strip()
+                    if dir_text:
+                        try:
+                            parts = [float(p.strip()) for p in dir_text.split(",")]
+                            if len(parts) == 3:
+                                self.current_feature.direction = parts
+                        except ValueError:
+                            pass
                 self.history.features[i] = self.current_feature.to_dict()
                 self.history.validate()
                 break

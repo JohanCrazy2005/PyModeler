@@ -8,6 +8,7 @@ from .parameters import ParameterStore
 from .features_core import (
     validate_sweep_data,
     validate_loft_data,
+    validate_pattern_data,
     FeatureValidationError,
     validate_fillet_data,
     validate_chamfer_data,
@@ -119,7 +120,7 @@ class FeatureHistory:
         return self.features[:marker]
 
     def recompute_meshes(self, sketches: dict, parameters=None) -> Dict[str, Mesh]:
-        from .features import ExtrudeFeature, RevolveFeature, HoleFeature, SweepFeature
+        from .features import ExtrudeFeature, RevolveFeature, HoleFeature, SweepFeature, LoftFeature, PatternFeature
         result: Dict[str, Mesh] = {}
         for fdict in self.active_features():
             ftype = fdict.get("type")
@@ -148,6 +149,11 @@ class FeatureHistory:
                     section_sketches = [sketches.get(sid) for sid in feat.sketch_ids]
                     if all(section_sketches):
                         result[fid] = feat.generate_mesh(section_sketches, parameters)
+                elif ftype == "pattern":
+                    feat = PatternFeature.from_dict(fdict)
+                    source_mesh = result.get(feat.source_feature_id)
+                    if source_mesh is not None:
+                        result[fid] = feat.generate_mesh(source_mesh, parameters)
             except Exception:
                 continue
         return result
@@ -412,3 +418,150 @@ class LoftFeature:
             faces.append([top, top + j, top + j + 1])
 
         return Mesh(vertices=vertices, faces=faces, name=self.id)
+
+
+class PatternFeature:
+    """Linear or circular pattern of a source feature mesh."""
+
+    def __init__(
+        self,
+        source_feature_id: str,
+        pattern_type: str = "linear",
+        count: int | str = 2,
+        spacing: float | str = 10.0,
+        direction=None,
+        axis_point=None,
+        axis_direction=None,
+        angle: float | str = 360.0,
+        name: str = "Pattern",
+        operation: str = "new",
+        metadata=None,
+        id: Optional[str] = None,
+    ):
+        self.id = id or _new_id("pattern")
+        self.type = "pattern"
+        self.name = name
+        self.source_feature_id = source_feature_id
+        self.pattern_type = pattern_type
+        self.count = count
+        self.spacing = spacing
+        self.direction = direction or [1.0, 0.0, 0.0]
+        self.axis_point = axis_point or [0.0, 0.0, 0.0]
+        self.axis_direction = axis_direction or [0.0, 0.0, 1.0]
+        self.angle = angle
+        self.operation = operation
+        self.metadata = metadata or {}
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "source_feature_id": self.source_feature_id,
+            "pattern_type": self.pattern_type,
+            "count": self.count,
+            "spacing": self.spacing,
+            "direction": self.direction,
+            "axis_point": self.axis_point,
+            "axis_direction": self.axis_direction,
+            "angle": self.angle,
+            "operation": self.operation,
+        }
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_pattern_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PatternFeature":
+        validate_pattern_data(data)
+        return cls(
+            source_feature_id=data["source_feature_id"],
+            pattern_type=data.get("pattern_type", "linear"),
+            count=data.get("count", 2),
+            spacing=data.get("spacing", 10.0),
+            direction=data.get("direction"),
+            axis_point=data.get("axis_point"),
+            axis_direction=data.get("axis_direction"),
+            angle=data.get("angle", 360.0),
+            name=data.get("name", "Pattern"),
+            operation=data.get("operation", "new"),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+        )
+
+    def resolved_count(self, parameters=None) -> int:
+        return max(2, int(_resolve_value(self.count, parameters, 2)))
+
+    def resolved_spacing(self, parameters=None) -> float:
+        return _resolve_value(self.spacing, parameters, 10.0)
+
+    def resolved_angle(self, parameters=None) -> float:
+        return _resolve_value(self.angle, parameters, 360.0)
+
+    def generate_mesh(self, source_mesh: Mesh, parameters=None) -> Mesh:
+        """Generate combined mesh of all pattern instances."""
+        import numpy as np
+        from .mesh import Mesh
+
+        count = self.resolved_count(parameters)
+        if count < 2 or source_mesh is None or not source_mesh.vertices:
+            return source_mesh or Mesh(vertices=[], faces=[], name=self.id)
+
+        all_verts = []
+        all_faces = []
+        src_verts = np.array(source_mesh.vertices, dtype=float)
+        src_faces = source_mesh.faces or []
+
+        if self.pattern_type == "linear":
+            spacing = self.resolved_spacing(parameters)
+            dir_vec = np.array(self.direction, dtype=float)
+            norm = np.linalg.norm(dir_vec)
+            if norm < 1e-8:
+                dir_vec = np.array([1.0, 0.0, 0.0])
+            else:
+                dir_vec = dir_vec / norm
+            for i in range(count):
+                offset = dir_vec * (i * spacing)
+                translated = src_verts + offset
+                base = len(all_verts)
+                all_verts.extend(translated.tolist())
+                for face in src_faces:
+                    all_faces.append([idx + base for idx in face])
+
+        elif self.pattern_type == "circular":
+            angle_deg = self.resolved_angle(parameters)
+            step = angle_deg / count if count > 0 else 0.0
+            axis_pt = np.array(self.axis_point, dtype=float)
+            axis_dir = np.array(self.axis_direction, dtype=float)
+            anorm = np.linalg.norm(axis_dir)
+            if anorm < 1e-8:
+                axis_dir = np.array([0.0, 0.0, 1.0])
+            else:
+                axis_dir = axis_dir / anorm
+            for i in range(count):
+                theta = np.deg2rad(i * step)
+                # Rodrigues' rotation formula
+                cos_t = np.cos(theta)
+                sin_t = np.sin(theta)
+                k = axis_dir
+                # Rotate each vertex relative to axis_point
+                rel = src_verts - axis_pt
+                rotated = (
+                    rel * cos_t
+                    + np.cross(k, rel) * sin_t
+                    + k * np.dot(rel, k)[:, None] * (1 - cos_t)
+                )
+                world = rotated + axis_pt
+                base = len(all_verts)
+                all_verts.extend(world.tolist())
+                for face in src_faces:
+                    all_faces.append([idx + base for idx in face])
+        else:
+            all_verts = src_verts.tolist()
+            all_faces = src_faces
+
+        return Mesh(vertices=all_verts, faces=all_faces, name=self.id)

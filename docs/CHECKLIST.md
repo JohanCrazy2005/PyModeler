@@ -66,7 +66,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Loft feature (multi-profile loft)
 - [x] Pattern features (linear / circular)
 - [ ] True curve path Sweep (arc / spline path)
-- [ ] UI property panels for Sweep / advanced features
+- [x] UI property panels for Sweep / Loft / Pattern features
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (basic PatternFeature linear + circular implemented)
+Last updated: 2026-12-01 (PatternFeature implemented; UI property panels for Sweep/Loft/Pattern)

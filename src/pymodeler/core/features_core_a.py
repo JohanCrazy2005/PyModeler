@@ -21,6 +21,7 @@ CHAMFER_SCHEMA = _load("chamfer.schema.json")
 SHELL_SCHEMA = _load("shell.schema.json")
 SWEEP_SCHEMA = _load("sweep.schema.json")
 LOFT_SCHEMA = _load("loft.schema.json")
+PATTERN_SCHEMA = _load("pattern.schema.json")
 HISTORY_SCHEMA = _load("feature_history.schema.json")
 _EXTRUDE_VALIDATOR = Draft202012Validator(EXTRUDE_SCHEMA)
 _REVOLVE_VALIDATOR = Draft202012Validator(REVOLVE_SCHEMA)
@@ -31,6 +32,7 @@ _SHELL_VALIDATOR = Draft202012Validator(SHELL_SCHEMA)
 _SWEEP_VALIDATOR = Draft202012Validator(SWEEP_SCHEMA)
 _LOFT_VALIDATOR = Draft202012Validator(LOFT_SCHEMA)
 _HISTORY_VALIDATOR = Draft202012Validator(HISTORY_SCHEMA)
+_PATTERN_VALIDATOR = Draft202012Validator(PATTERN_SCHEMA)
 
 class FeatureValidationError(ValueError):
     pass
@@ -59,6 +61,8 @@ def validate_loft_data(data: dict) -> None:
     _validate(_LOFT_VALIDATOR, data, "Loft")
 def validate_history_data(data: dict) -> None:
     _validate(_HISTORY_VALIDATOR, data, "FeatureHistory")
+def validate_pattern_data(data: dict) -> None:
+    _validate(_PATTERN_VALIDATOR, data, "Pattern")
 
 def _new_id(prefix: str = "feat") -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
