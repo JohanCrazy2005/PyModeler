@@ -20,6 +20,7 @@ FILLET_SCHEMA = _load("fillet.schema.json")
 CHAMFER_SCHEMA = _load("chamfer.schema.json")
 SHELL_SCHEMA = _load("shell.schema.json")
 SWEEP_SCHEMA = _load("sweep.schema.json")
+LOFT_SCHEMA = _load("loft.schema.json")
 HISTORY_SCHEMA = _load("feature_history.schema.json")
 _EXTRUDE_VALIDATOR = Draft202012Validator(EXTRUDE_SCHEMA)
 _REVOLVE_VALIDATOR = Draft202012Validator(REVOLVE_SCHEMA)
@@ -28,6 +29,7 @@ _FILLET_VALIDATOR = Draft202012Validator(FILLET_SCHEMA)
 _CHAMFER_VALIDATOR = Draft202012Validator(CHAMFER_SCHEMA)
 _SHELL_VALIDATOR = Draft202012Validator(SHELL_SCHEMA)
 _SWEEP_VALIDATOR = Draft202012Validator(SWEEP_SCHEMA)
+_LOFT_VALIDATOR = Draft202012Validator(LOFT_SCHEMA)
 _HISTORY_VALIDATOR = Draft202012Validator(HISTORY_SCHEMA)
 
 class FeatureValidationError(ValueError):
@@ -53,6 +55,8 @@ def validate_shell_data(data: dict) -> None:
     _validate(_SHELL_VALIDATOR, data, "Shell")
 def validate_sweep_data(data: dict) -> None:
     _validate(_SWEEP_VALIDATOR, data, "Sweep")
+def validate_loft_data(data: dict) -> None:
+    _validate(_LOFT_VALIDATOR, data, "Loft")
 def validate_history_data(data: dict) -> None:
     _validate(_HISTORY_VALIDATOR, data, "FeatureHistory")
 
