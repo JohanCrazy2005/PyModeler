@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/loft.schema.json",
   "title": "LoftFeature",
-  "description": "Parametric Loft feature: loft between two or more sketch profiles using linear interpolation to create a solid.",
+  "description": "Parametric Loft feature: loft between two or more sketch profiles using linear interpolation to create a solid. Supports resampling for better point alignment.",
   "type": "object",
   "required": ["id", "type", "sketch_ids"],
   "additionalProperties": false,
@@ -34,6 +34,19 @@
       "maximum": 32,
       "default": 1,
       "description": "Number of intermediate interpolation steps between consecutive profiles (1 = direct blend)"
+    },
+    "resample_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 128,
+      "default": 0,
+      "description": "Target number of points to resample each profile to (0 = auto, use max profile length or 16)"
+    },
+    "start_offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Integer offset to shift starting point of subsequent profiles for better alignment / less twist"
     },
     "operation": {
       "type": "string",
