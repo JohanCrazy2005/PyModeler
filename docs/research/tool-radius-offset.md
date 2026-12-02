@@ -35,3 +35,9 @@ Research notes for Phase 5: proper parallel offset of mixed line + arc profiles.
 - Tests for a rectangle (lines) and a mixed arc profile.
 
 This keeps the main branch runnable and adds a concrete CAM foundation.
+
+## Implementation status (2026-12-01)
+- ToolpathJob fully restored and tested: all strategies, lead-in/out, corner radius arcs.
+- Contour operation applies outward tool-radius offset.
+- offset_profile_segments + generate_sketch_profile_gcode provide basic parallel offset for sketch profiles (lines + arcs).
+- Ready for adaptive stepover and G41/G42 next.
