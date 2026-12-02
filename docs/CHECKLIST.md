@@ -70,6 +70,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Interactive creation dialogs / menu actions for Sweep, Loft, and Pattern
 - [x] Improved Loft: arc-length profile resampling + start_offset alignment
 - [x] Boolean join/cut/intersect applied to Sweep, Loft, and Pattern features during FeatureHistory recompute
+- [x] Full CAM toolpath generation restored with tool-radius offset (contour + profile)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (Interactive creation dialogs for Sweep/Loft/Pattern)
+Last updated: 2026-12-01 (Restored full CAM toolpath generation with tool-radius compensation)
