@@ -17,7 +17,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 4. Boolean application for Sweep/Loft/Pattern (done in FeatureHistory).
 5. Interactive creation UI for new features (property panels done; creation dialogs done).
 6. Better solid representation or improved mesh Booleans.
-7. CAM enhancements (compensation, strategies).
+7. CAM enhancements (compensation, strategies). Toolpath generator restored with radius offset.
 8. Optional geometry kernel evaluation (if pure-Python limits become blocking).
 
 ## Guiding Principles
@@ -27,4 +27,5 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-01 (Creation dialogs for Sweep/Loft/Pattern)
+Last updated: 2026-12-01 (CAM toolpath + radius compensation restored)
+- CAM toolpath generator restored and validated (radius offset, all strategies, lead-in/out, corner arcs).
