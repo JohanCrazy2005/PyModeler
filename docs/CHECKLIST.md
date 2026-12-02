@@ -74,6 +74,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Adaptive stepover for pocket strategies (outer-wall reduced engagement)
 - [x] True G41/G42 cutter-radius compensation option (controller-side alternative to precomputed offset)
 - [x] Pattern suppress list (optional instance indices to skip)
+- [x] Pattern suppress list (optional instance indices to skip)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-02 (pattern suppress list)
+Last updated: 2026-12-02 (pattern suppress list core complete)
