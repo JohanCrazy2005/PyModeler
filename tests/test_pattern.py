@@ -87,3 +87,64 @@ def test_pattern_in_history():
     assert extrude.id in meshes
     assert pattern.id in meshes
     assert len(meshes[pattern.id].vertices) == len(meshes[extrude.id].vertices) * 2
+
+
+def test_pattern_suppress_linear():
+    """Suppress list skips specified instances (0-based)."""
+    sketch = create_rectangle_sketch(width=4, height=4)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=2.0)
+    source = extrude.generate_mesh(sketch)
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="linear",
+        count=4,
+        spacing=10.0,
+        direction=[1.0, 0.0, 0.0],
+        suppress=[1, 3],  # skip 2nd and 4th
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    # Original (0) + instance 2 only
+    assert len(mesh.vertices) == len(source.vertices) * 2
+    assert len(mesh.faces) == len(source.faces) * 2
+    # Round-trip preserves suppress
+    data = feat.to_dict()
+    assert data["suppress"] == [1, 3]
+    restored = PatternFeature.from_dict(data)
+    assert restored.suppress == [1, 3]
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 2
+
+
+def test_pattern_suppress_circular():
+    sketch = create_rectangle_sketch(width=2, height=2)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="circular",
+        count=6,
+        angle=360.0,
+        suppress=[0, 2, 5],
+    )
+    mesh = feat.generate_mesh(source)
+    assert len(mesh.vertices) == len(source.vertices) * 3  # 1,3,4 kept
+    feat.validate()
+
+
+def test_pattern_suppress_empty_or_none():
+    sketch = create_rectangle_sketch(width=3, height=3)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="linear",
+        count=3,
+        suppress=[],
+    )
+    mesh = feat.generate_mesh(source)
+    assert len(mesh.vertices) == len(source.vertices) * 3
+    # Omitted suppress defaults to empty
+    data = feat.to_dict()
+    restored = PatternFeature.from_dict({k: v for k, v in data.items() if k != "suppress"})
+    assert restored.suppress == []
