@@ -75,6 +75,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] True G41/G42 cutter-radius compensation option (controller-side alternative to precomputed offset)
 - [x] Pattern suppress list (optional instance indices to skip)
 - [x] Two-direction rectangular pattern (count_x/y, spacing_x/y, direction_x/y, row-major suppress)
+- [x] Improve Boolean robustness (better repair, fallback strategies, volume checks)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-02 (cubic spline Sweep path complete)
+Last updated: 2026-12-02 (Boolean robustness improved)
