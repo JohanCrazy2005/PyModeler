@@ -82,3 +82,36 @@ def test_sweep_in_history():
     meshes = hist.recompute_meshes({sketch.id: sketch})
     assert feat.id in meshes
     assert len(meshes[feat.id].vertices) > 0
+
+
+def test_sweep_spline_path():
+    sketch = create_rectangle_sketch(width=3, height=3)
+    # Control points for a gentle S-curve-ish spline
+    controls = [
+        [0.0, 0.0, 0.0],
+        [5.0, 2.0, 5.0],
+        [10.0, -1.0, 12.0],
+        [15.0, 0.0, 20.0],
+    ]
+    feat = SweepFeature(
+        sketch_id=sketch.id,
+        path_type="spline",
+        path_points=controls,
+        spline_segments=16,
+        name="SplineSweep",
+    )
+    data = feat.to_dict()
+    assert data["path_type"] == "spline"
+    assert data["spline_segments"] == 16
+    # Round-trip
+    feat2 = SweepFeature.from_dict(data)
+    assert feat2.path_type == "spline"
+    mesh = feat.generate_mesh(sketch)
+    assert isinstance(mesh, Mesh)
+    # 4 profile points * (16+1) stations
+    assert len(mesh.vertices) == 4 * 17
+    # Path should roughly reach the last control point
+    zs = [v[2] for v in mesh.vertices]
+    assert max(zs) > 15.0
+    xs = [v[0] for v in mesh.vertices]
+    assert max(xs) > 10.0

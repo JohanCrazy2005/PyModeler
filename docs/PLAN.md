@@ -11,7 +11,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Keep data models strictly schema-driven.
 
 ## Near-term Roadmap
-1. Sweep (done): profile along straight or polyline path; now also arc paths + twist + oriented frames.
+1. Sweep (done): profile along straight, polyline, arc, or cubic spline path; twist + oriented frames.
 2. Loft (done + improved): multi-section loft with arc-length resampling and start_offset for better alignment.
 3. Pattern (done): linear and circular patterns of features.
 4. Boolean application for Sweep/Loft/Pattern (done in FeatureHistory).
@@ -27,9 +27,11 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-02 (rectangular pattern complete)
+Last updated: 2026-12-02 (cubic spline Sweep path complete)
 - CAM toolpath generator restored and validated (radius offset, all strategies, lead-in/out, corner arcs).
 - Adaptive stepover option added for pocket strategies (reduced engagement near walls).
 - True G41/G42 controller cutter compensation option added as alternative to precomputed tool-radius offset.
 - Pattern features now support an optional suppress list of instance indices to skip.
 - Two-direction rectangular pattern added (pattern_type="rectangular" with count_y / spacing_y / direction_y).
+
+- Cubic spline path support added to SweepFeature (path_type="spline", control points in path_points, sampled via scipy.interpolate.splprep/splev).

@@ -1,6 +1,6 @@
 """Advanced features: Sweep, Loft, Pattern, FeatureHistory + Boolean application.
 
-Implements mesh generation for Sweep (straight/polyline/arc + twist), Loft
+Implements mesh generation for Sweep (straight/polyline/arc/spline + twist), Loft
 (multi-section with resampling + start_offset), Pattern (linear/circular/rectangular),
 and FeatureHistory recompute that applies Boolean operations (join/cut/intersect)
 against the accumulated solid when operation != "new".
@@ -44,6 +44,7 @@ class SweepFeature:
         arc_sweep_angle: float | str = 90.0,
         arc_axis: Optional[Sequence[float]] = None,
         arc_segments: int = 16,
+        spline_segments: int = 32,
         twist: float | str = 0.0,
         operation: str = "new",
         segments: int = 1,
@@ -56,7 +57,7 @@ class SweepFeature:
         self.sketch_id = sketch_id
         self.distance = distance
         self.direction = list(direction) if direction is not None else [0.0, 0.0, 1.0]
-        self.path_type = path_type if path_type in ("polyline", "arc") else "polyline"
+        self.path_type = path_type if path_type in ("polyline", "arc", "spline") else "polyline"
         self.path_points = path_points
         self.arc_center = list(arc_center) if arc_center is not None else [0.0, 0.0, 0.0]
         self.arc_radius = arc_radius
@@ -64,6 +65,7 @@ class SweepFeature:
         self.arc_sweep_angle = arc_sweep_angle
         self.arc_axis = list(arc_axis) if arc_axis is not None else [0.0, 0.0, 1.0]
         self.arc_segments = max(2, min(128, int(arc_segments)))
+        self.spline_segments = max(4, min(256, int(spline_segments)))
         self.twist = twist
         self.operation = operation
         self.segments = max(1, min(64, int(segments)))
@@ -85,6 +87,7 @@ class SweepFeature:
             "arc_sweep_angle": self.arc_sweep_angle,
             "arc_axis": self.arc_axis,
             "arc_segments": self.arc_segments,
+            "spline_segments": self.spline_segments,
             "twist": self.twist,
             "operation": self.operation,
             "segments": self.segments,
@@ -114,6 +117,7 @@ class SweepFeature:
             arc_sweep_angle=data.get("arc_sweep_angle", 90.0),
             arc_axis=data.get("arc_axis"),
             arc_segments=data.get("arc_segments", 16),
+            spline_segments=data.get("spline_segments", 32),
             twist=data.get("twist", 0.0),
             operation=data.get("operation", "new"),
             segments=data.get("segments", 1),
@@ -151,6 +155,8 @@ class SweepFeature:
         return self._sweep_profile(points, path, twist_deg)
 
     def _build_path(self, parameters: Optional[ParameterStore]) -> List[List[float]]:
+        if self.path_type == "spline":
+            return self._build_spline_path(parameters)
         if self.path_type == "arc":
             radius = _resolve_value(self.arc_radius, parameters, 1.0)
             start = math.radians(_resolve_value(self.arc_start_angle, parameters, 0.0))
@@ -177,6 +183,31 @@ class SweepFeature:
         mag = math.sqrt(sum(c * c for c in dirv)) or 1.0
         step = [c / mag * dist for c in dirv]
         return [[0.0, 0.0, 0.0], step]
+
+    def _build_spline_path(self, parameters: Optional[ParameterStore]) -> List[List[float]]:
+        """Sample a cubic spline through path_points (control points) using scipy."""
+        pts = self.path_points
+        if not pts or len(pts) < 2:
+            # Fallback to straight
+            dist = _resolve_value(self.distance, parameters, 1.0)
+            dirv = self.direction
+            mag = math.sqrt(sum(c * c for c in dirv)) or 1.0
+            step = [c / mag * dist for c in dirv]
+            return [[0.0, 0.0, 0.0], step]
+        try:
+            import numpy as np
+            from scipy.interpolate import splprep, splev
+            arr = np.array([[float(c) for c in p] for p in pts], dtype=float)
+            # k = min(3, n-1)
+            k = min(3, len(arr) - 1)
+            tck, u = splprep([arr[:, 0], arr[:, 1], arr[:, 2]], s=0, k=k)
+            n = self.spline_segments
+            u_new = np.linspace(0, 1, n + 1)
+            x, y, z = splev(u_new, tck)
+            return [[float(x[i]), float(y[i]), float(z[i])] for i in range(n + 1)]
+        except Exception:
+            # Pure-Python linear fallback if scipy fails
+            return [list(map(float, p)) for p in pts]
 
     def _sweep_profile(self, points: List[tuple], path: List[List[float]], twist_deg: float) -> Mesh:
         n = len(points)
