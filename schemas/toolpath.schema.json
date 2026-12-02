@@ -146,7 +146,7 @@
       "minimum": 0.2,
       "maximum": 1.0,
       "default": 0.45,
-      "description": "Multiplier applied to stepover in the outer wall region when adaptive_stepover is enabled (0.2–1.0). 1.0 disables the reduction."
+      "description": "Multiplier applied to stepover in the outer wall region when adaptive_stepover is enabled (0.2\u20131.0). 1.0 disables the reduction."
     },
     "compensation": {
       "type": "string",
