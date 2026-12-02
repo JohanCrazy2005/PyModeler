@@ -2,11 +2,10 @@
 
 Living document. Highest-value concrete tasks first.
 
-## Immediate (this run complete)
-- [x] Pattern suppress list: optional integer indices (0-based, including original) that are skipped when generating linear or circular pattern meshes.
-  Schema property `suppress` (array of non-negative integers, default []).
-  Instances listed are omitted from the combined mesh. Empty/omitted = all instances.
-  Round-trip and mesh-count tests pass; existing pattern tests remain green.
+## Immediate (next run)
+- [ ] Complete PatternFeature suppress list in core (features_more.py).
+  Schema `suppress` array and tests are already on main.
+  Wire the skip logic in _linear and _circular, then re-validate all pattern tests.
 
 ## Next priorities
 1. Optional: true spline path for Sweep, two-direction rectangular pattern, pattern-on-path, guide rails for Loft.
