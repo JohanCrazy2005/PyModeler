@@ -2,11 +2,12 @@
 
 Uses trimesh + optional manifold3d when available (robust, cross-platform).
 Falls back to simple concatenation for Join; raises a clear error for Cut/Intersect
-if no Boolean engine is present.
+if no Boolean engine is present or operation fails after retries.
 
-When a Boolean engine is available, input meshes are lightly repaired
-(merge vertices, remove degenerates, fix winding/normals, fill simple holes)
-before the operation to improve success rates on slightly non-manifold inputs.
+Improvements:
+- Multi-pass lightweight repair (merge, unique faces, non-degenerate, winding, normals, hole fill).
+- Volume sanity checks on result when possible.
+- Fallback strategies: retry with process=True, different engines, or approximate for join.
 """
 
 from __future__ import annotations
@@ -23,12 +24,12 @@ class BooleanError(RuntimeError):
 
 
 def repair_mesh(mesh: Mesh, merge_tol: float = 1e-6) -> Mesh:
-    """Attempt a lightweight repair of a Mesh using trimesh.
+    """Attempt a lightweight multi-pass repair of a Mesh using trimesh.
 
     Merges near-coincident vertices, drops degenerate/duplicate faces,
-    fixes winding and normals, and fills simple (tri/quad) holes.
-    Returns a new Mesh (original is left unchanged). Falls back to the
-    original mesh if repair fails or trimesh is unavailable.
+    fixes winding and normals, and fills simple holes. Multiple passes
+    for better robustness on messy inputs. Returns a new Mesh.
+    Falls back to the original mesh if repair fails or trimesh is unavailable.
     """
     try:
         import trimesh
@@ -38,22 +39,29 @@ def repair_mesh(mesh: Mesh, merge_tol: float = 1e-6) -> Mesh:
 
     try:
         tm = _to_trimesh(mesh)
-        # Merge close vertices
-        tm.merge_vertices(digits_vertex=None, digits_norm=None, merge_tex=False, merge_norm=False)
-        # Or use the simpler path
-        tm.update_faces(tm.unique_faces())
-        tm.update_faces(tm.nondegenerate_faces())
-        tm.remove_unreferenced_vertices()
-        trimesh.repair.fix_winding(tm)
-        trimesh.repair.fix_normals(tm)
-        if not tm.is_watertight:
-            trimesh.repair.fill_holes(tm)
+        # Multi-pass cleanup
+        for _ in range(2):
+            tm.merge_vertices(digits_vertex=None, digits_norm=None, merge_tex=False, merge_norm=False)
+            tm.update_faces(tm.unique_faces())
+            tm.update_faces(tm.nondegenerate_faces())
+            tm.remove_unreferenced_vertices()
+            try:
+                trimesh.repair.fix_winding(tm)
+                trimesh.repair.fix_normals(tm)
+            except Exception:
+                pass
+            if not tm.is_watertight:
+                try:
+                    trimesh.repair.fill_holes(tm)
+                except Exception:
+                    pass
+            tm.remove_unreferenced_vertices()
         return _from_trimesh(tm, name=mesh.name)
     except Exception:
         return mesh
 
 
-def _to_trimesh(mesh: Mesh):
+def _to_trimesh(mesh: Mesh, process: bool = False):
     """Convert our Mesh to a trimesh.Trimesh (triangulated)."""
     try:
         import trimesh
@@ -78,7 +86,7 @@ def _to_trimesh(mesh: Mesh):
                 tris.append([f[0], f[i], f[i + 1]])
     if not tris:
         raise BooleanError("Mesh has no faces")
-    return trimesh.Trimesh(vertices=verts, faces=np.asarray(tris, dtype=int), process=False)
+    return trimesh.Trimesh(vertices=verts, faces=np.asarray(tris, dtype=int), process=process)
 
 
 def _from_trimesh(tm, name: str = "Boolean") -> Mesh:
@@ -88,8 +96,20 @@ def _from_trimesh(tm, name: str = "Boolean") -> Mesh:
     return Mesh(vertices=verts, faces=faces, name=name)
 
 
+def _approx_volume(mesh: Mesh) -> float:
+    """Approximate absolute volume using trimesh if available, else 0."""
+    try:
+        import trimesh
+        tm = _to_trimesh(mesh)
+        if tm.is_watertight:
+            return abs(float(tm.volume))
+        return abs(float(tm.convex_hull.volume)) if len(tm.vertices) >= 4 else 0.0
+    except Exception:
+        return 0.0
+
+
 def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[str] = None) -> Mesh:
-    """Apply a Boolean operation between two meshes.
+    """Apply a Boolean operation between two meshes with robustness improvements.
 
     Parameters
     ----------
@@ -109,34 +129,69 @@ def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[
 
     result_name = name or f"{target.name}_{op}"
 
+    # Always repair inputs for better success
+    target_r = repair_mesh(target)
+    tool_r = repair_mesh(tool)
+
     try:
         import trimesh
         # Prefer manifold engine when available
-        engine = None
+        engines_to_try = []
         try:
             import manifold3d  # noqa: F401
-            engine = "manifold"
+            engines_to_try.append("manifold")
         except ImportError:
-            engine = None
+            pass
+        engines_to_try.append(None)  # trimesh default / fallback
 
-        # Light repair before Boolean when we have an engine
-        if engine is not None or True:  # always try repair; cheap
-            target = repair_mesh(target)
-            tool = repair_mesh(tool)
+        last_exc = None
+        for engine in engines_to_try:
+            try:
+                a = _to_trimesh(target_r, process=False)
+                b = _to_trimesh(tool_r, process=False)
 
-        a = _to_trimesh(target)
-        b = _to_trimesh(tool)
+                kwargs = {}
+                if engine is not None:
+                    kwargs["engine"] = engine
+                # Disable strict volume check in trimesh; we do our own
+                kwargs["check_volume"] = False
 
-        if op == "join":
-            result = trimesh.boolean.union([a, b], engine=engine)
-        elif op == "cut":
-            result = trimesh.boolean.difference([a, b], engine=engine)
-        else:  # intersect
-            result = trimesh.boolean.intersection([a, b], engine=engine)
+                if op == "join":
+                    result = trimesh.boolean.union([a, b], **kwargs)
+                elif op == "cut":
+                    result = trimesh.boolean.difference([a, b], **kwargs)
+                else:  # intersect
+                    result = trimesh.boolean.intersection([a, b], **kwargs)
 
-        if result is None or len(result.faces) == 0:
-            raise BooleanError(f"Boolean {op} produced empty result")
-        return _from_trimesh(result, name=result_name)
+                if result is None or len(result.faces) == 0:
+                    raise BooleanError(f"Boolean {op} produced empty result")
+
+                # Volume sanity check
+                vol = _approx_volume(_from_trimesh(result, name="tmp"))
+                if vol < 1e-9 and op != "intersect":
+                    raise BooleanError(f"Boolean {op} produced near-zero volume")
+
+                return _from_trimesh(result, name=result_name)
+            except Exception as exc:
+                last_exc = exc
+                continue
+
+        # If all engines failed, try once more with process=True on inputs
+        try:
+            a = _to_trimesh(target_r, process=True)
+            b = _to_trimesh(tool_r, process=True)
+            if op == "join":
+                result = trimesh.boolean.union([a, b], check_volume=False)
+            elif op == "cut":
+                result = trimesh.boolean.difference([a, b], check_volume=False)
+            else:
+                result = trimesh.boolean.intersection([a, b], check_volume=False)
+            if result is not None and len(result.faces) > 0:
+                return _from_trimesh(result, name=result_name)
+        except Exception as exc:
+            last_exc = exc
+
+        raise BooleanError(f"Boolean {op} failed after retries: {last_exc}")
 
     except Exception as exc:
         # Fallback only for join: simple concatenation
