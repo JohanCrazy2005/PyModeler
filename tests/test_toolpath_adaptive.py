@@ -1,0 +1,81 @@
+"""Tests for adaptive stepover on pocket toolpaths."""
+
+import pytest
+
+from pymodeler.core.toolpath import ToolpathJob, ToolpathValidationError
+
+
+def test_adaptive_stepover_concentric_more_passes():
+    base = ToolpathJob(
+        operation="pocket",
+        width=60,
+        height=40,
+        depth=2,
+        tool_diameter=6,
+        strategy="concentric",
+        stepover_fraction=0.6,
+        adaptive_stepover=False,
+    )
+    adaptive = ToolpathJob(
+        operation="pocket",
+        width=60,
+        height=40,
+        depth=2,
+        tool_diameter=6,
+        strategy="concentric",
+        stepover_fraction=0.6,
+        adaptive_stepover=True,
+        adaptive_outer_factor=0.35,
+    )
+    base.generate()
+    adaptive.generate()
+    assert adaptive.gcode
+    assert adaptive.estimated_length > base.estimated_length  # denser outer passes
+    # Adaptive should still validate
+    adaptive.validate()
+    data = adaptive.to_dict()
+    assert data["adaptive_stepover"] is True
+    assert data["adaptive_outer_factor"] == 0.35
+    restored = ToolpathJob.from_dict(data)
+    assert restored.adaptive_stepover is True
+    restored.generate()
+    assert restored.gcode
+
+
+def test_adaptive_factor_bounds():
+    with pytest.raises(ToolpathValidationError):
+        ToolpathJob(
+            operation="pocket",
+            width=50,
+            height=30,
+            depth=2,
+            tool_diameter=6,
+            adaptive_outer_factor=0.1,
+        )
+    with pytest.raises(ToolpathValidationError):
+        ToolpathJob(
+            operation="pocket",
+            width=50,
+            height=30,
+            depth=2,
+            tool_diameter=6,
+            adaptive_outer_factor=1.5,
+        )
+
+
+def test_adaptive_spiral_and_zigzag():
+    for strat in ("spiral", "zigzag"):
+        job = ToolpathJob(
+            operation="pocket",
+            width=50,
+            height=30,
+            depth=3,
+            tool_diameter=5,
+            strategy=strat,
+            adaptive_stepover=True,
+            adaptive_outer_factor=0.4,
+        )
+        job.generate()
+        assert job.gcode
+        assert job.estimated_length > 0
+        job.validate()

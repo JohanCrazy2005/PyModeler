@@ -71,6 +71,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Improved Loft: arc-length profile resampling + start_offset alignment
 - [x] Boolean join/cut/intersect applied to Sweep, Loft, and Pattern features during FeatureHistory recompute
 - [x] Full CAM toolpath generation restored with tool-radius offset (contour + profile)
+- [x] Adaptive stepover for pocket strategies (outer-wall reduced engagement)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 
-Last updated: 2026-12-01 (Restored full CAM toolpath generation with tool-radius compensation)
+Last updated: 2026-12-02 (Adaptive stepover for pocket strategies)

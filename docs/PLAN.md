@@ -27,5 +27,6 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-01 (CAM toolpath + radius compensation restored)
+Last updated: 2026-12-02 (Adaptive stepover for pockets)
 - CAM toolpath generator restored and validated (radius offset, all strategies, lead-in/out, corner arcs).
+- Adaptive stepover option added for pocket strategies (reduced engagement near walls).
