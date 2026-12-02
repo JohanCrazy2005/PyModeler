@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/sweep.schema.json",
+  "title": "SweepFeature",
+  "description": "Parametric Sweep feature: sweeps a sketch profile along a path (straight, polyline, or arc) with optional twist and proper orientation.",
+  "type": "object",
+  "required": ["id", "type", "sketch_id"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "sweep",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Sweep",
+      "description": "Human-readable feature name"
+    },
+    "sketch_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the driving profile Sketch"
+    },
+    "path_type": {
+      "type": "string",
+      "enum": ["polyline", "arc"],
+      "default": "polyline",
+      "description": "Path type: polyline (or straight via distance/direction) or arc"
+    },
+    "distance": {
+      "description": "Path length for straight sweep (numeric or parameter/expression). Used when path_points not provided and path_type is polyline.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Direction vector for straight sweep (defaults to [0,0,1])"
+    },
+    "path_points": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "description": "Polyline path points in 3D. Used for path_type=polyline. Overrides distance/direction when present."
+    },
+    "arc_center": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Center of the arc path (for path_type=arc)"
+    },
+    "arc_radius": {
+      "description": "Radius of the arc path (numeric or expression)",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "arc_start_angle": {
+      "description": "Start angle of the arc in degrees (numeric or expression, default 0)",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "arc_sweep_angle": {
+      "description": "Sweep angle of the arc in degrees (numeric or expression, positive or negative)",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "arc_axis": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Axis direction of the arc (defaults to [0,0,1])"
+    },
+    "arc_segments": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 128,
+      "default": 16,
+      "description": "Number of segments to approximate the arc"
+    },
+    "twist": {
+      "description": "Total twist angle in degrees over the entire path (numeric or expression, default 0)",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "new",
+      "description": "Boolean operation intent (applied during FeatureHistory recompute (join/cut/intersect))"
+    },
+    "segments": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "description": "Number of segments along path for approximation (used for straight; arc uses arc_segments)"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

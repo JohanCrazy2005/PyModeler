@@ -57,7 +57,7 @@
       "type": "string",
       "enum": ["new", "join", "cut", "intersect"],
       "default": "new",
-      "description": "Boolean operation intent (currently only 'new' is implemented)"
+      "description": "Boolean operation intent (applied during FeatureHistory recompute (join/cut/intersect))"
     },
     "metadata": {
       "type": "object",
