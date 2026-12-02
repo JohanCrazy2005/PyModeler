@@ -86,6 +86,12 @@
       "default": "new",
       "description": "Boolean operation intent (applied during FeatureHistory recompute (join/cut/intersect); result is combined mesh)"
     },
+    "suppress": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "default": [],
+      "description": "Optional list of instance indices (0-based, including original) to suppress. Omitted or empty = all instances generated."
+    },
     "metadata": {
       "type": "object",
       "additionalProperties": true
