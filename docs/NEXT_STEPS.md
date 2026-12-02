@@ -3,7 +3,7 @@
 Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
-- [ ] Optional: true spline path for Sweep, two-direction rectangular pattern, pattern-on-path, guide rails for Loft.
+- [ ] Optional: true spline path for Sweep, pattern-on-path, guide rails for Loft.
   Research first if major; otherwise small pure-Python increment.
 
 ## Next priorities
