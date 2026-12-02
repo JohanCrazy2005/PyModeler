@@ -148,3 +148,61 @@ def test_pattern_suppress_empty_or_none():
     data = feat.to_dict()
     restored = PatternFeature.from_dict({k: v for k, v in data.items() if k != "suppress"})
     assert restored.suppress == []
+
+
+def test_rectangular_pattern_mesh():
+    """Two-direction rectangular pattern."""
+    sketch = create_rectangle_sketch(width=4, height=4)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=2.0)
+    source = extrude.generate_mesh(sketch)
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="rectangular",
+        count=3,  # count_x
+        spacing=10.0,
+        direction=[1.0, 0.0, 0.0],
+        count_y=2,
+        spacing_y=15.0,
+        direction_y=[0.0, 1.0, 0.0],
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    # 3 x 2 = 6 instances
+    assert len(mesh.vertices) == len(source.vertices) * 6
+    assert len(mesh.faces) == len(source.faces) * 6
+    # Check span
+    xs = [v[0] for v in mesh.vertices]
+    ys = [v[1] for v in mesh.vertices]
+    assert max(xs) - min(xs) > 15.0
+    assert max(ys) - min(ys) > 10.0
+    # Round-trip
+    data = feat.to_dict()
+    assert data["pattern_type"] == "rectangular"
+    assert data["count_y"] == 2
+    restored = PatternFeature.from_dict(data)
+    assert restored.count_y == 2
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 6
+
+
+def test_rectangular_pattern_suppress():
+    """Suppress works on rectangular (row-major index)."""
+    sketch = create_rectangle_sketch(width=3, height=3)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="rectangular",
+        count=2,
+        count_y=2,
+        spacing=5.0,
+        spacing_y=5.0,
+        suppress=[1, 2],  # skip (0,1) and (1,0)
+    )
+    mesh = feat.generate_mesh(source)
+    # 4 - 2 = 2 instances
+    assert len(mesh.vertices) == len(source.vertices) * 2
+    data = feat.to_dict()
+    restored = PatternFeature.from_dict(data)
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 2
