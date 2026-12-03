@@ -18,6 +18,7 @@ from pymodeler.core.sheet_metal import (
     generate_bend_table_for_rule,
     bend_table_to_csv,
     create_default_sheet_metal_rules,
+    export_flat_pattern_to_dxf,
 )
 
 
@@ -387,3 +388,26 @@ def test_generate_bend_table_for_rule():
     assert rows[3]["angle_deg"] == 90.0  # fourth is 90
     ba = bend_allowance(rule["thickness"], rule["bend_radius"], rule["k_factor"], 90.0)
     assert rows[3]["bend_allowance"] == pytest.approx(ba)
+
+
+def test_export_flat_pattern_to_dxf():
+    from pathlib import Path
+    import tempfile
+
+    pattern = generate_flat_pattern_with_arcs(
+        flange_lengths=[40.0, 30.0],
+        bend_angles_deg=[90.0],
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+        arc_samples=8,
+    )
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "flat.dxf"
+        export_flat_pattern_to_dxf(pattern, out)
+        assert out.exists()
+        assert out.stat().st_size > 100  # non-empty DXF
+        # basic content check
+        text = out.read_text(encoding="utf-8", errors="ignore")
+        assert "FLAT_PATTERN" in text or "LWPOLYLINE" in text or "ARC" in text
+

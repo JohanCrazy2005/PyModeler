@@ -485,3 +485,66 @@ def generate_bend_table_for_rule(
         k_factor=float(rule["k_factor"]),
         angles_deg=angles_deg,
     )
+
+
+def export_flat_pattern_to_dxf(
+    flat_pattern: Dict[str, Any],
+    path: Path,
+    layer: str = "FLAT_PATTERN",
+    use_arcs: bool = True,
+) -> None:
+    """Export a generated flat pattern (from generate_flat_pattern_*) to DXF.
+
+    Uses ezdxf. Prefers true ARC entities when arc metadata is present and
+    use_arcs=True; otherwise falls back to LWPOLYLINE of the sampled points.
+    Creates a simple DXF document with one layer.
+    """
+    try:
+        import ezdxf
+    except ImportError as exc:
+        raise RuntimeError("ezdxf is required for DXF export") from exc
+
+    if "points" not in flat_pattern:
+        raise ValueError("flat_pattern must contain 'points'")
+
+    doc = ezdxf.new(dxfversion="R2010")
+    msp = doc.modelspace()
+    if layer not in doc.layers:
+        doc.layers.add(layer, color=7)
+
+    points = flat_pattern["points"]
+    if len(points) < 2:
+        raise ValueError("flat pattern must have at least two points")
+
+    # Prefer true arcs when available
+    if use_arcs and flat_pattern.get("arcs"):
+        # Draw flanges as lines and bends as arcs
+        # Walk segments and emit appropriate entities
+        # For simplicity and robustness: emit the full polyline, then overlay arcs if desired.
+        # Here we emit LWPOLYLINE for the whole chain (always valid) and
+        # additional ARC entities for each bend when metadata allows.
+        msp.add_lwpolyline(
+            points,
+            dxfattribs={"layer": layer, "closed": False},
+        )
+        for arc_meta in flat_pattern["arcs"]:
+            cx, cy = arc_meta["center"]
+            radius = float(arc_meta["radius"])
+            start_ang = math.degrees(arc_meta["start_angle"])
+            end_ang = start_ang + math.degrees(arc_meta["sweep"])
+            msp.add_arc(
+                center=(cx, cy),
+                radius=radius,
+                start_angle=start_ang,
+                end_angle=end_ang,
+                dxfattribs={"layer": layer},
+            )
+    else:
+        msp.add_lwpolyline(
+            points,
+            dxfattribs={"layer": layer, "closed": False},
+        )
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.saveas(str(path))
+

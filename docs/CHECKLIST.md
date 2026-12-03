@@ -82,5 +82,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Wire 3D toolpath overlay into main UI (Show in 3D Viewport button in ToolpathPreviewDialog + Manufacturing menu)
 
 - [x] Bend table generation (BA/BD for common angles) + CSV export
+- [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-03 (bend table generation + CSV export)
+Last updated: 2026-12-03 (flat-pattern DXF export)
