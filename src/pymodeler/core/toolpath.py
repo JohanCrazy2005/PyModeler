@@ -645,3 +645,146 @@ def generate_sketch_profile_gcode(
     lines.append(f"G00 Z{_fmt(safe_z)}")
     lines.append("M30")
     return "\n".join(lines) + "\n"
+
+
+def parse_gcode_paths(gcode: str) -> List[List[Tuple[float, float]]]:
+    """Parse G-code into list of continuous XY path segments (tool center).
+
+    Handles G00/G01 linear moves and approximates G02/G03 arcs with line segments.
+    Rapid moves (G00) start a new segment. Feed moves continue the current segment.
+    Z moves are ignored for the 2D path (overlay can lift later).
+    """
+    if not gcode:
+        return []
+
+    segments: List[List[Tuple[float, float]]] = []
+    current: List[Tuple[float, float]] = []
+    x = y = 0.0
+    absolute = True  # G90 default
+    arc_segments = 16  # approximation quality
+
+    for raw_line in gcode.splitlines():
+        line = raw_line.split(";")[0].split("(")[0].strip().upper()
+        if not line or line.startswith("%") or line.startswith("M") or line.startswith("T") or line.startswith("S") or line.startswith("F"):
+            continue
+        tokens = line.replace(",", " ").split()
+        if not tokens:
+            continue
+        cmd = None
+        params: Dict[str, float] = {}
+        i = 0
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok[0] in "GXYZIJKR":
+                letter = tok[0]
+                if letter == "G":
+                    cmd = int(float(tok[1:])) if len(tok) > 1 else None
+                    i += 1
+                    continue
+                # value may be attached or next token
+                if len(tok) > 1:
+                    try:
+                        params[letter] = float(tok[1:])
+                    except ValueError:
+                            pass
+                    i += 1
+                else:
+                    if i + 1 < len(tokens):
+                        try:
+                            params[letter] = float(tokens[i + 1])
+                        except ValueError:
+                            pass
+                        i += 2
+                    else:
+                        i += 1
+            else:
+                i += 1
+
+        if cmd is None:
+            # bare coordinate line inherits last modal, but we only care about explicit
+            continue
+
+        if cmd == 90:
+            absolute = True
+            continue
+        if cmd == 91:
+            absolute = False
+            continue
+
+        if cmd in (0, 1, 2, 3):
+            tx = params.get("X", x)
+            ty = params.get("Y", y)
+            if not absolute:
+                tx = x + params.get("X", 0.0)
+                ty = y + params.get("Y", 0.0)
+
+            if cmd == 0:  # rapid
+                if len(current) >= 2:
+                    segments.append(current)
+                current = [(tx, ty)]
+            elif cmd == 1:  # linear feed
+                if not current:
+                    current = [(x, y)]
+                current.append((tx, ty))
+            elif cmd in (2, 3):  # arc
+                # Approximate arc from (x,y) to (tx,ty)
+                if not current:
+                    current = [(x, y)]
+                pts = _approximate_arc(x, y, tx, ty, params, cmd == 2, arc_segments)
+                current.extend(pts[1:])  # skip start
+            x, y = tx, ty
+
+    if len(current) >= 2:
+        segments.append(current)
+    return segments
+
+
+def _approximate_arc(
+    sx: float, sy: float, ex: float, ey: float,
+    params: Dict[str, float], clockwise: bool, nseg: int
+) -> List[Tuple[float, float]]:
+    """Return points along an arc. Supports R or I/J. Falls back to linear if degenerate."""
+    if "I" in params or "J" in params:
+        cx = sx + params.get("I", 0.0)
+        cy = sy + params.get("J", 0.0)
+    elif "R" in params:
+        r = params["R"]
+        # Center from R (two solutions; pick based on CW/CCW and shorter)
+        dx, dy = ex - sx, ey - sy
+        d = math.hypot(dx, dy)
+        if d < 1e-9 or abs(r) < d / 2 - 1e-6:
+            return [(sx, sy), (ex, ey)]
+        # Midpoint + offset
+        mx, my = (sx + ex) / 2, (sy + ey) / 2
+        h = math.sqrt(max(0.0, r * r - (d / 2) ** 2))
+        # Perpendicular
+        nx, ny = -dy / d, dx / d
+        # Sign depends on CW and R sign
+        sign = 1.0 if (clockwise == (r > 0)) else -1.0
+        cx = mx + sign * h * nx
+        cy = my + sign * h * ny
+    else:
+        return [(sx, sy), (ex, ey)]
+
+    # Angles
+    a0 = math.atan2(sy - cy, sx - cx)
+    a1 = math.atan2(ey - cy, ex - cx)
+    # Sweep
+    sweep = a1 - a0
+    if clockwise:
+        if sweep > 0:
+            sweep -= 2 * math.pi
+    else:
+        if sweep < 0:
+            sweep += 2 * math.pi
+    if abs(sweep) < 1e-6:
+        return [(sx, sy), (ex, ey)]
+
+    pts = []
+    for k in range(nseg + 1):
+        t = k / nseg
+        ang = a0 + sweep * t
+        px = cx + math.cos(ang) * math.hypot(sx - cx, sy - cy)
+        py = cy + math.sin(ang) * math.hypot(sx - cx, sy - cy)
+        pts.append((px, py))
+    return pts

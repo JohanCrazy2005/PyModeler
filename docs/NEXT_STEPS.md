@@ -4,8 +4,8 @@ Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
 - [ ] Optional: pattern-on-path, guide rails for Loft (small increments).
-- [ ] Toolpath preview overlay in the 3D viewport (2D dialog preview is solid).
 - [ ] Optional geometry kernel evaluation (if pure-Python limits become blocking).
+- [ ] Wire the 3D toolpath overlay into the main UI (e.g. button in ToolpathPreviewDialog that pushes current job to the viewport).
 
 ## Next priorities
 1. Further Boolean edge cases (non-manifold recovery, multi-body results).

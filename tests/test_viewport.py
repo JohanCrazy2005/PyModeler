@@ -118,3 +118,18 @@ def test_selection_outline_and_gizmo_draw_safe(qapp):
     vp._draw_gizmo_axes(obj, mvp)
     assert vp.show_selection_outline is True
     vp.close()
+
+
+def test_viewport_toolpath_overlay(qapp):
+    """Viewport accepts and stores a toolpath overlay without requiring GL context."""
+    from pymodeler.render.viewport import ViewportWidget
+    vp = ViewportWidget()
+    segments = [[(0.0, 0.0), (10.0, 0.0), (10.0, 5.0)], [(0.0, 5.0), (5.0, 5.0)]]
+    vp.set_toolpath_overlay(segments, z=1.0)
+    assert len(vp.toolpath_segments_3d) == 2
+    assert len(vp.toolpath_segments_3d[0]) == 3
+    assert abs(vp.toolpath_segments_3d[0][1][0] - 10.0) < 1e-5
+    assert abs(vp.toolpath_segments_3d[0][0][2] - 1.0) < 1e-5
+    vp.clear_toolpath_overlay()
+    assert len(vp.toolpath_segments_3d) == 0
+    vp.close()

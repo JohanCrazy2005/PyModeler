@@ -387,6 +387,7 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         self._drag_start_mouse: Optional[QPoint] = None
         self._drag_start_transform: Optional[object] = None
         self._click_threshold = 4
+        self.toolpath_segments_3d: List[List[np.ndarray]] = []
         self.setMinimumSize(200, 200)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
@@ -562,6 +563,53 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         if self._ctx is not None:
             self._ctx.viewport = (0, 0, w, h)
 
+    def set_toolpath_overlay(
+        self,
+        segments_2d: List[List[Tuple[float, float]]],
+        z: float = 0.0,
+    ) -> None:
+        """Set 2D toolpath segments (XY) to be drawn as a 3D overlay at given Z.
+
+        Each segment is a list of (x, y) points. Rapid moves should be separate segments.
+        """
+        self.toolpath_segments_3d = [
+            [np.array([x, y, z], dtype=np.float32) for x, y in seg]
+            for seg in segments_2d
+            if len(seg) >= 2
+        ]
+        self.update()
+
+    def clear_toolpath_overlay(self) -> None:
+        """Remove any toolpath overlay."""
+        self.toolpath_segments_3d = []
+        self.update()
+
+    def _draw_toolpath_overlay(self, mvp) -> None:
+        """Draw the current toolpath overlay as bright cyan lines."""
+        if self._ctx is None or self._prog_unlit is None or not self.toolpath_segments_3d:
+            return
+        color = np.array([0.2, 0.9, 0.95], dtype=np.float32)  # cyan
+        line_data: List[float] = []
+        for seg in self.toolpath_segments_3d:
+            for i in range(len(seg) - 1):
+                a, b = seg[i], seg[i + 1]
+                line_data.extend(a.tolist())
+                line_data.extend(color.tolist())
+                line_data.extend(b.tolist())
+                line_data.extend(color.tolist())
+        if not line_data:
+            return
+        arr = np.array(line_data, dtype=np.float32)
+        vbo = self._ctx.buffer(arr.tobytes())
+        vao = self._ctx.vertex_array(
+            self._prog_unlit,
+            [(vbo, "3f 3f", "in_pos", "in_color")],
+        )
+        self._prog_unlit["mvp"].write(mvp.tobytes())
+        vao.render(moderngl.LINES)
+        vbo.release()
+        vao.release()
+
     def paintGL(self) -> None:
         if self._ctx is None:
             return
@@ -588,6 +636,9 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
             selected = self._scene.selected_objects()
             if selected:
                 self._draw_gizmo(selected[0], mvp)
+        # Toolpath overlay (drawn last so it is always visible)
+        if self.toolpath_segments_3d and self._prog_unlit is not None:
+            self._draw_toolpath_overlay(mvp)
 
     def _draw_mesh(self, obj, mvp) -> None:
         if self._ctx is None or self._prog is None:
