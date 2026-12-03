@@ -4,7 +4,8 @@ Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
 - [ ] Optional: pattern-on-path, guide rails for Loft (small increments).
-- [ ] Add creation dialogs for remaining features (Extrude, Revolve, Hole, etc.) for consistency.
+- [ ] Wire remaining creation dialogs (Fillet, Chamfer, Shell) into the Create menu and FeatureHistory.
+- [ ] Restore full FeatureHistory recompute (Boolean application) if the placeholder is still present.
 
 ## Next priorities
 1. Toolpath preview in viewport and better continuous linking for spiral strategies.

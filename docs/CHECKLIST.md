@@ -77,5 +77,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Two-direction rectangular pattern (count_x/y, spacing_x/y, direction_x/y, row-major suppress)
 - [x] Improve Boolean robustness (better repair, fallback strategies, volume checks)
 - [ ] Full B-Rep or better solid kernel integration (optional)
+- [x] Creation dialogs for Revolve and Hole + MainWindow Create menu wiring
 
-Last updated: 2026-12-02 (Boolean robustness improved)
+Last updated: 2026-12-02 (creation dialogs + MainWindow restored)
