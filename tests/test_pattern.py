@@ -206,3 +206,33 @@ def test_rectangular_pattern_suppress():
     restored = PatternFeature.from_dict(data)
     mesh2 = restored.generate_mesh(source)
     assert len(mesh2.vertices) == len(source.vertices) * 2
+
+
+def test_path_pattern_mesh():
+    """Basic pattern-on-path places instances along a polyline."""
+    sketch = create_rectangle_sketch(width=2, height=2)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    path = [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [20.0, 15.0, 0.0]]
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="path",
+        count=3,
+        path_points=path,
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    assert len(mesh.vertices) == len(source.vertices) * 3
+    # Instances should span a noticeable distance
+    xs = [v[0] for v in mesh.vertices]
+    ys = [v[1] for v in mesh.vertices]
+    assert max(xs) - min(xs) > 15.0
+    assert max(ys) - min(ys) > 10.0
+    # Round-trip
+    data = feat.to_dict()
+    assert data["pattern_type"] == "path"
+    assert "path_points" in data
+    restored = PatternFeature.from_dict(data)
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 3
+

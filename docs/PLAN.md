@@ -13,7 +13,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 ## Near-term Roadmap
 1. Sweep (done): profile along straight, polyline, arc, or cubic spline path; twist + oriented frames.
 2. Loft (done + improved): multi-section loft with arc-length resampling and start_offset for better alignment.
-3. Pattern (done): linear and circular patterns of features.
+3. Pattern (done + path): linear, circular, rectangular, and basic path-sampled patterns of features.
 4. Boolean application for Sweep/Loft/Pattern (done in FeatureHistory).
 5. Interactive creation UI for new features (property panels done; creation dialogs done).
 6. Better solid representation or improved mesh Booleans.
@@ -27,5 +27,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (interactive toolpath parameter controls)
-- ToolpathPreviewDialog now exposes live spinboxes / checkbox for feed, plunge, stepover, depth-of-cut, safe Z, spindle, lead-in/out, corner radius, and adaptive stepover. Changes regenerate G-code immediately.
+Last updated: 2026-12-03 (PatternFeature real implementation + path pattern)
+- PatternFeature now generates real transformed instance meshes (linear/circular/rectangular/path).
+- Basic pattern-on-path via evenly spaced samples on a polyline (translation only).
+- FeatureHistory.recompute_meshes returns id-keyed dict and reconstructs common features.
