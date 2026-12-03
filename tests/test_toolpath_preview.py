@@ -154,3 +154,46 @@ def test_toolpath_preview_strategy_selector():
     assert job.strategy == original_strategy
 
     dlg.close()
+
+
+def test_toolpath_preview_parameter_controls():
+    """Parameter spinboxes exist, reflect job values, and update the job on change."""
+    app = _try_qt()
+    from pymodeler.ui.toolpath_preview import ToolpathPreviewDialog
+
+    job = ToolpathJob(
+        operation="pocket",
+        width=60,
+        height=40,
+        depth=5,
+        tool_diameter=6,
+        strategy="concentric",
+        feed=800,
+        stepover_fraction=0.4,
+        depth_of_cut=1.5,
+        name="ParamTest",
+    )
+    job.generate()
+
+    dlg = ToolpathPreviewDialog(job)
+
+    # Controls exist and match job
+    assert dlg.feed_spin.value() == pytest.approx(800)
+    assert dlg.stepover_spin.value() == pytest.approx(0.4)
+    assert dlg.doc_spin.value() == pytest.approx(1.5)
+    assert dlg.adaptive_check.isChecked() is False
+
+    # Change feed and verify job updates
+    dlg.feed_spin.setValue(1200)
+    assert job.feed == pytest.approx(1200)
+    assert job.gcode  # still generated
+
+    # Change stepover
+    dlg.stepover_spin.setValue(0.6)
+    assert job.stepover_fraction == pytest.approx(0.6)
+
+    # Toggle adaptive
+    dlg.adaptive_check.setChecked(True)
+    assert job.adaptive_stepover is True
+
+    dlg.close()

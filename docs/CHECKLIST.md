@@ -80,8 +80,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Creation dialogs for Revolve and Hole + MainWindow Create menu wiring
 - [x] Toolpath preview overlay in the 3D viewport (2D dialog preview remains available)
 - [x] Wire 3D toolpath overlay into main UI (Show in 3D Viewport button in ToolpathPreviewDialog + Manufacturing menu)
+- [x] Interactive toolpath parameter dialogs (feed, stepover, depth of cut, lead-in/out, adaptive, etc.) with live regenerate
 
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-03 (flat-pattern DXF export)
+Last updated: 2026-12-03 (interactive toolpath parameter controls in preview dialog)

@@ -27,6 +27,5 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (flat-pattern DXF export of generated polylines/arcs)
-- Flat-pattern DXF export via ezdxf (LWPOLYLINE + ARC entities from arc metadata).
-- Bend table helpers: generate_bend_table / bend_table_to_csv for shop reference (common angles BA/BD).
+Last updated: 2026-12-03 (interactive toolpath parameter controls)
+- ToolpathPreviewDialog now exposes live spinboxes / checkbox for feed, plunge, stepover, depth-of-cut, safe Z, spindle, lead-in/out, corner radius, and adaptive stepover. Changes regenerate G-code immediately.
