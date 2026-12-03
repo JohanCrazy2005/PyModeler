@@ -5,12 +5,13 @@ Living document. Highest-value concrete tasks first.
 ## Immediate (next run)
 - [ ] Optional: pattern-on-path, guide rails for Loft (small increments).
 - [ ] Optional geometry kernel evaluation (if pure-Python limits become blocking).
-- [ ] Wire the 3D toolpath overlay into the main UI (e.g. button in ToolpathPreviewDialog that pushes current job to the viewport).
+- [ ] Further Boolean edge cases (non-manifold recovery, multi-body results).
+- [ ] Improve Fillet/Chamfer mesh quality beyond stubs.
 
 ## Next priorities
-1. Further Boolean edge cases (non-manifold recovery, multi-body results).
-2. Improve Fillet/Chamfer mesh quality beyond stubs.
-3. Sheet-metal unfold refinements and bend table export.
+1. Sheet-metal unfold refinements and bend table export.
+2. Richer toolpath strategies / stock-driven job creation from selected parts.
+3. Interactive toolpath parameter dialogs (feed, stepover, etc.) before preview.
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.
