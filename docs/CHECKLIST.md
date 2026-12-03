@@ -81,4 +81,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Toolpath preview overlay in the 3D viewport (2D dialog preview remains available)
 - [x] Wire 3D toolpath overlay into main UI (Show in 3D Viewport button in ToolpathPreviewDialog + Manufacturing menu)
 
-Last updated: 2026-12-03 (3D toolpath overlay wired into UI)
+- [x] Bend table generation (BA/BD for common angles) + CSV export
+
+Last updated: 2026-12-03 (bend table generation + CSV export)

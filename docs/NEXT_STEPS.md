@@ -7,11 +7,13 @@ Living document. Highest-value concrete tasks first.
 - [ ] Optional geometry kernel evaluation (if pure-Python limits become blocking).
 - [ ] Further Boolean edge cases (non-manifold recovery, multi-body results).
 - [ ] Improve Fillet/Chamfer mesh quality beyond stubs.
+- [ ] Richer toolpath strategies / stock-driven job creation from selected parts.
+- [ ] Interactive toolpath parameter dialogs (feed, stepover, etc.) before preview.
 
 ## Next priorities
-1. Sheet-metal unfold refinements and bend table export.
-2. Richer toolpath strategies / stock-driven job creation from selected parts.
-3. Interactive toolpath parameter dialogs (feed, stepover, etc.) before preview.
+1. Sheet-metal unfold refinements (multi-body / true unfold beyond linear chains).
+2. Flat-pattern DXF export of generated polylines/arcs.
+3. CAM enhancements: stock-driven job creation, richer strategies.
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.

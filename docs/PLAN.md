@@ -27,6 +27,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (3D toolpath overlay wired into UI via dialog button + Manufacturing menu)
+Last updated: 2026-12-03 (sheet-metal bend table generation + CSV export)
 - 3D toolpath overlay can now be pushed from ToolpathPreviewDialog and cleared from the main window.
 - Manufacturing menu added with Toolpath Preview and Clear Overlay actions.
+- Bend table helpers: generate_bend_table / bend_table_to_csv for shop reference (common angles BA/BD).

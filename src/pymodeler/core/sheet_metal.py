@@ -410,3 +410,78 @@ def create_default_sheet_metal_rules() -> SheetMetalRuleStore:
         comment="Softer alloy, slightly lower K",
     )
     return store
+
+
+def generate_bend_table(
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    angles_deg: Optional[Sequence[float]] = None,
+) -> List[Dict[str, float]]:
+    """Generate a bend table (BA / BD) for a set of common angles.
+
+    Default angles: 30, 45, 60, 90, 120, 135 degrees.
+    Returns list of dicts suitable for CSV export or shop reference.
+    """
+    if angles_deg is None:
+        angles_deg = (30.0, 45.0, 60.0, 90.0, 120.0, 135.0)
+    if thickness <= 0:
+        raise ValueError("thickness must be positive")
+    if bend_radius < 0:
+        raise ValueError("bend_radius must be non-negative")
+    if not (0 <= k_factor <= 0.5):
+        raise ValueError("k_factor must be in [0, 0.5]")
+
+    neutral_radius = bend_radius + k_factor * thickness
+    rows: List[Dict[str, float]] = []
+    for ang in angles_deg:
+        if ang < 0:
+            raise ValueError("angles must be non-negative")
+        ba = bend_allowance(thickness, bend_radius, k_factor, ang)
+        bd = bend_deduction(thickness, bend_radius, k_factor, ang)
+        rows.append({
+            "angle_deg": float(ang),
+            "bend_allowance": ba,
+            "bend_deduction": bd,
+            "neutral_radius": neutral_radius,
+        })
+    return rows
+
+
+def bend_table_to_csv(
+    rows: Sequence[Dict[str, float]],
+    path: Optional[Path] = None,
+    rule_name: str = "",
+) -> str:
+    """Serialize a bend table to CSV text (and optionally write to path).
+
+    Columns: angle_deg, bend_allowance, bend_deduction, neutral_radius.
+    """
+    import csv
+    import io
+
+    fieldnames = ["angle_deg", "bend_allowance", "bend_deduction", "neutral_radius"]
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k: row.get(k, "") for k in fieldnames})
+    text = buf.getvalue()
+    if rule_name:
+        text = f"# Bend table for {rule_name}\n" + text
+    if path is not None:
+        path.write_text(text, encoding="utf-8")
+    return text
+
+
+def generate_bend_table_for_rule(
+    rule: dict,
+    angles_deg: Optional[Sequence[float]] = None,
+) -> List[Dict[str, float]]:
+    """Convenience wrapper using a rule dict from SheetMetalRuleStore."""
+    return generate_bend_table(
+        thickness=float(rule["thickness"]),
+        bend_radius=float(rule["bend_radius"]),
+        k_factor=float(rule["k_factor"]),
+        angles_deg=angles_deg,
+    )

@@ -14,6 +14,9 @@ from pymodeler.core.sheet_metal import (
     compute_flat_length_from_outside,
     generate_flat_pattern_polyline,
     generate_flat_pattern_with_arcs,
+    generate_bend_table,
+    generate_bend_table_for_rule,
+    bend_table_to_csv,
     create_default_sheet_metal_rules,
 )
 
@@ -323,3 +326,64 @@ def test_generate_flat_pattern_with_arcs_invalid_samples():
         generate_flat_pattern_with_arcs(
             [10.0, 10.0], [90.0], 1.0, 1.0, 0.4, arc_samples=1
         )
+
+
+def test_generate_bend_table_default_angles():
+    rows = generate_bend_table(thickness=1.5, bend_radius=1.5, k_factor=0.40)
+    assert len(rows) == 6
+    angles = [r["angle_deg"] for r in rows]
+    assert angles == [30.0, 45.0, 60.0, 90.0, 120.0, 135.0]
+    # 90° row matches known BA
+    row90 = next(r for r in rows if r["angle_deg"] == 90.0)
+    ba = bend_allowance(1.5, 1.5, 0.40, 90.0)
+    bd = bend_deduction(1.5, 1.5, 0.40, 90.0)
+    assert row90["bend_allowance"] == pytest.approx(ba)
+    assert row90["bend_deduction"] == pytest.approx(bd)
+    assert row90["neutral_radius"] == pytest.approx(1.5 + 0.40 * 1.5)
+
+
+def test_generate_bend_table_custom_angles():
+    rows = generate_bend_table(2.0, 2.0, 0.4, angles_deg=[0.0, 90.0])
+    assert len(rows) == 2
+    assert rows[0]["bend_allowance"] == 0.0
+    assert rows[0]["bend_deduction"] == pytest.approx(bend_deduction(2.0, 2.0, 0.4, 0.0))
+    assert rows[1]["angle_deg"] == 90.0
+
+
+def test_generate_bend_table_invalid():
+    with pytest.raises(ValueError):
+        generate_bend_table(0, 1.0, 0.4)
+    with pytest.raises(ValueError):
+        generate_bend_table(1.0, -1.0, 0.4)
+    with pytest.raises(ValueError):
+        generate_bend_table(1.0, 1.0, 0.6)
+    with pytest.raises(ValueError):
+        generate_bend_table(1.0, 1.0, 0.4, angles_deg=[-10.0])
+
+
+def test_bend_table_to_csv():
+    rows = generate_bend_table(1.0, 1.0, 0.4, angles_deg=[90.0])
+    csv_text = bend_table_to_csv(rows, rule_name="Test Rule")
+    assert csv_text.startswith("# Bend table for Test Rule\n")
+    assert "angle_deg,bend_allowance,bend_deduction,neutral_radius" in csv_text
+    assert "90.0," in csv_text
+    # write to temp file
+    from pathlib import Path
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "bend.csv"
+        bend_table_to_csv(rows, path=p)
+        assert p.exists()
+        content = p.read_text(encoding="utf-8")
+        assert "90.0," in content
+
+
+def test_generate_bend_table_for_rule():
+    lib = create_default_sheet_metal_rules()
+    rule = lib.get("Mild Steel 1.5mm")
+    assert rule is not None
+    rows = generate_bend_table_for_rule(rule)
+    assert len(rows) == 6
+    assert rows[3]["angle_deg"] == 90.0  # fourth is 90
+    ba = bend_allowance(rule["thickness"], rule["bend_radius"], rule["k_factor"], 90.0)
+    assert rows[3]["bend_allowance"] == pytest.approx(ba)

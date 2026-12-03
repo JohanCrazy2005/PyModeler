@@ -64,3 +64,10 @@ Research notes for Phase 4 sheet-metal and panel thinking. Last updated: 2026-11
 - Bend deduction: BD = 2 × (R + T) × tan(θ/2) − BA
 
 Last updated: 2026-11-30 (true arc sampling for bend zones + optional relief notches)
+
+## Bend table export (2026-12-03)
+- `generate_bend_table(thickness, radius, k_factor, angles)` produces BA/BD rows for common angles (default 30/45/60/90/120/135).
+- `bend_table_to_csv` serializes to CSV (optional file write) with header comment for rule name.
+- `generate_bend_table_for_rule` convenience from stored rule dict.
+- Aligns with Fusion/Onshape bend tables used for shop reference and flat-pattern accuracy checks.
+Last updated: 2026-12-03 (bend table generation + CSV export)
