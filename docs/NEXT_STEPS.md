@@ -4,7 +4,7 @@ Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
 - [ ] Optional: pattern-on-path, guide rails for Loft (small increments).
-- [ ] Toolpath preview in viewport and better continuous linking for spiral strategies.
+- [ ] Toolpath preview overlay in the 3D viewport (2D dialog preview is solid).
 - [ ] Optional geometry kernel evaluation (if pure-Python limits become blocking).
 
 ## Next priorities
