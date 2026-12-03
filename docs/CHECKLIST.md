@@ -78,5 +78,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Improve Boolean robustness (better repair, fallback strategies, volume checks)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 - [x] Creation dialogs for Revolve and Hole + MainWindow Create menu wiring
+- [x] Creation dialogs for Fillet, Chamfer, Shell + MainWindow Create menu wiring
 
-Last updated: 2026-12-02 (creation dialogs + MainWindow restored)
+Last updated: 2026-12-02 (Fillet/Chamfer/Shell creation dialogs + FeatureHistory restored)
