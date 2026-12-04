@@ -10,13 +10,13 @@ Living document. Highest-value concrete tasks first.
 - [ ] Richer toolpath strategies / stock-driven job creation from selected parts.
 - [ ] Sheet-metal unfold refinements (multi-body / true unfold beyond linear chains).
 - [ ] Optional: stock visualization overlay in toolpath preview / 3D viewport.
-- [ ] Path-pattern: support closed paths and arc/spline path sampling (beyond polyline).
+- [ ] Path-pattern: arc support (true circular arcs as path segments).
 
 ## Next priorities
 1. CAM enhancements: stock-driven job creation, richer strategies.
 2. Optional guide rails for Loft.
 3. Boolean robustness edge cases.
-4. Path-pattern: closed paths + higher-order curves.
+4. Path-pattern: true arc segments.
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.

@@ -27,7 +27,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (Path-pattern tangent orientation)
-- PatternFeature path type now supports orient_to_path (default true): each instance is rotated so local +X aligns with the path tangent.
-- Schema updated with orient_to_path boolean.
-- Existing pure-translation behavior preserved when orient_to_path=false.
+Last updated: 2026-12-03 (Path-pattern closed + spline sampling)
+- PatternFeature path type now supports closed loops (closed=true) and cubic spline sampling (path_sampling="spline" via scipy.interpolate).
+- Schema updated with closed (boolean) and path_sampling (polyline|spline).
+- Existing open polyline behavior is preserved by default.
