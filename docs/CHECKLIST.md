@@ -30,7 +30,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Viewport edge/face picking
 
 ## Phase 4 – Advanced Features + Polish
-- [x] Hole / Fillet / Chamfer / Shell features (stubs → basic mesh; Fillet/Chamfer now use true edge bevels via Mesh.bevel_edges)
+- [x] Hole / Fillet / Chamfer / Shell features (Fillet/Chamfer fully restored: apply_to_mesh calls Mesh.bevel_edges with multi-segment fillet + equal/two-distance/angle chamfer modes)
 - [x] Sheet-metal rule + bend allowance
 - [x] Rectangular nesting + toolpath / G-code stubs
 - [x] Canvas badge polish: visibility toggle, hover highlight, double-click dimension edit, related-entity selection on badge click
@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Restored full Sweep and Loft mesh generation with path sampling, twist, resampling, and FeatureHistory integration)
+Last updated: 2026-12-04 (Restored full Fillet and Chamfer mesh generation via Mesh.bevel_edges; FeatureHistory now generates solid meshes and supports add_fillet/add_chamfer)
