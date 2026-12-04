@@ -131,6 +131,17 @@
       "default": true,
       "description": "For path patterns, rotate each instance so its local +X aligns with the path tangent at the sample point. Defaults to true."
     },
+    "closed": {
+      "type": "boolean",
+      "default": false,
+      "description": "For path patterns, treat path_points as a closed loop (last point connects back to first). Sampling covers the full loop without duplicating the endpoint."
+    },
+    "path_sampling": {
+      "type": "string",
+      "enum": ["polyline", "spline"],
+      "default": "polyline",
+      "description": "Sampling method for path patterns. 'polyline' uses linear segments. 'spline' uses cubic spline interpolation (scipy) for smoother paths when enough points are supplied."
+    },
     "metadata": {
       "type": "object",
       "additionalProperties": true
