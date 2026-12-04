@@ -27,7 +27,7 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (PatternFeature real implementation + path pattern)
-- PatternFeature now generates real transformed instance meshes (linear/circular/rectangular/path).
-- Basic pattern-on-path via evenly spaced samples on a polyline (translation only).
-- FeatureHistory.recompute_meshes returns id-keyed dict and reconstructs common features.
+Last updated: 2026-12-03 (Path-pattern tangent orientation)
+- PatternFeature path type now supports orient_to_path (default true): each instance is rotated so local +X aligns with the path tangent.
+- Schema updated with orient_to_path boolean.
+- Existing pure-translation behavior preserved when orient_to_path=false.
