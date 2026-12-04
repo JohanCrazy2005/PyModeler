@@ -126,6 +126,11 @@
       },
       "description": "Optional polyline points for path pattern type. Instances are placed at evenly spaced samples along the polyline."
     },
+    "orient_to_path": {
+      "type": "boolean",
+      "default": true,
+      "description": "For path patterns, rotate each instance so its local +X aligns with the path tangent at the sample point. Defaults to true."
+    },
     "metadata": {
       "type": "object",
       "additionalProperties": true
