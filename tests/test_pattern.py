@@ -277,3 +277,67 @@ def test_path_pattern_orient_to_tangent():
     assert xs_o != xs_p or any(
         abs(a[1] - b[1]) > 0.1 for a, b in zip(mesh.vertices, mesh_plain.vertices)
     )
+
+
+def test_path_pattern_closed():
+    """Closed path pattern places instances evenly around a loop."""
+    sketch = create_rectangle_sketch(width=2, height=2)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    # Square loop
+    path = [[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [20.0, 20.0, 0.0], [0.0, 20.0, 0.0]]
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="path",
+        count=4,
+        path_points=path,
+        closed=True,
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    assert len(mesh.vertices) == len(source.vertices) * 4
+    data = feat.to_dict()
+    assert data.get("closed") is True
+    restored = PatternFeature.from_dict(data)
+    assert restored.closed is True
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 4
+    # Instances should be near the four corners (roughly)
+    centers = []
+    nverts = len(source.vertices)
+    for i in range(4):
+        vs = mesh.vertices[i * nverts:(i + 1) * nverts]
+        cx = sum(v[0] for v in vs) / nverts
+        cy = sum(v[1] for v in vs) / nverts
+        centers.append((cx, cy))
+    # Expect points near (0,0), (20,0), (20,20), (0,20)
+    expected = [(0, 0), (20, 0), (20, 20), (0, 20)]
+    for exp in expected:
+        assert any(abs(c[0] - exp[0]) < 2.0 and abs(c[1] - exp[1]) < 2.0 for c in centers)
+
+
+def test_path_pattern_spline():
+    """Spline sampling produces a smooth path and round-trips."""
+    sketch = create_rectangle_sketch(width=2, height=2)
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    path = [[0.0, 0.0, 0.0], [10.0, 5.0, 0.0], [20.0, 0.0, 0.0], [30.0, -5.0, 0.0]]
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="path",
+        count=5,
+        path_points=path,
+        path_sampling="spline",
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    assert len(mesh.vertices) == len(source.vertices) * 5
+    data = feat.to_dict()
+    assert data.get("path_sampling") == "spline"
+    restored = PatternFeature.from_dict(data)
+    assert restored.path_sampling == "spline"
+    mesh2 = restored.generate_mesh(source)
+    assert len(mesh2.vertices) == len(source.vertices) * 5
+    # Spline path should still span a reasonable distance
+    xs = [v[0] for v in mesh.vertices]
+    assert max(xs) - min(xs) > 20.0
