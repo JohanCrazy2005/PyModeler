@@ -76,6 +76,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Pattern suppress list (optional instance indices to skip)
 - [x] Two-direction rectangular pattern (count_x/y, spacing_x/y, direction_x/y, row-major suppress)
 - [x] Pattern-on-path (basic polyline sampling, schema + mesh generation)
+- [x] Path-pattern orientation along tangent (orient_to_path flag, local +X aligned to path tangent)
 - [x] Improve Boolean robustness (better repair, fallback strategies, volume checks)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 - [x] Creation dialogs for Revolve and Hole + MainWindow Create menu wiring
@@ -86,4 +87,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-03 (PatternFeature real mesh generation + basic path pattern)
+Last updated: 2026-12-03 (Path-pattern tangent orientation)
