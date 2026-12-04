@@ -236,3 +236,44 @@ def test_path_pattern_mesh():
     mesh2 = restored.generate_mesh(source)
     assert len(mesh2.vertices) == len(source.vertices) * 3
 
+
+def test_path_pattern_orient_to_tangent():
+    """Path pattern with orient_to_path aligns local +X of each instance to the path tangent."""
+    sketch = create_rectangle_sketch(width=4, height=1)  # elongated in X
+    extrude = ExtrudeFeature(sketch_id=sketch.id, distance=1.0)
+    source = extrude.generate_mesh(sketch)
+    # Path that goes primarily in +Y
+    path = [[0.0, 0.0, 0.0], [0.0, 20.0, 0.0], [5.0, 30.0, 0.0]]
+    feat = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="path",
+        count=2,
+        path_points=path,
+        orient_to_path=True,
+    )
+    mesh = feat.generate_mesh(source)
+    assert isinstance(mesh, Mesh)
+    assert len(mesh.vertices) == len(source.vertices) * 2
+    # Round-trip preserves the flag
+    data = feat.to_dict()
+    assert data.get("orient_to_path") is True
+    restored = PatternFeature.from_dict(data)
+    assert restored.orient_to_path is True
+    # When orient_to_path=False, behavior falls back to pure translation
+    feat_plain = PatternFeature(
+        source_feature_id=extrude.id,
+        pattern_type="path",
+        count=2,
+        path_points=path,
+        orient_to_path=False,
+    )
+    mesh_plain = feat_plain.generate_mesh(source)
+    assert len(mesh_plain.vertices) == len(source.vertices) * 2
+    # Oriented mesh should differ from pure translation for a non-X-aligned path
+    # (at least some vertices will have different Y/X relative layout)
+    xs_o = sorted(v[0] for v in mesh.vertices)
+    xs_p = sorted(v[0] for v in mesh_plain.vertices)
+    # Not strictly equal because rotation mixes axes
+    assert xs_o != xs_p or any(
+        abs(a[1] - b[1]) > 0.1 for a, b in zip(mesh.vertices, mesh_plain.vertices)
+    )
