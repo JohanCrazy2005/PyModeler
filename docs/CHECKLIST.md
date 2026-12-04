@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Fillet/Chamfer true edge bevels)
+Last updated: 2026-12-04 (Sweep full arc/spline/twist mesh generation)
