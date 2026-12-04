@@ -27,7 +27,8 @@ High-level plan aligned with GOAL.md. Updated as living documents evolve.
 - Cross-platform public libraries only.
 - Tested increments that leave main runnable.
 
-Last updated: 2026-12-03 (Path-pattern closed + spline sampling)
-- PatternFeature path type now supports closed loops (closed=true) and cubic spline sampling (path_sampling="spline" via scipy.interpolate).
-- Schema updated with closed (boolean) and path_sampling (polyline|spline).
-- Existing open polyline behavior is preserved by default.
+Last updated: 2026-12-03 (Path-pattern arc segments)
+- PatternFeature path type now supports explicit path_segments (mixed line + circular arc).
+- Schema extended with path_segments array (line points or arc center/radius/angles/normal).
+- Sampling is arc-length based; orient_to_path still applies to tangents.
+- Existing path_points (polyline/spline) behavior unchanged.
