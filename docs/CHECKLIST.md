@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Full multi-section Loft mesh generation with resampling, start_offset, guide rails)
+Last updated: 2026-12-04 (Pattern mesh quality: true oriented path frames via tangent alignment, improved circular rotation about arbitrary axis, rectangular grid placement)
