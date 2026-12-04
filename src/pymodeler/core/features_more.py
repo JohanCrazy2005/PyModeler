@@ -86,6 +86,8 @@ class PatternFeature:
         suppress: Optional[List[int]] = None,
         path_points: Optional[List[Sequence[float]]] = None,
         orient_to_path: bool = True,
+        closed: bool = False,
+        path_sampling: str = "polyline",
         name: str = "Pattern",
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
@@ -110,6 +112,8 @@ class PatternFeature:
         self.suppress = list(suppress) if suppress is not None else []
         self.path_points = [list(p) for p in path_points] if path_points else None
         self.orient_to_path = bool(orient_to_path)
+        self.closed = bool(closed)
+        self.path_sampling = path_sampling if path_sampling in ("polyline", "spline") else "polyline"
         self.metadata = metadata or {}
         self.validate()
 
@@ -132,6 +136,8 @@ class PatternFeature:
             "operation": self.operation,
             "suppress": self.suppress,
             "orient_to_path": self.orient_to_path,
+            "closed": self.closed,
+            "path_sampling": self.path_sampling,
         }
         if self.path_points is not None:
             data["path_points"] = self.path_points
@@ -161,6 +167,8 @@ class PatternFeature:
             suppress=data.get("suppress", []),
             path_points=data.get("path_points"),
             orient_to_path=data.get("orient_to_path", True),
+            closed=data.get("closed", False),
+            path_sampling=data.get("path_sampling", "polyline"),
             name=data.get("name", "Pattern"),
             metadata=data.get("metadata"),
             id=data.get("id"),
@@ -248,15 +256,16 @@ class PatternFeature:
         return result
 
     def _path_instances(self, source: Mesh, suppress: set, parameters) -> List[Mesh]:
-        """Path pattern: place instances at evenly spaced points along path_points polyline.
-        
+        """Path pattern: place instances at evenly spaced points along path_points.
+
+        Supports closed loops and polyline or cubic-spline sampling.
         When orient_to_path is True, each instance is rotated so its local +X aligns with the path tangent.
         """
         pts = self.path_points or [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]]
         if len(pts) < 2:
             return [source]
         count = self.resolved_count(parameters)
-        samples, tangents = self._sample_polyline_with_tangents(pts, count)
+        samples, tangents = self._sample_path(pts, count, closed=self.closed, sampling=self.path_sampling)
         result = []
         for i, (pt, tangent) in enumerate(zip(samples, tangents)):
             if i in suppress:
@@ -268,27 +277,80 @@ class PatternFeature:
             result.append(self._translate(inst, pt))
         return result
 
-    def _sample_polyline_with_tangents(self, pts: List[List[float]], n: int):
-        """Return (samples, tangents) where tangents are unit vectors along the path."""
+    def _sample_path(self, pts: List[List[float]], n: int, closed: bool = False, sampling: str = "polyline"):
+        """Return (samples, tangents) for the given path.
+
+        closed: treat as a loop (last connects to first).
+        sampling: 'polyline' or 'spline' (cubic via scipy when available).
+        """
+        if sampling == "spline" and len(pts) >= 3:
+            try:
+                return self._sample_spline(pts, n, closed=closed)
+            except Exception:
+                # Fallback to polyline on any spline failure
+                pass
+        return self._sample_polyline_with_tangents(pts, n, closed=closed)
+
+    def _sample_spline(self, pts: List[List[float]], n: int, closed: bool = False):
+        """Cubic spline sampling using scipy.interpolate."""
+        import numpy as np
+        from scipy.interpolate import splprep, splev
+
+        arr = np.asarray(pts, dtype=float)
+        if closed and not np.allclose(arr[0], arr[-1]):
+            arr = np.vstack([arr, arr[0]])
+        # Parameterize by chord length
+        diffs = np.diff(arr, axis=0)
+        seglens = np.linalg.norm(diffs, axis=1)
+        u = np.concatenate([[0.0], np.cumsum(seglens)])
+        total = u[-1] or 1.0
+        u /= total
+        # Fit periodic spline if closed
+        k = min(3, len(arr) - 1)
+        tck, _ = splprep([arr[:, 0], arr[:, 1], arr[:, 2]], u=u, s=0, k=k, per=closed)
+        # Sample n points (for closed, evenly over the full period, avoiding exact duplicate end)
+        if closed:
+            us = np.linspace(0.0, 1.0, n, endpoint=False)
+        else:
+            us = np.linspace(0.0, 1.0, n)
+        xyz = splev(us, tck)
+        samples = [[float(xyz[0][i]), float(xyz[1][i]), float(xyz[2][i])] for i in range(n)]
+        # Tangents from derivative
+        dxyz = splev(us, tck, der=1)
+        tangents = []
+        for i in range(n):
+            tangents.append(self._unit([float(dxyz[0][i]), float(dxyz[1][i]), float(dxyz[2][i])]))
+        return samples, tangents
+
+    def _sample_polyline_with_tangents(self, pts: List[List[float]], n: int, closed: bool = False):
+        """Return (samples, tangents) where tangents are unit vectors along the path.
+
+        If closed, the path loops back to the start; n samples are placed evenly
+        over the full loop length (endpoint not duplicated).
+        """
+        work = [list(p) for p in pts]
+        if closed and (len(work) < 2 or work[0] != work[-1]):
+            work.append(work[0])
         if n <= 1:
-            return [pts[0]], [[1.0, 0.0, 0.0]]
+            return [work[0]], [[1.0, 0.0, 0.0]]
         lengths = [0.0]
-        for i in range(1, len(pts)):
-            d = math.dist(pts[i - 1], pts[i])
+        for i in range(1, len(work)):
+            d = math.dist(work[i - 1], work[i])
             lengths.append(lengths[-1] + d)
         total = lengths[-1] or 1.0
         samples = []
         tangents = []
+        # For closed paths sample over [0, 1) to avoid duplicating the start/end
+        denom = n if closed else max(1, n - 1)
         for i in range(n):
-            t = i / max(1, n - 1)
+            t = i / denom
             target = t * total
             for j in range(1, len(lengths)):
                 if lengths[j] >= target or j == len(lengths) - 1:
                     seg_len = lengths[j] - lengths[j - 1]
                     local = (target - lengths[j - 1]) / seg_len if seg_len > 1e-9 else 0.0
-                    a, b = pts[j - 1], pts[j]
+                    a, b = work[j - 1], work[j]
                     samples.append([a[k] + local * (b[k] - a[k]) for k in range(3)])
-                    # Tangent is the direction of the current segment
                     dx, dy, dz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
                     tangents.append(self._unit([dx, dy, dz]))
                     break
