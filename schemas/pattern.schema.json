@@ -1,1 +1,206 @@
-PLACEHOLDER_SCHEMA
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/pattern.schema.json",
+  "title": "PatternFeature",
+  "description": "Parametric Pattern feature: linearly, circularly, or rectangularly duplicates a source feature mesh.",
+  "type": "object",
+  "required": ["id", "type", "source_feature_id", "pattern_type"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "pattern",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Pattern",
+      "description": "Human-readable feature name"
+    },
+    "source_feature_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the source feature whose mesh is patterned"
+    },
+    "pattern_type": {
+      "type": "string",
+      "enum": ["linear", "circular", "rectangular", "path"],
+      "description": "Linear translation, circular rotation, two-direction rectangular, or path-sampled pattern"
+    },
+    "count": {
+      "description": "Number of instances along primary direction including the original (minimum 2). For rectangular, this is count_x.",
+      "oneOf": [
+        { "type": "integer", "minimum": 2, "maximum": 64 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 2
+    },
+    "spacing": {
+      "description": "Distance between consecutive instances along primary direction. For rectangular, this is spacing_x. Numeric or parameter.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 10.0
+    },
+    "direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [1.0, 0.0, 0.0],
+      "description": "Direction vector for primary axis (linear or rectangular X). Unit length not required."
+    },
+    "count_y": {
+      "description": "Number of instances along secondary direction for rectangular pattern (minimum 1). Defaults to 1.",
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 64 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 1
+    },
+    "spacing_y": {
+      "description": "Distance between consecutive instances along secondary direction for rectangular. Numeric or parameter.",
+      "oneOf": [
+        { "type": "number" },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 10.0
+    },
+    "direction_y": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [0.0, 1.0, 0.0],
+      "description": "Direction vector for secondary axis of rectangular pattern."
+    },
+    "axis_point": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [0.0, 0.0, 0.0],
+      "description": "Point on the circular pattern axis"
+    },
+    "axis_direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [0.0, 0.0, 1.0],
+      "description": "Direction of the circular pattern axis"
+    },
+    "angle": {
+      "description": "Total angle in degrees for circular pattern (360 = full). Numeric or parameter.",
+      "oneOf": [
+        { "type": "number", "minimum": 0, "maximum": 360 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 360.0
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "new",
+      "description": "Boolean operation intent (applied during FeatureHistory recompute (join/cut/intersect); result is combined mesh)"
+    },
+    "suppress": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "default": [],
+      "description": "Optional list of instance indices (0-based, including original) to suppress. For rectangular, indices are row-major (iy * count_x + ix). Omitted or empty = all instances generated."
+    },
+    "path_points": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {"type": "number"},
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "description": "Optional polyline points for path pattern type. Instances are placed at evenly spaced samples along the polyline."
+    },
+    "orient_to_path": {
+      "type": "boolean",
+      "default": true,
+      "description": "For path patterns, rotate each instance so its local +X aligns with the path tangent at the sample point. Defaults to true."
+    },
+    "closed": {
+      "type": "boolean",
+      "default": false,
+      "description": "For path patterns, treat path_points as a closed loop (last point connects back to first). Sampling covers the full loop without duplicating the endpoint."
+    },
+    "path_sampling": {
+      "type": "string",
+      "enum": ["polyline", "spline"],
+      "default": "polyline",
+      "description": "Sampling method for path patterns. 'polyline' uses linear segments. 'spline' uses cubic spline interpolation (scipy) for smoother paths when enough points are supplied."
+    },
+    "path_segments": {
+      "type": "array",
+      "description": "Optional explicit path segments for path patterns. When present, used instead of path_points. Supports mixed line and circular arc segments. Sampling is arc-length based.",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["line", "arc"],
+            "description": "Segment type"
+          },
+          "points": {
+            "type": "array",
+            "description": "For line: exactly 2 points [start, end]. For arc: optional 3-point definition (start, mid, end). Prefer center/radius/angles for arcs.",
+            "items": {
+              "type": "array",
+              "items": {"type": "number"},
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 2,
+            "maxItems": 3
+          },
+          "center": {
+            "type": "array",
+            "items": {"type": "number"},
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Arc center point (required for type=arc when not using 3-point)"
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Arc radius (required for type=arc with center)"
+          },
+          "start_angle": {
+            "type": "number",
+            "description": "Arc start angle in degrees (CCW from local +X, required with center)"
+          },
+          "end_angle": {
+            "type": "number",
+            "description": "Arc end angle in degrees (CCW from local +X)"
+          },
+          "normal": {
+            "type": "array",
+            "items": {"type": "number"},
+            "minItems": 3,
+            "maxItems": 3,
+            "default": [0.0, 0.0, 1.0],
+            "description": "Arc plane normal (unit vector). Defaults to +Z."
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
