@@ -78,7 +78,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Pattern-on-path (basic polyline sampling, schema + mesh generation)
 - [x] Path-pattern: arc support (true circular arcs as path segments via path_segments)
 - [x] Improve Boolean robustness (better repair, fallback strategies, volume checks)
-- [x] Basic multi-section Loft with resampling, start_offset, and optional guide rails
+- [x] Full multi-section Loft with arc-length resampling, start_offset alignment, and optional guide rails (mesh generation)
 - [ ] Full B-Rep or better solid kernel integration (optional)
 - [x] Creation dialogs for Revolve and Hole + MainWindow Create menu wiring
 - [x] Toolpath preview overlay in the 3D viewport (2D dialog preview remains available)
@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Sweep full arc/spline/twist mesh generation)
+Last updated: 2026-12-04 (Full multi-section Loft mesh generation with resampling, start_offset, guide rails)
