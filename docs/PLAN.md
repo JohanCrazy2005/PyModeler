@@ -8,7 +8,8 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - CAM: richer strategies (including facing) + stock-driven job creation from Parts now available.
 - Stock visualization overlay in 2D toolpath preview (filled amber stock rect + label) and 3D viewport (amber wireframe box).
 - Sheet-metal: multi-body flat patterns for independent linear chains (with layout + combined DXF).
-- Next: branched / tree-structured sheet-metal unfold.
+- Sheet-metal: branched / tree-structured unfold (Y-junctions, multiple outgoing bends, schema-validated tree, arc sampling + DXF).
+- Next: optional geometry kernel evaluation if pure-Python limits appear.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
