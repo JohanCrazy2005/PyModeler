@@ -100,7 +100,7 @@ class ToolpathPreviewWidget(QWidget):
             sy = origin_y - py * scale  # flip Y so positive Y is up
             return QPointF(sx, sy)
 
-        # Feature outline (nominal rectangle)
+        # Stock outline (nominal rectangle) — amber dashed with light fill
         w = self.job.width
         h = self.job.height
         ox = self.job.origin_x
@@ -111,9 +111,22 @@ class ToolpathPreviewWidget(QWidget):
             to_screen(ox + w, oy + h),
             to_screen(ox, oy + h),
         ]
-        painter.setPen(QPen(QColor(180, 180, 180), 1, Qt.PenStyle.DashLine))
+        # Light amber fill for stock
+        painter.setBrush(QColor(255, 220, 120, 40))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawPolygon(*outline)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        # Dashed amber outline
+        painter.setPen(QPen(QColor(200, 140, 40), 1.5, Qt.PenStyle.DashLine))
         for i in range(4):
             painter.drawLine(outline[i], outline[(i + 1) % 4])
+        # Stock label
+        painter.setPen(QColor(160, 100, 20))
+        font = QFont()
+        font.setPointSize(7)
+        painter.setFont(font)
+        label_pos = to_screen(ox + w * 0.5, oy + h + 2)
+        painter.drawText(label_pos, "Stock")
 
         # Paths
         painter.setPen(QPen(QColor(30, 100, 220), 2))
@@ -337,18 +350,30 @@ class ToolpathPreviewDialog(QDialog):
             self._updating = False
 
     def _push_to_viewport(self) -> None:
-        """Push the current toolpath into the 3D viewport as an overlay."""
+        """Push the current toolpath + stock box into the 3D viewport as overlays."""
         if self.viewport is None or not self.job.gcode:
             return
         segments = parse_gcode_paths(self.job.gcode)
-        # Place the overlay just above the stock (or at safe Z if preferred)
+        # Place the toolpath overlay at safe Z (above stock)
         z = float(self.job.safe_z) if self.job.safe_z > 0 else 0.0
         self.viewport.set_toolpath_overlay(segments, z=z)
+        # Stock box: top at Z=0, extending downward by depth
+        job = self.job
+        self.viewport.set_stock_overlay(
+            origin_x=job.origin_x,
+            origin_y=job.origin_y,
+            width=job.width,
+            height=job.height,
+            depth=job.depth,
+            z_top=0.0,
+        )
 
     def _clear_from_viewport(self) -> None:
-        """Remove the toolpath overlay from the 3D viewport."""
+        """Remove the toolpath and stock overlays from the 3D viewport."""
         if self.viewport is not None:
             self.viewport.clear_toolpath_overlay()
+            if hasattr(self.viewport, "clear_stock_overlay"):
+                self.viewport.clear_stock_overlay()
 
 
 def show_toolpath_preview(job: ToolpathJob, parent=None, viewport=None) -> None:
