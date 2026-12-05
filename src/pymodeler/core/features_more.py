@@ -1,7 +1,8 @@
 """Additional parametric features: Pattern, Sweep, Loft, Fillet, Chamfer + FeatureHistory.
 Fillet and Chamfer now perform true edge bevels via Mesh.bevel_edges.
 Sweep mesh generation fully restored (polyline/arc/spline + twist).
-Loft mesh generation restored (multi-section, resampling, start_offset, guide rails). Pattern remains stub.
+Loft mesh generation restored (multi-section, resampling, start_offset, guide rails).
+Pattern mesh generation fully restored (linear/circular/rectangular/path + suppress + orient).
 """
 from __future__ import annotations
 
@@ -24,9 +25,394 @@ from .features_core_a import FeatureValidationError  # re-export
 
 
 class PatternFeature:
-    def __init__(self, *args, **kwargs):
-        self.id = kwargs.get("id") or _new_id("pattern")
+    """Parametric Pattern: duplicate a source feature mesh linearly, circularly, rectangularly, or along a path."""
+
+    def __init__(
+        self,
+        source_feature_id: str,
+        pattern_type: str = "linear",
+        name: str = "Pattern",
+        count: int | str = 2,
+        spacing: float | str = 10.0,
+        direction: Optional[List[float]] = None,
+        count_y: int | str = 1,
+        spacing_y: float | str = 10.0,
+        direction_y: Optional[List[float]] = None,
+        axis_point: Optional[List[float]] = None,
+        axis_direction: Optional[List[float]] = None,
+        angle: float | str = 360.0,
+        operation: str = "new",
+        suppress: Optional[List[int]] = None,
+        path_points: Optional[List] = None,
+        orient_to_path: bool = True,
+        closed: bool = False,
+        path_sampling: str = "polyline",
+        path_segments: Optional[List] = None,
+        metadata: Optional[dict] = None,
+        id: Optional[str] = None,
+    ):
+        if pattern_type not in ("linear", "circular", "rectangular", "path"):
+            raise FeatureValidationError(f"Invalid pattern_type: {pattern_type}")
+        self.id = id or _new_id("pattern")
         self.type = "pattern"
+        self.name = name
+        self.source_feature_id = source_feature_id
+        self.pattern_type = pattern_type
+        self.count = count
+        self.spacing = spacing
+        self.direction = direction or [1.0, 0.0, 0.0]
+        self.count_y = count_y
+        self.spacing_y = spacing_y
+        self.direction_y = direction_y or [0.0, 1.0, 0.0]
+        self.axis_point = axis_point or [0.0, 0.0, 0.0]
+        self.axis_direction = axis_direction or [0.0, 0.0, 1.0]
+        self.angle = angle
+        self.operation = operation
+        self.suppress = list(suppress) if suppress else []
+        self.path_points = path_points
+        self.orient_to_path = bool(orient_to_path)
+        self.closed = bool(closed)
+        self.path_sampling = path_sampling if path_sampling in ("polyline", "spline") else "polyline"
+        self.path_segments = path_segments
+        self.metadata = metadata or {}
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data: dict[str, Any] = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "source_feature_id": self.source_feature_id,
+            "pattern_type": self.pattern_type,
+            "count": self.count,
+            "spacing": self.spacing,
+            "operation": self.operation,
+        }
+        if self.direction and self.direction != [1.0, 0.0, 0.0]:
+            data["direction"] = self.direction
+        if self.pattern_type == "rectangular":
+            data["count_y"] = self.count_y
+            data["spacing_y"] = self.spacing_y
+            if self.direction_y and self.direction_y != [0.0, 1.0, 0.0]:
+                data["direction_y"] = self.direction_y
+        if self.pattern_type == "circular":
+            if self.axis_point and self.axis_point != [0.0, 0.0, 0.0]:
+                data["axis_point"] = self.axis_point
+            if self.axis_direction and self.axis_direction != [0.0, 0.0, 1.0]:
+                data["axis_direction"] = self.axis_direction
+            data["angle"] = self.angle
+        if self.suppress:
+            data["suppress"] = self.suppress
+        if self.path_points:
+            data["path_points"] = self.path_points
+        if self.pattern_type == "path":
+            data["orient_to_path"] = self.orient_to_path
+            data["closed"] = self.closed
+            if self.path_sampling != "polyline":
+                data["path_sampling"] = self.path_sampling
+        if self.path_segments:
+            data["path_segments"] = self.path_segments
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_pattern_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PatternFeature":
+        validate_pattern_data(data)
+        return cls(
+            source_feature_id=data["source_feature_id"],
+            pattern_type=data["pattern_type"],
+            name=data.get("name", "Pattern"),
+            count=data.get("count", 2),
+            spacing=data.get("spacing", 10.0),
+            direction=data.get("direction"),
+            count_y=data.get("count_y", 1),
+            spacing_y=data.get("spacing_y", 10.0),
+            direction_y=data.get("direction_y"),
+            axis_point=data.get("axis_point"),
+            axis_direction=data.get("axis_direction"),
+            angle=data.get("angle", 360.0),
+            operation=data.get("operation", "new"),
+            suppress=data.get("suppress"),
+            path_points=data.get("path_points"),
+            orient_to_path=data.get("orient_to_path", True),
+            closed=data.get("closed", False),
+            path_sampling=data.get("path_sampling", "polyline"),
+            path_segments=data.get("path_segments"),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+        )
+
+    def resolved_count(self, parameters=None) -> int:
+        return max(2, int(_resolve_value(self.count, parameters, 2)))
+
+    def resolved_spacing(self, parameters=None) -> float:
+        return _resolve_value(self.spacing, parameters, 10.0)
+
+    def resolved_count_y(self, parameters=None) -> int:
+        return max(1, int(_resolve_value(self.count_y, parameters, 1)))
+
+    def resolved_spacing_y(self, parameters=None) -> float:
+        return _resolve_value(self.spacing_y, parameters, 10.0)
+
+    def resolved_angle(self, parameters=None) -> float:
+        return _resolve_value(self.angle, parameters, 360.0)
+
+    def generate_mesh(self, source: Mesh, parameters=None) -> Mesh:
+        """Generate a combined mesh of patterned instances from the source Mesh."""
+        import numpy as np
+
+        if not source or not source.vertices:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        count = self.resolved_count(parameters)
+        suppress = set(self.suppress or [])
+
+        instances: List[Mesh] = []
+
+        if self.pattern_type == "linear":
+            spacing = self.resolved_spacing(parameters)
+            direction = np.asarray(self.direction, dtype=float)
+            direction = direction / (np.linalg.norm(direction) or 1.0)
+            for i in range(count):
+                if i in suppress:
+                    continue
+                offset = direction * (spacing * i)
+                instances.append(self._transform_mesh(source, translation=offset))
+
+        elif self.pattern_type == "circular":
+            angle_total = math.radians(self.resolved_angle(parameters))
+            axis_pt = np.asarray(self.axis_point, dtype=float)
+            axis_dir = np.asarray(self.axis_direction, dtype=float)
+            axis_dir = axis_dir / (np.linalg.norm(axis_dir) or 1.0)
+            step = angle_total / max(1, count - 1) if count > 1 else 0.0
+            for i in range(count):
+                if i in suppress:
+                    continue
+                ang = step * i
+                instances.append(self._transform_mesh(source, rotation_axis=axis_dir, rotation_angle=ang, rotation_point=axis_pt))
+
+        elif self.pattern_type == "rectangular":
+            count_x = count
+            count_y = self.resolved_count_y(parameters)
+            spacing_x = self.resolved_spacing(parameters)
+            spacing_y = self.resolved_spacing_y(parameters)
+            dir_x = np.asarray(self.direction, dtype=float)
+            dir_x = dir_x / (np.linalg.norm(dir_x) or 1.0)
+            dir_y = np.asarray(self.direction_y, dtype=float)
+            dir_y = dir_y / (np.linalg.norm(dir_y) or 1.0)
+            idx = 0
+            for iy in range(count_y):
+                for ix in range(count_x):
+                    if idx in suppress:
+                        idx += 1
+                        continue
+                    offset = dir_x * (spacing_x * ix) + dir_y * (spacing_y * iy)
+                    instances.append(self._transform_mesh(source, translation=offset))
+                    idx += 1
+
+        elif self.pattern_type == "path":
+            stations = self._sample_path(count, parameters)
+            for i, (pos, tangent) in enumerate(stations):
+                if i in suppress:
+                    continue
+                if self.orient_to_path and tangent is not None:
+                    instances.append(self._transform_mesh(source, translation=pos, orient_tangent=tangent))
+                else:
+                    instances.append(self._transform_mesh(source, translation=pos))
+
+        if not instances:
+            # Fallback to single source copy
+            instances = [self._transform_mesh(source)]
+
+        return self._combine_meshes(instances, name=self.id)
+
+    def _transform_mesh(
+        self,
+        source: Mesh,
+        translation: Optional[Sequence[float]] = None,
+        rotation_axis: Optional[Sequence[float]] = None,
+        rotation_angle: float = 0.0,
+        rotation_point: Optional[Sequence[float]] = None,
+        orient_tangent: Optional[Sequence[float]] = None,
+    ) -> Mesh:
+        """Return a transformed copy of the source mesh."""
+        import numpy as np
+
+        verts = np.asarray(source.vertices, dtype=float)
+        if translation is not None:
+            verts = verts + np.asarray(translation, dtype=float)
+
+        if rotation_axis is not None and abs(rotation_angle) > 1e-8:
+            axis = np.asarray(rotation_axis, dtype=float)
+            axis = axis / (np.linalg.norm(axis) or 1.0)
+            point = np.asarray(rotation_point if rotation_point is not None else [0.0, 0.0, 0.0], dtype=float)
+            # Rodrigues rotation
+            c, s = math.cos(rotation_angle), math.sin(rotation_angle)
+            k = axis
+            K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+            R = np.eye(3) + s * K + (1 - c) * (K @ K)
+            verts = (verts - point) @ R.T + point
+
+        if orient_tangent is not None:
+            # Rotate so local +X aligns with the given tangent
+            tangent = np.asarray(orient_tangent, dtype=float)
+            tangent = tangent / (np.linalg.norm(tangent) or 1.0)
+            x = np.array([1.0, 0.0, 0.0])
+            if np.linalg.norm(np.cross(x, tangent)) > 1e-6:
+                # Build rotation that maps X to tangent
+                k = np.cross(x, tangent)
+                k = k / (np.linalg.norm(k) or 1.0)
+                cos_t = float(np.dot(x, tangent))
+                sin_t = np.linalg.norm(np.cross(x, tangent))
+                K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+                R = np.eye(3) + sin_t * K + (1 - cos_t) * (K @ K)
+                # Rotate around the instance origin (already translated)
+                origin = verts.mean(axis=0) if len(verts) else np.zeros(3)
+                verts = (verts - origin) @ R.T + origin
+
+        return Mesh(vertices=verts.tolist(), faces=[list(f) for f in source.faces], name=source.name)
+
+    def _sample_path(self, count: int, parameters=None) -> List[tuple]:
+        """Return list of (position, tangent) for path sampling."""
+        import numpy as np
+
+        stations = []
+        if self.path_segments:
+            # Mixed line/arc segments – sample by arc length
+            total_len = 0.0
+            segs_info = []
+            for seg in self.path_segments:
+                if seg.get("type") == "line" and seg.get("points") and len(seg["points"]) >= 2:
+                    p0 = np.asarray(seg["points"][0], dtype=float)
+                    p1 = np.asarray(seg["points"][1], dtype=float)
+                    length = float(np.linalg.norm(p1 - p0))
+                    segs_info.append(("line", p0, p1, length))
+                    total_len += length
+                elif seg.get("type") == "arc":
+                    center = np.asarray(seg.get("center", [0, 0, 0]), dtype=float)
+                    radius = float(seg.get("radius", 1.0))
+                    start = math.radians(float(seg.get("start_angle", 0.0)))
+                    end = math.radians(float(seg.get("end_angle", 90.0)))
+                    normal = np.asarray(seg.get("normal", [0, 0, 1]), dtype=float)
+                    normal = normal / (np.linalg.norm(normal) or 1.0)
+                    sweep = abs(end - start)
+                    length = radius * sweep
+                    segs_info.append(("arc", center, radius, start, end, normal, length))
+                    total_len += length
+            if total_len < 1e-8 or not segs_info:
+                return [([0.0, 0.0, 0.0], None)] * count
+            targets = np.linspace(0, total_len, count, endpoint=not self.closed)
+            for t in targets:
+                pos, tang = self._point_on_segments(t, segs_info)
+                stations.append((pos.tolist(), tang.tolist() if tang is not None else None))
+            return stations
+
+        # path_points polyline / spline
+        pts = self.path_points or [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
+        pts = [np.asarray(p, dtype=float) for p in pts]
+        if len(pts) < 2:
+            return [([0.0, 0.0, 0.0], None)] * count
+
+        if self.path_sampling == "spline" and len(pts) >= 3:
+            try:
+                from scipy.interpolate import CubicSpline
+                arr = np.asarray(pts)
+                dists = np.zeros(len(arr))
+                for i in range(1, len(arr)):
+                    dists[i] = dists[i - 1] + np.linalg.norm(arr[i] - arr[i - 1])
+                if dists[-1] > 1e-8:
+                    cs = CubicSpline(dists, arr, axis=0, bc_type="natural")
+                    targets = np.linspace(0, dists[-1], count, endpoint=not self.closed)
+                    for t in targets:
+                        pos = cs(t)
+                        # Approximate tangent by finite difference
+                        dt = max(1e-4, dists[-1] * 0.001)
+                        tang = cs(min(t + dt, dists[-1])) - cs(max(t - dt, 0))
+                        stations.append((pos.tolist(), tang.tolist()))
+                    return stations
+            except Exception:
+                pass
+
+        # Polyline
+        if self.closed and len(pts) > 2:
+            pts = pts + [pts[0]]
+        segs = []
+        total = 0.0
+        for i in range(len(pts) - 1):
+            length = float(np.linalg.norm(pts[i + 1] - pts[i]))
+            segs.append((pts[i], pts[i + 1], length))
+            total += length
+        if total < 1e-8:
+            return [(pts[0].tolist(), None)] * count
+        targets = np.linspace(0, total, count, endpoint=not self.closed)
+        for t in targets:
+            pos, tang = self._point_on_polyline(t, segs)
+            stations.append((pos.tolist(), tang.tolist() if tang is not None else None))
+        return stations
+
+    def _point_on_polyline(self, t: float, segs):
+        import numpy as np
+        acc = 0.0
+        for p0, p1, length in segs:
+            if acc + length >= t or abs(acc + length - t) < 1e-8:
+                frac = (t - acc) / (length or 1.0)
+                pos = p0 + frac * (p1 - p0)
+                tang = (p1 - p0)
+                return pos, tang
+            acc += length
+        return segs[-1][1], (segs[-1][1] - segs[-1][0])
+
+    def _point_on_segments(self, t: float, segs_info):
+        import numpy as np
+        acc = 0.0
+        for info in segs_info:
+            kind = info[0]
+            length = info[-1]
+            if acc + length >= t or abs(acc + length - t) < 1e-8:
+                frac = (t - acc) / (length or 1.0)
+                if kind == "line":
+                    p0, p1 = info[1], info[2]
+                    pos = p0 + frac * (p1 - p0)
+                    tang = p1 - p0
+                    return pos, tang
+                else:  # arc
+                    center, radius, start, end, normal = info[1:6]
+                    ang = start + frac * (end - start)
+                    # Build local basis
+                    if abs(normal[2]) < 0.9:
+                        up = np.array([0.0, 0.0, 1.0])
+                    else:
+                        up = np.array([1.0, 0.0, 0.0])
+                    x_ax = np.cross(normal, up)
+                    x_ax /= np.linalg.norm(x_ax) or 1.0
+                    y_ax = np.cross(normal, x_ax)
+                    pos = center + radius * (math.cos(ang) * x_ax + math.sin(ang) * y_ax)
+                    # Tangent is derivative
+                    tang = radius * (-math.sin(ang) * x_ax + math.cos(ang) * y_ax)
+                    return pos, tang
+            acc += length
+        # Fallback last
+        return np.zeros(3), None
+
+    def _combine_meshes(self, meshes: List[Mesh], name: str = "Pattern") -> Mesh:
+        """Concatenate multiple meshes into one."""
+        if not meshes:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=name)
+        all_verts = []
+        all_faces = []
+        offset = 0
+        for m in meshes:
+            all_verts.extend(m.vertices)
+            for f in m.faces:
+                all_faces.append([vi + offset for vi in f])
+            offset += len(m.vertices)
+        return Mesh(vertices=all_verts, faces=all_faces, name=name)
 
 
 class SweepFeature:
@@ -789,7 +1175,11 @@ class FeatureHistory:
                     sks = [sketches.get(sid) for sid in feat.sketch_ids]
                     if all(s is not None for s in sks):
                         result[fid] = feat.generate_mesh(sks, parameters)
-                # Pattern still stub or handled separately
+                elif ftype == "pattern":
+                    feat = PatternFeature.from_dict(fdict)
+                    source = result.get(feat.source_feature_id)
+                    if source is not None:
+                        result[fid] = feat.generate_mesh(source, parameters)
             except Exception:
                 # Skip features that fail to generate; keep main green
                 continue

@@ -64,7 +64,7 @@ Living checklist. Mark [x] when complete and tested.
 
 ## Phase 6 – Next Capabilities
 - [x] Loft feature (multi-profile loft)
-- [x] Pattern features (linear / circular)
+- [x] Pattern features (linear / circular / rectangular / path) with full mesh generation, suppress, orient-to-path, arc segments, spline sampling
 - [x] True curve path Sweep (arc / cubic spline path via scipy)
 - [x] UI property panels for Sweep / Loft / Pattern features
 - [x] Interactive creation dialogs / menu actions for Sweep, Loft, and Pattern
@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Restored full Loft mesh generation with multi-section blending, arc-length resampling, start_offset, and guide rails; FeatureHistory recompute supports Loft)
+Last updated: 2026-12-04 (Restored full Pattern mesh generation: linear, circular, rectangular, path with suppress, orient-to-path, spline, and mixed line/arc segments; FeatureHistory recompute supports Pattern)
