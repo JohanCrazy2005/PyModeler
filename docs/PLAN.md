@@ -7,7 +7,8 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - FeatureHistory recompute generates Sweep, Loft, and Pattern meshes.
 - CAM: richer strategies (including facing) + stock-driven job creation from Parts now available.
 - Sheet-metal: multi-body flat patterns for independent linear chains (with layout + combined DXF).
-- Next: stock visualization overlay and branched sheet-metal unfold.
+- Stock visualization: amber fill/label in 2D toolpath preview + yellow wireframe box overlay in 3D viewport.
+- Next: branched sheet-metal unfold.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
