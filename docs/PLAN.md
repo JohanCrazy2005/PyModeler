@@ -1,1 +1,21 @@
-PLACEHOLDER
+# PyModeler Plan
+
+Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md for immediate tasks.
+
+## Current Focus (Phase 4/6 polish)
+- Sweep / Loft / Pattern mesh generation fully restored.
+- FeatureHistory recompute generates Sweep, Loft, and Pattern meshes.
+- CAM: richer strategies (including facing) + stock-driven job creation from Parts now available.
+- Adaptive stepover now applies to facing strategy (denser coverage near stock edges).
+- Stock visualization overlay in 2D toolpath preview (filled amber stock rect + label) and 3D viewport (amber wireframe box).
+- Sheet-metal: multi-body flat patterns for independent linear chains (with layout + combined DXF).
+- Sheet-metal: branched / tree-structured unfold (Y-junctions, multiple outgoing bends, schema-validated tree, arc sampling + DXF).
+- CAM: multi-setup / multi-part programs (combine several ToolpathJobs with distinct work offsets into a single posted program).
+- Next: optional geometry kernel evaluation if pure-Python limits appear; UI for multi-setup and branched flat patterns.
+
+## Phases
+- Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
+- Phase 4: Advanced features (Hole/Fillet/Chamfer/Shell, sheet metal, nesting, drawings, STEP) — largely complete.
+- Phase 5–6: Constraint solver, mates, Sweep/Loft/Pattern, CAM — Sweep, Loft, Pattern, and basic CAM helpers restored.
+
+Progress is incremental. Always validate against schemas/ and keep main green.
