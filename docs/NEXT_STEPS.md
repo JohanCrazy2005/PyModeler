@@ -4,16 +4,17 @@ Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
 - [ ] Optional geometry kernel evaluation (if pure-Python limits become blocking).
-- [ ] Further CAM polish (adaptive for facing, multi-part jobs).
+- [ ] Multi-part / multi-setup CAM jobs (combine multiple ToolpathJobs into a single program with shared setup).
+- [x] Adaptive stepover for facing strategy (reduced engagement near stock edges).  # done 2026-12-05
 - [x] Branched / tree-structured sheet-metal unfold (Y-junctions, multiple outgoing bends).  # done 2026-12-05
 - [x] Stock visualization overlay in toolpath preview / 3D viewport.  # done 2026-12-05
 - [x] Sheet-metal multi-body flat patterns (independent linear chains laid out with margin + combined DXF).  # done 2026-12-05
 
 ## Next priorities
 1. Geometry kernel evaluation if pure-Python mesh ops become limiting.
-2. Further CAM polish (adaptive for facing, multi-part jobs).
-3. Multi-part / multi-setup CAM jobs.
-4. UI exposure for branched flat-pattern generation / preview.
+2. Multi-part / multi-setup CAM jobs.
+3. UI exposure for branched flat-pattern generation / preview.
+4. Further CAM polish (rest machining, rough/finish sequencing).
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.
