@@ -63,6 +63,43 @@ def test_adaptive_factor_bounds():
         )
 
 
+def test_adaptive_facing_more_passes():
+    """Adaptive stepover on facing produces denser coverage near stock edges."""
+    base = ToolpathJob(
+        operation="pocket",
+        width=80,
+        height=50,
+        depth=2,
+        tool_diameter=8,
+        strategy="facing",
+        stepover_fraction=0.55,
+        adaptive_stepover=False,
+    )
+    adaptive = ToolpathJob(
+        operation="pocket",
+        width=80,
+        height=50,
+        depth=2,
+        tool_diameter=8,
+        strategy="facing",
+        stepover_fraction=0.55,
+        adaptive_stepover=True,
+        adaptive_outer_factor=0.35,
+    )
+    base.generate()
+    adaptive.generate()
+    assert adaptive.gcode
+    assert adaptive.estimated_length > base.estimated_length
+    adaptive.validate()
+    data = adaptive.to_dict()
+    assert data["strategy"] == "facing"
+    assert data["adaptive_stepover"] is True
+    restored = ToolpathJob.from_dict(data)
+    restored.generate()
+    assert restored.gcode
+    assert restored.estimated_length > base.estimated_length
+
+
 def test_adaptive_spiral_and_zigzag():
     for strat in ("spiral", "zigzag"):
         job = ToolpathJob(
