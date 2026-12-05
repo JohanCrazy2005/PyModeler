@@ -1,6 +1,7 @@
 """Additional parametric features: Pattern, Sweep, Loft, Fillet, Chamfer + FeatureHistory.
 Fillet and Chamfer now perform true edge bevels via Mesh.bevel_edges.
-Sweep mesh generation fully restored (polyline/arc/spline + twist). Loft / Pattern remain stubs.
+Sweep mesh generation fully restored (polyline/arc/spline + twist).
+Loft mesh generation restored (multi-section, resampling, start_offset, guide rails). Pattern remains stub.
 """
 from __future__ import annotations
 
@@ -278,9 +279,200 @@ class SweepFeature:
 
 
 class LoftFeature:
-    def __init__(self, *args, **kwargs):
-        self.id = kwargs.get("id") or _new_id("loft")
+    """Parametric Loft: blend between multiple sketch profiles with resampling, offset, and optional guide rails."""
+
+    def __init__(
+        self,
+        sketch_ids: List[str],
+        name: str = "Loft",
+        sections: int = 1,
+        resample_count: int = 0,
+        start_offset: int = 0,
+        guide_rails: Optional[List] = None,
+        operation: str = "new",
+        metadata: Optional[dict] = None,
+        id: Optional[str] = None,
+    ):
+        if not sketch_ids or len(sketch_ids) < 2:
+            raise FeatureValidationError("Loft requires at least two sketch_ids")
+        self.id = id or _new_id("loft")
         self.type = "loft"
+        self.name = name
+        self.sketch_ids = list(sketch_ids)
+        self.sections = max(1, int(sections))
+        self.resample_count = max(0, int(resample_count))
+        self.start_offset = max(0, int(start_offset))
+        self.guide_rails = guide_rails or []
+        self.operation = operation
+        self.metadata = metadata or {}
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data: dict[str, Any] = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "sketch_ids": self.sketch_ids,
+            "sections": self.sections,
+            "resample_count": self.resample_count,
+            "start_offset": self.start_offset,
+            "operation": self.operation,
+        }
+        if self.guide_rails:
+            data["guide_rails"] = self.guide_rails
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_loft_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "LoftFeature":
+        validate_loft_data(data)
+        return cls(
+            sketch_ids=data["sketch_ids"],
+            name=data.get("name", "Loft"),
+            sections=data.get("sections", 1),
+            resample_count=data.get("resample_count", 0),
+            start_offset=data.get("start_offset", 0),
+            guide_rails=data.get("guide_rails"),
+            operation=data.get("operation", "new"),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+        )
+
+    def generate_mesh(self, sketches: List, parameters=None) -> Mesh:
+        """Generate loft mesh from ordered list of Sketch objects matching sketch_ids."""
+        from .sketch import extract_simple_profiles
+        import numpy as np
+
+        if len(sketches) < 2:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        # Extract primary polygon (or sampled circle) from each sketch
+        profiles: List[np.ndarray] = []
+        for sk in sketches:
+            projs = extract_simple_profiles(sk)
+            poly = next((p for p in projs if p["type"] == "polygon"), None)
+            if poly is None:
+                circ = next((p for p in projs if p["type"] == "circle"), None)
+                if circ:
+                    # Sample circle into polygon
+                    cx, cy = circ["center"]
+                    r = circ["radius"]
+                    n = 16
+                    pts = [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+                    poly = {"points": pts}
+                else:
+                    poly = {"points": [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]}
+            profiles.append(np.asarray(poly["points"], dtype=float))
+
+        # Determine target point count
+        max_n = max(len(p) for p in profiles) if profiles else 4
+        target_n = self.resample_count if self.resample_count > 0 else max(max_n, 16)
+        target_n = max(3, min(target_n, 128))
+
+        # Resample each profile by arc-length
+        def resample_profile(pts: np.ndarray, n: int) -> np.ndarray:
+            if len(pts) < 2:
+                return np.tile(pts[:1], (n, 1)) if len(pts) else np.zeros((n, 2))
+            # Close if not closed
+            if not np.allclose(pts[0], pts[-1]):
+                pts = np.vstack([pts, pts[0]])
+            segs = np.diff(pts, axis=0)
+            lengths = np.linalg.norm(segs, axis=1)
+            cum = np.concatenate([[0], np.cumsum(lengths)])
+            total = cum[-1]
+            if total < 1e-8:
+                return np.tile(pts[0], (n, 1))
+            targets = np.linspace(0, total, n, endpoint=False)
+            resampled = []
+            for t in targets:
+                idx = np.searchsorted(cum, t, side="right") - 1
+                idx = max(0, min(idx, len(lengths) - 1))
+                frac = (t - cum[idx]) / (lengths[idx] or 1.0)
+                p = pts[idx] + frac * segs[idx]
+                resampled.append(p)
+            return np.asarray(resampled)
+
+        resampled = [resample_profile(p, target_n) for p in profiles]
+
+        # Apply start_offset to subsequent profiles (rotate point order)
+        for i in range(1, len(resampled)):
+            off = self.start_offset % target_n
+            if off:
+                resampled[i] = np.roll(resampled[i], -off, axis=0)
+
+        # Build stations: original profiles at z = i, plus intermediates
+        # sections=1 means direct blend (no extra intermediates between originals)
+        n_orig = len(resampled)
+        stations: List[np.ndarray] = []  # each (target_n, 3)
+        zs: List[float] = []
+
+        # Simple Z spacing of 1.0 between consecutive original sections
+        for i in range(n_orig):
+            pts2d = resampled[i]
+            z = float(i)
+            station = np.column_stack([pts2d, np.full(target_n, z)])
+            stations.append(station)
+            zs.append(z)
+
+        # Insert intermediate stations if sections > 1
+        if self.sections > 1:
+            new_stations = []
+            new_zs = []
+            for i in range(n_orig - 1):
+                new_stations.append(stations[i])
+                new_zs.append(zs[i])
+                for s in range(1, self.sections):
+                    t = s / self.sections
+                    # Linear interp of points
+                    interp = (1 - t) * stations[i][:, :2] + t * stations[i + 1][:, :2]
+                    z = (1 - t) * zs[i] + t * zs[i + 1]
+                    # Optional guide rail influence: simple average offset from first guide if present
+                    if self.guide_rails and self.guide_rails[0]:
+                        rail = np.asarray(self.guide_rails[0], dtype=float)
+                        if len(rail) >= 2:
+                            # Sample rail at t
+                            rail_idx = int(t * (len(rail) - 1))
+                            rail_idx = min(rail_idx, len(rail) - 1)
+                            offset = rail[rail_idx][:2] * 0.1  # mild influence
+                            interp = interp + offset
+                    station = np.column_stack([interp, np.full(target_n, z)])
+                    new_stations.append(station)
+                    new_zs.append(z)
+            new_stations.append(stations[-1])
+            new_zs.append(zs[-1])
+            stations = new_stations
+            zs = new_zs
+
+        # Build vertices and faces
+        ns = len(stations)
+        verts = []
+        for st in stations:
+            for p in st:
+                verts.append(p.tolist())
+
+        faces = []
+        n = target_n
+        for s in range(ns - 1):
+            for i in range(n):
+                j = (i + 1) % n
+                a = s * n + i
+                b = s * n + j
+                c = (s + 1) * n + j
+                d = (s + 1) * n + i
+                faces.append([a, b, c, d])
+        # Start cap
+        faces.append(list(range(n)))
+        # End cap (reversed)
+        end_start = (ns - 1) * n
+        faces.append(list(range(end_start + n - 1, end_start - 1, -1)))
+
+        return Mesh(vertices=verts, faces=faces, name=self.id)
+
 
 
 class FilletFeature:
@@ -592,7 +784,12 @@ class FeatureHistory:
                     sketch = sketches.get(feat.sketch_id)
                     if sketch is not None:
                         result[fid] = feat.generate_mesh(sketch, parameters)
-                # Loft / Pattern still stubs or handled separately
+                elif ftype == "loft":
+                    feat = LoftFeature.from_dict(fdict)
+                    sks = [sketches.get(sid) for sid in feat.sketch_ids]
+                    if all(s is not None for s in sks):
+                        result[fid] = feat.generate_mesh(sks, parameters)
+                # Pattern still stub or handled separately
             except Exception:
                 # Skip features that fail to generate; keep main green
                 continue

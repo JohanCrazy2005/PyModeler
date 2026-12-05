@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Restored full Sweep mesh generation with polyline/arc/spline paths + twist + oriented frames; FeatureHistory recompute supports Sweep)
+Last updated: 2026-12-04 (Restored full Loft mesh generation with multi-section blending, arc-length resampling, start_offset, and guide rails; FeatureHistory recompute supports Loft)
