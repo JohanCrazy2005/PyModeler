@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Restored full Fillet and Chamfer mesh generation via Mesh.bevel_edges; FeatureHistory now generates solid meshes and supports add_fillet/add_chamfer)
+Last updated: 2026-12-04 (Restored full Sweep mesh generation with polyline/arc/spline paths + twist + oriented frames; FeatureHistory recompute supports Sweep)
