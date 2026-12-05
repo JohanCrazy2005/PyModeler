@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/branched_sheet_metal.schema.json",
+  "title": "BranchedSheetMetalTree",
+  "description": "Tree-structured sheet-metal flange definition supporting Y-junctions and multiple outgoing bends.",
+  "type": "object",
+  "required": ["length"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Optional human-readable name for this flange"
+    },
+    "length": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Straight flange length (tangent-to-tangent or free end)"
+    },
+    "children": {
+      "type": "array",
+      "description": "Outgoing bends and child flanges",
+      "items": { "$ref": "#/$defs/child" }
+    }
+  },
+  "$defs": {
+    "child": {
+      "type": "object",
+      "required": ["bend_angle_deg", "node"],
+      "additionalProperties": false,
+      "properties": {
+        "bend_angle_deg": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Bend angle in degrees (positive = CCW / left)"
+        },
+        "lateral_offset": {
+          "type": "number",
+          "default": 0,
+          "description": "Optional perpendicular offset of the bend start relative to the parent flange end"
+        },
+        "node": { "$ref": "#" }
+      }
+    }
+  }
+}
