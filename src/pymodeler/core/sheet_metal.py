@@ -548,3 +548,171 @@ def export_flat_pattern_to_dxf(
     path.parent.mkdir(parents=True, exist_ok=True)
     doc.saveas(str(path))
 
+
+
+def _bounding_box(points: Sequence[Tuple[float, float]]) -> Tuple[float, float, float, float]:
+    """Return (min_x, min_y, max_x, max_y) for a list of 2D points."""
+    if not points:
+        return (0.0, 0.0, 0.0, 0.0)
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def generate_multi_body_flat_patterns(
+    bodies: Sequence[Dict[str, Any]],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float,
+    margin: float = 5.0,
+    arc_samples: int = 8,
+    relief_size: float = 0.0,
+    use_arcs: bool = True,
+) -> Dict[str, Any]:
+    """Generate independent flat patterns for multiple sheet-metal bodies.
+
+    Each body is a linear chain described by:
+      - flange_lengths: Sequence[float]
+      - bend_angles_deg: Sequence[float]
+      - optional start_angle_deg, name
+
+    Bodies are laid out vertically (increasing Y) with the given margin so they
+    do not overlap, suitable for visualization or combined DXF export.
+    This is a refinement beyond single linear chains (multi-body support).
+
+    Returns a dict with:
+      - patterns: list of individual flat-pattern results (each shifted)
+      - combined_points: all points after layout (for simple preview)
+      - total_length: sum of individual flat lengths
+      - layout: list of {name, origin, bbox, total_length}
+    """
+    if not bodies:
+        raise ValueError("at least one body required")
+
+    patterns: List[Dict[str, Any]] = []
+    layout_info: List[Dict[str, Any]] = []
+    combined_points: List[Tuple[float, float]] = []
+    current_y = 0.0
+    total_length = 0.0
+
+    for idx, body in enumerate(bodies):
+        flange_lengths = body.get("flange_lengths", [])
+        bend_angles = body.get("bend_angles_deg", [])
+        start_angle = float(body.get("start_angle_deg", 0.0))
+        name = body.get("name", f"body_{idx}")
+
+        if use_arcs:
+            pat = generate_flat_pattern_with_arcs(
+                flange_lengths=flange_lengths,
+                bend_angles_deg=bend_angles,
+                thickness=thickness,
+                bend_radius=bend_radius,
+                k_factor=k_factor,
+                start_x=0.0,
+                start_y=0.0,
+                start_angle_deg=start_angle,
+                arc_samples=arc_samples,
+                relief_size=relief_size,
+            )
+        else:
+            pat = generate_flat_pattern_polyline(
+                flange_lengths=flange_lengths,
+                bend_angles_deg=bend_angles,
+                thickness=thickness,
+                bend_radius=bend_radius,
+                k_factor=k_factor,
+                start_x=0.0,
+                start_y=0.0,
+                start_angle_deg=start_angle,
+            )
+
+        # Compute bbox of this pattern (unshifted)
+        min_x, min_y, max_x, max_y = _bounding_box(pat["points"])
+        height = max_y - min_y
+        width = max_x - min_x
+
+        # Shift so that min_y becomes current_y (and min_x stays relative)
+        shift_y = current_y - min_y
+        shifted_points = [(px, py + shift_y) for px, py in pat["points"]]
+        pat["points"] = shifted_points
+        # Also shift arc centers if present
+        if "arcs" in pat:
+            for arc in pat["arcs"]:
+                cx, cy = arc["center"]
+                arc["center"] = (cx, cy + shift_y)
+                arc["points"] = [(px, py + shift_y) for px, py in arc["points"]]
+
+        patterns.append(pat)
+        combined_points.extend(shifted_points)
+        total_length += pat["total_length"]
+
+        layout_info.append({
+            "name": name,
+            "origin": (0.0, current_y),
+            "bbox": (min_x, current_y, max_x, current_y + height),
+            "width": width,
+            "height": height,
+            "total_length": pat["total_length"],
+        })
+
+        # Advance for next body
+        current_y += height + margin
+
+    return {
+        "patterns": patterns,
+        "combined_points": combined_points,
+        "total_length": total_length,
+        "layout": layout_info,
+        "body_count": len(bodies),
+        "margin": margin,
+    }
+
+
+def export_multi_body_flat_patterns_to_dxf(
+    multi_result: Dict[str, Any],
+    path: Path,
+    layer: str = "FLAT_PATTERNS",
+    use_arcs: bool = True,
+) -> None:
+    """Export all bodies from a multi-body result into a single DXF file.
+
+    Each body is placed on the same layer with its laid-out coordinates.
+    """
+    try:
+        import ezdxf
+    except ImportError as exc:
+        raise RuntimeError("ezdxf is required for DXF export") from exc
+
+    patterns = multi_result.get("patterns", [])
+    if not patterns:
+        raise ValueError("no patterns to export")
+
+    doc = ezdxf.new(dxfversion="R2010")
+    msp = doc.modelspace()
+    if layer not in doc.layers:
+        doc.layers.add(layer, color=7)
+
+    for pat in patterns:
+        points = pat.get("points", [])
+        if len(points) < 2:
+            continue
+        msp.add_lwpolyline(
+            points,
+            dxfattribs={"layer": layer, "closed": False},
+        )
+        if use_arcs and pat.get("arcs"):
+            for arc_meta in pat["arcs"]:
+                cx, cy = arc_meta["center"]
+                radius = float(arc_meta["radius"])
+                start_ang = math.degrees(arc_meta["start_angle"])
+                end_ang = start_ang + math.degrees(arc_meta["sweep"])
+                msp.add_arc(
+                    center=(cx, cy),
+                    radius=radius,
+                    start_angle=start_ang,
+                    end_angle=end_ang,
+                    dxfattribs={"layer": layer},
+                )
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.saveas(str(path))

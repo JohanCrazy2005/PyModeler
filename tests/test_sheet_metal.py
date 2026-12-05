@@ -19,6 +19,8 @@ from pymodeler.core.sheet_metal import (
     bend_table_to_csv,
     create_default_sheet_metal_rules,
     export_flat_pattern_to_dxf,
+    generate_multi_body_flat_patterns,
+    export_multi_body_flat_patterns_to_dxf,
 )
 
 
@@ -411,3 +413,56 @@ def test_export_flat_pattern_to_dxf():
         text = out.read_text(encoding="utf-8", errors="ignore")
         assert "FLAT_PATTERN" in text or "LWPOLYLINE" in text or "ARC" in text
 
+
+
+def test_generate_multi_body_flat_patterns():
+    bodies = [
+        {"name": "L-bracket", "flange_lengths": [40.0, 30.0], "bend_angles_deg": [90.0]},
+        {"name": "U-channel", "flange_lengths": [20.0, 50.0, 20.0], "bend_angles_deg": [90.0, 90.0]},
+        {"name": "flat", "flange_lengths": [100.0], "bend_angles_deg": []},
+    ]
+    result = generate_multi_body_flat_patterns(
+        bodies,
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.40,
+        margin=10.0,
+        arc_samples=4,
+    )
+    assert result["body_count"] == 3
+    assert len(result["patterns"]) == 3
+    assert result["total_length"] > 0
+    # layouts should be non-overlapping in Y
+    ys = [info["bbox"][1] for info in result["layout"]]
+    assert ys == sorted(ys)
+    assert result["layout"][0]["name"] == "L-bracket"
+    # combined points should include all
+    assert len(result["combined_points"]) > 10
+    # each pattern total matches single-body helper
+    single = compute_flat_length([40.0, 30.0], [90.0], 1.5, 1.5, 0.40)
+    assert result["patterns"][0]["total_length"] == pytest.approx(single["total_length"])
+
+
+def test_generate_multi_body_empty():
+    with pytest.raises(ValueError, match="at least one body"):
+        generate_multi_body_flat_patterns([], 1.0, 1.0, 0.4)
+
+
+def test_export_multi_body_to_dxf():
+    from pathlib import Path
+    import tempfile
+
+    bodies = [
+        {"flange_lengths": [30.0, 20.0], "bend_angles_deg": [90.0]},
+        {"flange_lengths": [15.0], "bend_angles_deg": []},
+    ]
+    multi = generate_multi_body_flat_patterns(
+        bodies, thickness=1.0, bend_radius=1.0, k_factor=0.4, margin=5.0
+    )
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "multi.dxf"
+        export_multi_body_flat_patterns_to_dxf(multi, out)
+        assert out.exists()
+        assert out.stat().st_size > 200
+        text = out.read_text(encoding="utf-8", errors="ignore")
+        assert "FLAT_PATTERNS" in text or "LWPOLYLINE" in text

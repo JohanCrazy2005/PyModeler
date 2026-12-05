@@ -71,3 +71,11 @@ Last updated: 2026-11-30 (true arc sampling for bend zones + optional relief not
 - `generate_bend_table_for_rule` convenience from stored rule dict.
 - Aligns with Fusion/Onshape bend tables used for shop reference and flat-pattern accuracy checks.
 Last updated: 2026-12-03 (bend table generation + CSV export)
+
+## Multi-body flat patterns (2026-12-05)
+- `generate_multi_body_flat_patterns(bodies, ...)` accepts a list of independent linear-chain bodies.
+- Each body is unfolded with existing arc or polyline helpers, then vertically laid out with a configurable margin so patterns do not overlap.
+- Returns individual patterns (shifted), combined points, total length, and layout metadata (origins, bboxes).
+- `export_multi_body_flat_patterns_to_dxf` writes all bodies into one DXF file on a shared layer.
+- First refinement beyond single linear chains; branched / tree-structured unfold (multiple outgoing bends from one flange) remains future work.
+Last updated: 2026-12-05 (multi-body independent linear chains + layout + combined DXF)

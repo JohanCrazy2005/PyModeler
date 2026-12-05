@@ -88,5 +88,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 - [x] Facing strategy + stock-driven toolpath creation from Parts (create_toolpath_from_part)
+- [x] Sheet-metal multi-body flat patterns (independent linear chains laid out with margin + combined DXF export)
 
-Last updated: 2026-12-05 (Facing strategy + stock-driven job creation from selected parts)
+Last updated: 2026-12-05 (Sheet-metal multi-body flat patterns: independent linear chains + layout + combined DXF)
