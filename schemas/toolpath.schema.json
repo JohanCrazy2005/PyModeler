@@ -55,10 +55,11 @@
         "zigzag",
         "spiral",
         "archimedean",
-        "morph"
+        "morph",
+        "facing"
       ],
       "default": "concentric",
-      "description": "Pocket clearing pattern: concentric rectangles, parallel zig-zag lines, continuous rectangular spiral inward, true Archimedean (polar) spiral on the inscribed circle, or morphing spiral that follows the rectangular boundary"
+      "description": "Pocket clearing pattern: concentric rectangles, parallel zig-zag lines, continuous rectangular spiral inward, true Archimedean (polar) spiral on the inscribed circle, morphing spiral that follows the rectangular boundary, or facing (full-stock raster with edge overshoot)"
     },
     "stepover_fraction": {
       "type": "number",
@@ -146,7 +147,7 @@
       "minimum": 0.2,
       "maximum": 1.0,
       "default": 0.45,
-      "description": "Multiplier applied to stepover in the outer wall region when adaptive_stepover is enabled (0.2\u20131.0). 1.0 disables the reduction."
+      "description": "Multiplier applied to stepover in the outer wall region when adaptive_stepover is enabled (0.2–1.0). 1.0 disables the reduction."
     },
     "compensation": {
       "type": "string",

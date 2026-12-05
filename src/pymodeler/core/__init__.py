@@ -122,6 +122,7 @@ from .toolpath import (
     ToolpathJob,
     ToolpathValidationError,
     validate_toolpath_data,
+    create_toolpath_from_part,
 )
 
 __all__ = [
@@ -229,4 +230,5 @@ __all__ = [
     "ToolpathJob",
     "ToolpathValidationError",
     "validate_toolpath_data",
+    "create_toolpath_from_part",
 ]
