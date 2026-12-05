@@ -88,4 +88,4 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-04 (Restored full Pattern mesh generation: linear, circular, rectangular, path with suppress, orient-to-path, spline, and mixed line/arc segments; FeatureHistory recompute supports Pattern)
+Last updated: 2026-12-05 (Boolean edge cases: non-manifold recovery + multi-body split support)

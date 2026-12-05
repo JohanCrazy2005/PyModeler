@@ -8,11 +8,13 @@ Improvements:
 - Multi-pass lightweight repair (merge, unique faces, non-degenerate, winding, normals, hole fill).
 - Volume sanity checks on result when possible.
 - Fallback strategies: retry with process=True, different engines, or approximate for join.
+- Non-manifold recovery: post-Boolean repair + attempt to split into clean components.
+- Multi-body support: optional split of disconnected results into separate meshes.
 """
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal, Optional, List
 
 from .mesh import Mesh
 
@@ -40,7 +42,7 @@ def repair_mesh(mesh: Mesh, merge_tol: float = 1e-6) -> Mesh:
     try:
         tm = _to_trimesh(mesh)
         # Multi-pass cleanup
-        for _ in range(2):
+        for _ in range(3):  # one extra pass for edge cases
             tm.merge_vertices(digits_vertex=None, digits_norm=None, merge_tex=False, merge_norm=False)
             tm.update_faces(tm.unique_faces())
             tm.update_faces(tm.nondegenerate_faces())
@@ -108,7 +110,37 @@ def _approx_volume(mesh: Mesh) -> float:
         return 0.0
 
 
-def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[str] = None) -> Mesh:
+def split_into_bodies(mesh: Mesh, name_prefix: str = "Body") -> List[Mesh]:
+    """Split a mesh into connected components (multi-body).
+
+    Returns a list of Mesh objects, one per connected component.
+    Falls back to a single-item list containing the original if split fails
+    or trimesh is unavailable.
+    """
+    try:
+        import trimesh
+        tm = _to_trimesh(mesh, process=False)
+        # split into connected components
+        components = tm.split(only_watertight=False)
+        if not components:
+            return [mesh]
+        result = []
+        for i, comp in enumerate(components):
+            if len(comp.faces) == 0:
+                continue
+            result.append(_from_trimesh(comp, name=f"{name_prefix}_{i}"))
+        return result if result else [mesh]
+    except Exception:
+        return [mesh]
+
+
+def mesh_boolean(
+    target: Mesh,
+    tool: Mesh,
+    operation: BooleanOp,
+    name: Optional[str] = None,
+    return_multi: bool = False,
+) -> Mesh | List[Mesh]:
     """Apply a Boolean operation between two meshes with robustness improvements.
 
     Parameters
@@ -117,11 +149,13 @@ def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[
         Solid (preferably watertight) meshes.
     operation : "join" | "cut" | "intersect"
     name : optional result name
+    return_multi : if True, return list of bodies (split connected components);
+                   otherwise return a single combined Mesh (default).
 
     Returns
     -------
-    Mesh
-        Result of the operation.
+    Mesh or List[Mesh]
+        Result of the operation. If return_multi=True, a list of components.
     """
     op = operation.lower()
     if op not in ("join", "cut", "intersect"):
@@ -164,14 +198,23 @@ def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[
                     result = trimesh.boolean.intersection([a, b], **kwargs)
 
                 if result is None or len(result.faces) == 0:
+                    # Empty is acceptable for intersect with no overlap
+                    if op == "intersect":
+                        empty = Mesh(vertices=[], faces=[], name=result_name)
+                        return [empty] if return_multi else empty
                     raise BooleanError(f"Boolean {op} produced empty result")
 
+                # Post-repair the result for non-manifold recovery
+                repaired = repair_mesh(_from_trimesh(result, name=result_name))
+
                 # Volume sanity check
-                vol = _approx_volume(_from_trimesh(result, name="tmp"))
+                vol = _approx_volume(repaired)
                 if vol < 1e-9 and op != "intersect":
                     raise BooleanError(f"Boolean {op} produced near-zero volume")
 
-                return _from_trimesh(result, name=result_name)
+                if return_multi:
+                    return split_into_bodies(repaired, name_prefix=result_name)
+                return repaired
             except Exception as exc:
                 last_exc = exc
                 continue
@@ -187,7 +230,10 @@ def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[
             else:
                 result = trimesh.boolean.intersection([a, b], check_volume=False)
             if result is not None and len(result.faces) > 0:
-                return _from_trimesh(result, name=result_name)
+                repaired = repair_mesh(_from_trimesh(result, name=result_name))
+                if return_multi:
+                    return split_into_bodies(repaired, name_prefix=result_name)
+                return repaired
         except Exception as exc:
             last_exc = exc
 
@@ -196,7 +242,10 @@ def mesh_boolean(target: Mesh, tool: Mesh, operation: BooleanOp, name: Optional[
     except Exception as exc:
         # Fallback only for join: simple concatenation
         if op == "join":
-            return _concatenate(target, tool, name=result_name)
+            concat = _concatenate(target, tool, name=result_name)
+            if return_multi:
+                return split_into_bodies(concat, name_prefix=result_name)
+            return concat
         raise BooleanError(
             f"Boolean {op} failed (engine may be missing or meshes non-manifold): {exc}"
         ) from exc

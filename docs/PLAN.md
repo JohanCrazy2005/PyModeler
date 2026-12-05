@@ -7,7 +7,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Loft mesh generation fully restored (multi-section, arc-length resampling, start_offset alignment, optional guide rails).
 - Pattern mesh generation fully restored (linear/circular/rectangular/path + suppress + orient-to-path + spline/arc segments).
 - FeatureHistory recompute generates Sweep, Loft, and Pattern meshes.
-- Next: Boolean edge cases and richer CAM.
+- Next: richer CAM and sheet-metal refinements.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
