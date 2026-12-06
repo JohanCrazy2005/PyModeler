@@ -119,6 +119,8 @@ from .sheet_metal import (
     create_default_sheet_metal_rules,
 )
 from .toolpath import (
+    MultiSetupProgram,
+    validate_multi_setup_data,
     ToolpathJob,
     ToolpathValidationError,
     validate_toolpath_data,
@@ -231,4 +233,6 @@ __all__ = [
     "ToolpathValidationError",
     "validate_toolpath_data",
     "create_toolpath_from_part",
+    "MultiSetupProgram",
+    "validate_multi_setup_data",
 ]

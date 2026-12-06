@@ -11,7 +11,8 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Sheet-metal: multi-body flat patterns for independent linear chains (with layout + combined DXF).
 - Sheet-metal: branched / tree-structured unfold (Y-junctions, multiple outgoing bends, schema-validated tree, arc sampling + DXF).
 - CAM: multi-setup / multi-part programs (combine several ToolpathJobs with distinct work offsets into a single posted program).
-- Next: optional geometry kernel evaluation if pure-Python limits appear; UI for multi-setup and branched flat patterns.
+- Multi-setup UI dialog available under Manufacturing menu.
+- Next: optional geometry kernel evaluation; UI for branched flat patterns; further CAM polish.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.

@@ -92,6 +92,7 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Stock visualization overlay in toolpath preview (2D amber fill + label) and 3D viewport (yellow wireframe box)
 - [x] Branched / tree-structured sheet-metal unfold (Y-junctions, multiple outgoing bends from one flange, schema-validated tree, arc sampling, DXF export)
 
-Last updated: 2026-12-05 (Multi-setup CAM programs)
+Last updated: 2026-12-05 (Multi-setup UI dialog)
 - [x] Adaptive stepover for facing strategy (reduced step near stock edges, blends to nominal inward)
 - [x] Multi-part / multi-setup CAM jobs (MultiSetupProgram combines ToolpathJobs with work offsets G54/G55/... into one G-code program)
+- [x] UI exposure for multi-setup program creation / preview (Manufacturing menu dialog)

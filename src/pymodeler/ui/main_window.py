@@ -53,6 +53,7 @@ from pymodeler.render import ViewportWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
 from pymodeler.ui.nesting_preview import show_nesting_preview
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
+from pymodeler.ui.multi_setup_dialog import show_multi_setup_dialog
 from pymodeler.core.toolpath import ToolpathJob
 
 
@@ -465,6 +466,7 @@ class MainWindow(QMainWindow):
         # Manufacturing
         mfg_menu = menubar.addMenu("&Manufacturing")
         mfg_menu.addAction("Toolpath Preview…", self.show_toolpath_preview_action)
+        mfg_menu.addAction("Multi-Setup Program…", self.show_multi_setup_action)
         mfg_menu.addAction("Clear Toolpath Overlay", self.clear_toolpath_overlay)
 
     def add_cube(self) -> None:
@@ -650,6 +652,18 @@ class MainWindow(QMainWindow):
             return
         show_toolpath_preview(job, parent=self, viewport=self.viewport)
         self.statusBar().showMessage("Toolpath preview open (use 'Show in 3D Viewport')")
+
+    def show_multi_setup_action(self) -> None:
+        """Open multi-setup program dialog and optionally preview G-code."""
+        prog = show_multi_setup_dialog(self)
+        if prog is not None:
+            gcode = prog.generate()
+            self.statusBar().showMessage(
+                f"Multi-setup '{prog.name}' generated ({len(prog.entries)} jobs, {prog.estimated_length:.0f} mm)"
+            )
+            # Could open a simple text dialog; for now status is enough
+        else:
+            self.statusBar().showMessage("Multi-setup cancelled")
 
     def clear_toolpath_overlay(self) -> None:
         """Clear any toolpath overlay from the viewport."""
