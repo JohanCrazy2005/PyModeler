@@ -1,0 +1,35 @@
+# Rest-Machining Residual Calculation Research
+
+## Sources
+- Autodesk Fusion 360 Help: Rest Roughing a 2D Pocket – enable Rest Machining and supply the previous tool diameter so the new operation only machines material the prior larger tool could not reach (primarily corners and narrow regions).
+- Fusion Stock tab “From preceding setup” + Continue Rest Machining for transferring remaining stock between setups.
+- FreeCAD CAM / Path workbench discussions and residual-area prototypes: compute the difference between the target pocket and the area already swept by previous toolpaths.
+- Siemens SINUMERIK residual material detection: residual is calculated from the previous milling cutter diameter; finishing allowance is excluded.
+- Planex2d pocket example: residual area after a tool sweep is the four corner regions ≈ 4 * r² * (1 - π/4).
+
+## Key Concepts
+1. **Purpose**: Avoid machining air. A finish or smaller-tool operation should only cut the leftover stock from a prior larger tool.
+2. **Simple 2D rectangular case** (current PyModeler scope):
+   - Previous tool of radius R_prev leaves uncut material in the four corners of a rectangular pocket.
+   - The exact residual per corner is a square of side R_prev minus a quarter-circle of radius R_prev.
+   - Residual area per corner = R_prev² * (1 - π/4); total residual area = 4 * that.
+   - A smaller current tool (R_curr < R_prev) can clean those corners.
+3. **Practical stub**:
+   - Provide `compute_rest_residuals(width, height, previous_tool_diameter, current_tool_diameter)` that returns:
+     - residual area estimate
+     - four corner regions described as small rectangles or circular-segment approximations that a rest operation can target.
+   - Optional flags on ToolpathJob: `rest_machining` (bool) and `previous_tool_diameter`.
+4. **Limitations of early stub**:
+   - No full stock simulation or Boolean residual mesh.
+   - No island/boss handling yet.
+   - Suitable for rectangular pockets only.
+
+## Implementation Plan (this increment)
+- Research note (this file).
+- Extend `toolpath.schema.json` with optional `rest_machining` (boolean) and `previous_tool_diameter` (number ≥ 0).
+- Pure function `compute_rest_residuals(...)` in `toolpath.py`.
+- Unit tests covering area formula, zero residual when tools equal, and corner region output.
+- Wire the fields into `ToolpathJob` so they round-trip and validate.
+- Update CHECKLIST / PLAN / NEXT_STEPS.
+
+Last researched: 2026-12-06
