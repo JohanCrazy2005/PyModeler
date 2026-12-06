@@ -13,6 +13,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - CAM: multi-setup / multi-part programs (combine several ToolpathJobs with distinct work offsets into a single posted program).
 - Multi-setup UI dialog available under Manufacturing menu.
 - Geometry kernel evaluation complete: pure-Python mesh + optional manifold3d (or trueform) is the recommended path; full B-Rep deferred.
+- CAM polish: ToolpathJob now carries tool_number; MultiSetupProgram emits proper tool-change sequences; create_rough_finish_pair helper available.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -20,3 +21,5 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Phase 5–6: Constraint solver, mates, Sweep/Loft/Pattern, CAM — Sweep, Loft, Pattern, and basic CAM helpers restored.
 
 Progress is incremental. Always validate against schemas/ and keep main green.
+
+Last updated: 2026-12-06

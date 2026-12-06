@@ -3,16 +3,16 @@
 Living document. Highest-value concrete tasks first.
 
 ## Immediate (next run)
-- [x] UI exposure for branched flat-pattern generation / preview (Manufacturing → Branched Flat Pattern… dialog with sample tree, generate, DXF text).  # done 2026-12-05
-- [x] Optional geometry kernel evaluation (if pure-Python limits become blocking).  # done 2026-12-05: research note + status reporter; mesh+manifold recommended
-- [ ] Further CAM polish (rest machining, rough/finish sequencing, better tool-change handling).
+- [x] Further CAM polish (rest machining, rough/finish sequencing, better tool-change handling).  # done 2026-12-06: tool_number + M05/M06 sequences + create_rough_finish_pair
 - [ ] Stock visualization refinements and multi-body sheet-metal UI polish.
 - [ ] Interactive flat-pattern canvas preview (beyond text).
+- [ ] Optional trueform Boolean engine preference if packaging remains stable.
+- [ ] Basic rest-machining residual calculation (finish only leftover stock from prior tool).
 
 ## Next priorities
-1. Further CAM polish (rest machining, rough/finish sequencing, better tool-change handling).
-2. Stock visualization refinements and multi-body sheet-metal UI polish.
-3. Interactive flat-pattern canvas preview (beyond text).
+1. Stock visualization refinements and multi-body sheet-metal UI polish.
+2. Interactive flat-pattern canvas preview (beyond text).
+3. Basic rest-machining residual calculation.
 4. Optional trueform Boolean engine preference if packaging remains stable.
 
 ## Process reminder

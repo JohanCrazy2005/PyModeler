@@ -84,8 +84,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Toolpath preview overlay in the 3D viewport (2D dialog preview remains available)
 - [x] Wire 3D toolpath overlay into main UI (Show in 3D Viewport button in ToolpathPreviewDialog + Manufacturing menu)
 - [x] Interactive toolpath parameter dialogs (feed, stepover, depth of cut, lead-in/out, adaptive, etc.) with live regenerate
+- [x] CAM polish: tool_number on ToolpathJob + proper M05/M06/S M03 tool-change sequences in MultiSetupProgram + create_rough_finish_pair helper
 
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-05 (geometry kernel evaluation: mesh+manifold strategy confirmed; CHECKLIST restored from prior state)
+Last updated: 2026-12-06 (CAM polish: tool_number, improved tool changes, rough/finish pair)
