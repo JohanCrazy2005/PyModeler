@@ -1,14 +1,14 @@
 """Dialog for generating and previewing branched sheet-metal flat patterns.
 
-Includes a simple QPainter canvas that draws the generated polylines
-so the user can see the flat pattern geometrically, not just as text.
+Includes an interactive QPainter canvas with zoom/pan, arc highlighting,
+and dimension labels for flange lengths.
 """
 from __future__ import annotations
 
 from typing import Optional, List, Tuple
 
-from PyQt6.QtCore import Qt, QPointF
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import Qt, QPointF, QPoint
+from PyQt6.QtGui import QColor, QPainter, QPen, QFont, QWheelEvent, QMouseEvent
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -27,7 +27,11 @@ from pymodeler.core.sheet_metal import generate_branched_flat_pattern, export_br
 
 
 class FlatPatternCanvas(QWidget):
-    """Minimal canvas that draws polylines from a flat-pattern dict."""
+    """Interactive canvas that draws polylines and arcs from a flat-pattern dict.
+
+    Supports mouse-wheel zoom (centered on cursor) and drag-to-pan.
+    Straight flanges get dimension labels; bend arcs are highlighted.
+    """
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -37,20 +41,33 @@ class FlatPatternCanvas(QWidget):
         pal = self.palette()
         pal.setColor(self.backgroundRole(), QColor(250, 250, 250))
         self.setPalette(pal)
+        self.setMouseTracking(True)
+
+        # View transform: user scale + pan offset (screen pixels)
+        self._user_scale = 1.0
+        self._pan = QPointF(0.0, 0.0)
+        self._dragging = False
+        self._last_mouse = QPoint()
+        self._fit_scale = 1.0
+        self._fit_origin = QPointF(0.0, 0.0)
 
     def set_pattern(self, pattern: Optional[dict]) -> None:
         self.pattern = pattern
+        self.reset_view()
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if not self.pattern or not self.pattern.get("polylines"):
-            painter.setPen(QColor(140, 140, 140))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No pattern generated")
-            return
+    def reset_view(self) -> None:
+        """Fit the pattern to the current widget size and reset pan/zoom."""
+        self._user_scale = 1.0
+        self._pan = QPointF(0.0, 0.0)
+        self._compute_fit()
+        self.update()
 
-        # Collect all points for bounding box
+    def _compute_fit(self) -> None:
+        if not self.pattern or not self.pattern.get("polylines"):
+            self._fit_scale = 1.0
+            self._fit_origin = QPointF(self.width() / 2.0, self.height() / 2.0)
+            return
         all_pts: List[Tuple[float, float]] = []
         for poly in self.pattern["polylines"]:
             all_pts.extend(poly)
@@ -62,32 +79,112 @@ class FlatPatternCanvas(QWidget):
         min_y, max_y = min(ys), max(ys)
         span_x = max(max_x - min_x, 1e-3)
         span_y = max(max_y - min_y, 1e-3)
-
-        margin = 20
-        avail_w = self.width() - 2 * margin
-        avail_h = self.height() - 2 * margin
-        scale = min(avail_w / span_x, avail_h / span_y)
+        margin = 40
+        avail_w = max(self.width() - 2 * margin, 10)
+        avail_h = max(self.height() - 2 * margin, 10)
+        self._fit_scale = min(avail_w / span_x, avail_h / span_y)
         cx = (min_x + max_x) / 2.0
         cy = (min_y + max_y) / 2.0
-        origin_x = self.width() / 2.0 - cx * scale
-        origin_y = self.height() / 2.0 + cy * scale
+        self._fit_origin = QPointF(
+            self.width() / 2.0 - cx * self._fit_scale,
+            self.height() / 2.0 + cy * self._fit_scale,
+        )
 
-        def to_screen(px: float, py: float) -> QPointF:
-            return QPointF(origin_x + px * scale, origin_y - py * scale)
+    def _to_screen(self, px: float, py: float) -> QPointF:
+        scale = self._fit_scale * self._user_scale
+        ox = self._fit_origin.x() + self._pan.x()
+        oy = self._fit_origin.y() + self._pan.y()
+        return QPointF(ox + px * scale, oy - py * scale)
 
-        painter.setPen(QPen(QColor(30, 90, 180), 1.8))
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        if not self.pattern or not self.pattern.get("polylines"):
+            painter.setPen(QColor(140, 140, 140))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No pattern generated\n(Wheel=zoom, drag=pan)")
+            return
+
+        # Recompute fit if size changed significantly
+        self._compute_fit()
+
+        # Draw arcs first (highlighted, thicker)
+        arc_pen = QPen(QColor(200, 80, 40), 2.4)
+        painter.setPen(arc_pen)
+        for arc in self.pattern.get("arcs", []):
+            # Prefer sampled points from matching polyline if available; otherwise approximate
+            # For now draw using the stored sampled polylines that follow each arc.
+            pass  # arcs are already in polylines; we highlight by length later
+
+        # Draw all polylines; color short ones (likely arcs) differently
         for poly in self.pattern["polylines"]:
             if len(poly) < 2:
                 continue
+            is_arc = len(poly) > 3  # sampled arcs have more points
+            pen = QPen(QColor(200, 80, 40) if is_arc else QColor(30, 90, 180), 2.0 if is_arc else 1.6)
+            painter.setPen(pen)
             for i in range(len(poly) - 1):
-                p1 = to_screen(*poly[i])
-                p2 = to_screen(*poly[i + 1])
+                p1 = self._to_screen(*poly[i])
+                p2 = self._to_screen(*poly[i + 1])
                 painter.drawLine(p1, p2)
 
-        # Simple length label
+        # Dimension labels on straight flanges (exactly 2 points)
+        font = QFont()
+        font.setPointSize(8)
+        painter.setFont(font)
+        painter.setPen(QColor(40, 40, 40))
+        for poly in self.pattern["polylines"]:
+            if len(poly) == 2:
+                p1, p2 = poly
+                mid_x = (p1[0] + p2[0]) / 2.0
+                mid_y = (p1[1] + p2[1]) / 2.0
+                length = ((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2) ** 0.5
+                sp = self._to_screen(mid_x, mid_y)
+                painter.drawText(int(sp.x()) + 4, int(sp.y()) - 4, f"{length:.1f}")
+
+        # Overall developed length
         total = self.pattern.get("total_length", 0)
         painter.setPen(QColor(80, 80, 80))
-        painter.drawText(8, 16, f"Developed length: {total:.1f}")
+        painter.drawText(8, 16, f"Developed length: {total:.1f}   (zoom {self._user_scale:.2f}x)")
+
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802
+        delta = event.angleDelta().y()
+        factor = 1.15 if delta > 0 else 1 / 1.15
+        # Zoom toward cursor
+        mouse = event.position()
+        old_scale = self._user_scale
+        self._user_scale = max(0.1, min(20.0, self._user_scale * factor))
+        # Adjust pan so the point under cursor stays fixed
+        scale_ratio = self._user_scale / old_scale
+        self._pan = QPointF(
+            mouse.x() - scale_ratio * (mouse.x() - self._pan.x()),
+            mouse.y() - scale_ratio * (mouse.y() - self._pan.y()),
+        )
+        self.update()
+        event.accept()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._dragging = True
+            self._last_mouse = event.pos()
+            event.accept()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if self._dragging:
+            delta = event.pos() - self._last_mouse
+            self._pan += QPointF(delta.x(), delta.y())
+            self._last_mouse = event.pos()
+            self.update()
+            event.accept()
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._dragging = False
+            event.accept()
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        self.reset_view()
+        event.accept()
 
 
 class BranchedFlatPatternDialog(QDialog):
@@ -119,6 +216,10 @@ class BranchedFlatPatternDialog(QDialog):
         sample_btn = QPushButton("Load sample Y-tree")
         sample_btn.clicked.connect(self._load_sample)
         form.addRow(sample_btn)
+
+        fit_btn = QPushButton("Fit view")
+        fit_btn.clicked.connect(self._fit_view)
+        form.addRow(fit_btn)
         layout.addLayout(form)
 
         self.tree_view = QTextEdit()
@@ -151,6 +252,9 @@ class BranchedFlatPatternDialog(QDialog):
         dxf_btn.clicked.connect(self._export_dxf)
         buttons.addButton(dxf_btn, QDialogButtonBox.ButtonRole.ActionRole)
         layout.addWidget(buttons)
+
+    def _fit_view(self) -> None:
+        self.canvas.reset_view()
 
     def _load_sample(self) -> None:
         sample = {

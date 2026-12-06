@@ -15,7 +15,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Geometry kernel evaluation complete: pure-Python mesh + optional manifold3d (or trueform) is the recommended path; full B-Rep deferred.
 - CAM polish: ToolpathJob now carries tool_number; MultiSetupProgram emits proper tool-change sequences; create_rough_finish_pair helper available.
 - Stock visualization: 3D viewport overlay now draws semi-transparent filled faces plus wireframe edges.
-- Sheet-metal: BranchedFlatPatternDialog includes a QPainter canvas that draws the generated polylines.
+- Sheet-metal: BranchedFlatPatternDialog includes an interactive QPainter canvas with zoom/pan (wheel + drag), arc highlighting, flange length dimension labels, and fit-view controls.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -24,4 +24,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-06 (stock visualization refinements + flat-pattern canvas)
+Last updated: 2026-12-06 (flat-pattern canvas zoom/pan + dimension labels)

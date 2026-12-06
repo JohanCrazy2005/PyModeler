@@ -78,5 +78,24 @@ def test_flat_pattern_canvas_accepts_pattern():
     pat = generate_branched_flat_pattern(tree)
     canvas.set_pattern(pat)
     assert canvas.pattern is not None
+    canvas.reset_view()
+    assert canvas._user_scale == 1.0
     canvas.set_pattern(None)
     assert canvas.pattern is None
+
+
+def test_flat_pattern_canvas_zoom_pan_api():
+    """Zoom and pan attributes can be adjusted and reset."""
+    try:
+        from pymodeler.ui.branched_flat_pattern_dialog import FlatPatternCanvas
+    except Exception:
+        pytest.skip("Qt/OpenGL not available in this environment")
+    canvas = FlatPatternCanvas()
+    tree = {"length": 20, "children": [{"bend_angle_deg": 90, "node": {"length": 10}}]}
+    pat = generate_branched_flat_pattern(tree)
+    canvas.set_pattern(pat)
+    canvas._user_scale = 2.0
+    canvas._pan = canvas._pan  # just touch
+    canvas.reset_view()
+    assert canvas._user_scale == pytest.approx(1.0)
+    assert canvas.pattern is not None

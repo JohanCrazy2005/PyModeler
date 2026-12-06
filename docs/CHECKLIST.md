@@ -87,8 +87,9 @@ Living checklist. Mark [x] when complete and tested.
 - [x] CAM polish: tool_number on ToolpathJob + proper M05/M06/S M03 tool-change sequences in MultiSetupProgram + create_rough_finish_pair helper
 - [x] Stock visualization refinements (filled semi-transparent faces + edges in 3D viewport overlay)
 - [x] Multi-body sheet-metal UI polish (interactive QPainter canvas preview of branched flat pattern)
+- [x] Interactive flat-pattern canvas further polish (zoom/pan via wheel+drag, arc highlighting, flange dimension labels, fit-view button + double-click reset)
 
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-06 (stock viz refinements + flat-pattern canvas preview)
+Last updated: 2026-12-06 (flat-pattern canvas zoom/pan + dimension labels)
