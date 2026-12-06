@@ -14,6 +14,7 @@ This folder holds structured research on features of parametric CAD and design-t
 - `dxf-export.md` – DXF export stub using ezdxf for sketches and closed profiles.
 - `sheet-metal.md` – Sheet-metal rules (thickness, bend radius, K-factor), flanges, flat patterns, nesting concepts (Fusion / Onshape / Mozaik).
 - `geometry-kernel.md` – Evaluation of mesh Boolean engines (manifold3d, trueform) vs full B-Rep kernels (CadQuery/build123d). Recommendation: keep pure-Python mesh + optional manifold3d.
+- `cam-polish.md` – Tool-change sequences, rough/finish sequencing, and rest-machining concepts.
 - Legacy notes (from earlier Blender-focused research): `blender-core-features.md`, `extrude-operator.md`, `inset-operator.md`, `viewport-essentials.md`.
 
-Last updated: 2026-12-05 (geometry-kernel evaluation added)
+Last updated: 2026-12-06 (CAM polish: tool changes + rough/finish)
