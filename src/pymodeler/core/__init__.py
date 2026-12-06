@@ -30,7 +30,7 @@ from .parameters import (
     ParameterEvaluationError,
     validate_parameter_data,
 )
-from .boolean import mesh_boolean, BooleanError
+from .boolean import mesh_boolean, BooleanError, get_geometry_kernel_status
 from .features import (
     ExtrudeFeature,
     RevolveFeature,
@@ -182,6 +182,7 @@ __all__ = [
     "validate_part_data",
     "mesh_boolean",
     "BooleanError",
+    "get_geometry_kernel_status",
     "MaterialStore",
     "MaterialValidationError",
     "validate_material_data",
