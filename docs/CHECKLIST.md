@@ -89,8 +89,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Multi-body sheet-metal UI polish (interactive QPainter canvas preview of branched flat pattern)
 - [x] Interactive flat-pattern canvas further polish (zoom/pan via wheel+drag, arc highlighting, flange dimension labels, fit-view button + double-click reset)
 - [x] Basic rest-machining residual calculation (corner residual area + regions for rectangular pockets)
+- [x] CAM polish completion: flexible MultiSetupProgram entries, proper M06 Tn sequences, rough/finish pair with rest_machining flag on finish job
 
-- [x] Bend table generation (BA/BD for common angles) + CSV export
-- [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
-
-Last updated: 2026-12-06 (basic rest-machining residual calculation)
+Last updated: 2026-12-06 (CAM polish completion + rest residual tests)

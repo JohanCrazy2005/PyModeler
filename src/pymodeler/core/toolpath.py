@@ -342,36 +342,105 @@ class MultiSetupProgram:
 
     def __init__(
         self,
-        jobs: Sequence[Tuple[ToolpathJob, int, str]],
+        entries: Sequence[Union[Tuple[ToolpathJob, int], Tuple[ToolpathJob, int, Optional[str]]]],
         name: str = "MultiSetup",
+        id: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> None:
+        self.id = id or str(uuid.uuid4())
         self.name = name
-        self.jobs = list(jobs)  # (job, work_offset, label)
+        self.entries: List[Tuple[ToolpathJob, int, str]] = []
+        for item in entries:
+            if len(item) == 2:
+                job, offset = item
+                label = job.name
+            else:
+                job, offset, label = item
+                label = label or job.name
+            if not (1 <= offset <= 9):
+                raise ToolpathValidationError(f"work_offset must be 1-9, got {offset}")
+            self.entries.append((job, offset, label))
+        self.metadata = metadata or {}
         self.gcode = ""
         self.estimated_length = 0.0
+        self.generated_at: Optional[str] = None
+        self.validate()
+
+    def validate(self) -> None:
+        data = self.to_dict()
+        validate_multi_setup_data(data)
+
+    def to_dict(self) -> Dict[str, Any]:
+        jobs = []
+        for job, offset, label in self.entries:
+            entry: Dict[str, Any] = {"job": job.to_dict(), "work_offset": offset}
+            if label and label != job.name:
+                entry["comment"] = label
+            jobs.append(entry)
+        d: Dict[str, Any] = {
+            "id": self.id,
+            "name": self.name,
+            "jobs": jobs,
+            "estimated_length": self.estimated_length,
+            "metadata": self.metadata,
+        }
+        if self.gcode:
+            d["gcode"] = self.gcode
+        if self.generated_at:
+            d["generated_at"] = self.generated_at
+        return d
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "MultiSetupProgram":
+        validate_multi_setup_data(data)
+        entries = []
+        for item in data["jobs"]:
+            job = ToolpathJob.from_dict(item["job"])
+            entries.append((job, item["work_offset"], item.get("comment")))
+        prog = cls(
+            entries,
+            name=data.get("name", "MultiSetup"),
+            id=data.get("id"),
+            metadata=data.get("metadata"),
+        )
+        prog.gcode = data.get("gcode", "")
+        prog.estimated_length = data.get("estimated_length", 0.0)
+        prog.generated_at = data.get("generated_at")
+        return prog
 
     def generate(self) -> str:
         lines = [f"( {self.name} )", "G21 G90 G17"]
         current_tool = None
-        for job, offset, label in self.jobs:
+        for job, offset, label in self.entries:
             if job.tool_number != current_tool:
                 if current_tool is not None:
                     lines.append("M05")
-                lines.append(f"T{job.tool_number} M06")
+                lines.append(f"M06 T{job.tool_number}")
                 lines.append(f"S{job.spindle_speed} M03")
+                lines.append(f"(T{job.tool_number} diam {job.tool_diameter:.2f})")
                 current_tool = job.tool_number
             lines.append(f"( {label} WCS G{53 + offset} )")
             # Embed the job's path roughly
             job.generate()
             # Skip header of job gcode and append body
             for line in job.gcode.splitlines():
-                if line.startswith("(") or line.startswith("G21") or line.startswith("T") or line.startswith("S") or line.startswith("M30"):
+                if (
+                    line.startswith("(")
+                    or line.startswith("G21")
+                    or line.startswith("G90")
+                    or line.startswith("G17")
+                    or line.startswith("T")
+                    or line.startswith("S")
+                    or line.startswith("M05")
+                    or line.startswith("M30")
+                ):
                     continue
                 lines.append(line)
             self.estimated_length += job.estimated_length
         lines.append("M05")
         lines.append("M30")
         self.gcode = "\n".join(lines) + "\n"
+        self.generated_at = datetime.now(timezone.utc).isoformat()
         return self.gcode
 
 
@@ -379,30 +448,37 @@ def create_rough_finish_pair(
     width: float,
     height: float,
     depth: float,
-    rough_tool: float = 8.0,
-    finish_tool: float = 6.0,
+    rough_tool_diameter: float = 8.0,
+    finish_tool_diameter: float = 6.0,
     name_prefix: str = "Part",
 ) -> Tuple[ToolpathJob, ToolpathJob]:
-    """Create a rough + finish pair of ToolpathJobs."""
+    """Create a rough + finish pair of ToolpathJobs.
+
+    Rough uses a larger tool and full pocket strategy.
+    Finish uses a smaller tool with tighter stepover for cleanup.
+    """
     rough = ToolpathJob(
         operation="pocket",
         width=width,
         height=height,
         depth=depth,
-        tool_diameter=rough_tool,
+        tool_diameter=rough_tool_diameter,
         strategy="concentric",
         tool_number=1,
         name=f"{name_prefix} Rough",
     )
     finish = ToolpathJob(
-        operation="contour",
+        operation="pocket",
         width=width,
         height=height,
         depth=depth,
-        tool_diameter=finish_tool,
+        tool_diameter=finish_tool_diameter,
         strategy="concentric",
+        stepover_fraction=0.3,
         tool_number=2,
         name=f"{name_prefix} Finish",
+        rest_machining=True,
+        previous_tool_diameter=rough_tool_diameter,
     )
     return rough, finish
 

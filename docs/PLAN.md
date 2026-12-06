@@ -17,6 +17,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Stock visualization: 3D viewport overlay now draws semi-transparent filled faces plus wireframe edges.
 - Sheet-metal: BranchedFlatPatternDialog includes an interactive QPainter canvas with zoom/pan (wheel + drag), arc highlighting, flange length dimension labels, and fit-view controls.
 - CAM: basic rest-machining residual calculation for rectangular pockets (compute_rest_residuals + optional ToolpathJob fields).
+- CAM polish completion: MultiSetupProgram accepts flexible entry tuples, emits M06 Tn, and create_rough_finish_pair sets rest_machining on the finish job.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -25,4 +26,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-06 (basic rest-machining residual calculation)
+Last updated: 2026-12-06 (CAM polish completion + rest residual tests)
