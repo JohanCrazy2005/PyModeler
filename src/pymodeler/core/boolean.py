@@ -169,8 +169,13 @@ def mesh_boolean(
 
     try:
         import trimesh
-        # Prefer manifold engine when available
+        # Prefer trueform (if installed and packaging stable), then manifold3d, then trimesh default
         engines_to_try = []
+        try:
+            import trueform  # noqa: F401
+            engines_to_try.append("trueform")
+        except ImportError:
+            pass
         try:
             import manifold3d  # noqa: F401
             engines_to_try.append("manifold")
@@ -271,7 +276,7 @@ def get_geometry_kernel_status() -> dict:
         "manifold3d": False,
         "trueform": False,
         "recommended_action": "pip install manifold3d  # for robust mesh Booleans",
-        "notes": "Pure-Python mesh + optional manifold3d is the current strategy. Full B-Rep (CadQuery/build123d) is optional later if analytic fidelity is required.",
+        "notes": "Pure-Python mesh + optional trueform/manifold3d is the current strategy. trueform preferred when installed. Full B-Rep (CadQuery/build123d) is optional later if analytic fidelity is required.",
     }
     try:
         import trimesh  # noqa: F401

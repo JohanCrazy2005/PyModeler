@@ -33,3 +33,8 @@
 - Update CHECKLIST / PLAN / NEXT_STEPS.
 
 Last researched: 2026-12-06
+
+## Increment 2026-12-06 (residual-only toolpaths)
+- When `rest_machining=True` and a previous tool diameter is set, `ToolpathJob.generate()` now skips the full rectangular pocket path and emits small square clearing paths for each of the four residual corner regions returned by `compute_rest_residuals`.
+- Residual area is still based on the previous tool radius (square-minus-quarter-circle). If the current tool is not smaller, residual is reported as zero and no corner paths are emitted.
+- trueform is now preferred over manifold3d in `mesh_boolean` when the optional package is installed.

@@ -19,6 +19,8 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - CAM: basic rest-machining residual calculation for rectangular pockets (compute_rest_residuals + optional ToolpathJob fields).
 - CAM polish completion: MultiSetupProgram accepts flexible entry tuples, emits M06 Tn, and create_rough_finish_pair sets rest_machining on the finish job.
 - Stock visualization: 3D viewport overlay supports multi-body stock boxes and optional dimension leader lines with ticks.
+- CAM: rest-machining jobs now generate residual-only corner clearing paths instead of full pockets when rest_machining is enabled.
+- Boolean: trueform is preferred over manifold3d when the optional package is installed.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -27,4 +29,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-06 (stock visualization multi-body + dimension lines)
+Last updated: 2026-12-06 (rest residual-only toolpaths + trueform Boolean preference)

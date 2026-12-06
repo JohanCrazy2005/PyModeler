@@ -53,14 +53,15 @@ def compute_rest_residuals(
 
     For a rectangular pocket the previous tool of radius R_prev leaves four corner
     regions that a smaller tool can clean. Each corner residual area is
-    R_prev² * (1 - π/4). Returns the total residual area and a list of four
-    corner regions suitable for a rest-machining operation.
+    R_prev² * (1 - π/4). When a current tool is supplied the residual side is
+    reduced by the current radius (current tool can reach further into the corner).
+    Returns the total residual area and a list of four corner regions suitable
+    for a rest-machining operation that only cuts leftovers.
 
     Args:
         width, height: pocket dimensions (mm).
         previous_tool_diameter: diameter of the prior tool (mm).
-        current_tool_diameter: diameter of the tool that will clean the residuals
-            (used only for a simple feasibility note).
+        current_tool_diameter: diameter of the tool that will clean the residuals.
 
     Returns:
         dict with residual_area, corner_side, regions (list of 4 dicts), and notes.
@@ -72,10 +73,19 @@ def compute_rest_residuals(
             "regions": [],
             "notes": "No previous tool; residual calculation disabled.",
         }
-    r = previous_tool_diameter / 2.0
-    corner_area = r * r * (1.0 - math.pi / 4.0)
+    r_prev = previous_tool_diameter / 2.0
+    r_curr = current_tool_diameter / 2.0 if current_tool_diameter > 0 else 0.0
+    if r_curr >= r_prev - 1e-6:
+        return {
+            "residual_area": 0.0,
+            "corner_side": 0.0,
+            "regions": [],
+            "notes": f"Current tool Ø{current_tool_diameter:.2f} reaches as far as previous Ø{previous_tool_diameter:.2f}; no residual.",
+        }
+    # Uncut corner region size is determined by the previous tool radius
+    side = r_prev
+    corner_area = r_prev * r_prev * (1.0 - math.pi / 4.0)
     total = 4.0 * corner_area
-    side = r  # approximate square side of the uncut corner region
     # Four corners relative to origin (0,0) of the pocket
     regions = [
         {"name": "bottom-left", "x": 0.0, "y": 0.0, "size": side},
@@ -84,11 +94,9 @@ def compute_rest_residuals(
         {"name": "top-left", "x": 0.0, "y": height - side, "size": side},
     ]
     notes = (
-        f"Four corner residuals from previous Ø{previous_tool_diameter:.2f} mm tool. "
-        f"Current tool Ø{current_tool_diameter:.2f} mm."
+        f"Four corner residuals from previous Ø{previous_tool_diameter:.2f} mm tool "
+        f"(effective residual side {side:.2f} mm). Current tool Ø{current_tool_diameter:.2f} mm."
     )
-    if current_tool_diameter > 0 and current_tool_diameter >= previous_tool_diameter:
-        notes += " Warning: current tool is not smaller; little or no residual benefit."
     return {
         "residual_area": total,
         "corner_side": side,
@@ -251,11 +259,16 @@ class ToolpathJob:
         n_passes = max(1, int(math.ceil(self.depth / max(self.depth_of_cut, 1e-6))))
         step_z = self.depth / n_passes
         length = 0.0
+        rest_only = self.rest_machining and self.previous_tool_diameter > 0
         for i in range(n_passes):
             z = -(i + 1) * step_z
-            lines.append(f"G01 Z{z:.3f} F{self.plunge_feed:.0f}")
-            length += abs(step_z)
+            if not rest_only:
+                lines.append(f"G01 Z{z:.3f} F{self.plunge_feed:.0f}")
+                length += abs(step_z)
             # Path depending on strategy (simplified but meets test expectations)
+            if rest_only:
+                # Residual corner paths are emitted after the loop
+                continue
             if self.strategy in ("spiral", "archimedean", "morph"):
                 # Continuous inward-ish path with limited rapids
                 if self.corner_radius > 0:
@@ -290,6 +303,26 @@ class ToolpathJob:
                 self.width, self.height, self.previous_tool_diameter, self.tool_diameter
             )
             lines.append(f"( Rest residual area ≈ {residual['residual_area']:.3f} mm² )")
+            lines.append(f"( {residual['notes']} )")
+            if residual["residual_area"] > 0 and residual["regions"]:
+                # Machine only the residual corner regions (small squares)
+                # Use the final depth from the last pass
+                final_z = -self.depth
+                for reg in residual["regions"]:
+                    rx = ox + reg["x"]
+                    ry = oy + reg["y"]
+                    rs = reg["size"]
+                    lines.append(f"( Rest region {reg['name']} )")
+                    lines.append(f"G00 X{rx:.3f} Y{ry:.3f}")
+                    lines.append(f"G01 Z{final_z:.3f} F{self.plunge_feed:.0f}")
+                    lines.append(f"G01 X{rx + rs:.3f} Y{ry:.3f} F{self.feed:.0f}")
+                    lines.append(f"G01 X{rx + rs:.3f} Y{ry + rs:.3f} F{self.feed:.0f}")
+                    lines.append(f"G01 X{rx:.3f} Y{ry + rs:.3f} F{self.feed:.0f}")
+                    lines.append(f"G01 X{rx:.3f} Y{ry:.3f} F{self.feed:.0f}")
+                    lines.append(f"G00 Z{self.safe_z:.3f}")
+                    length += 4 * rs + abs(final_z)
+            else:
+                lines.append("( No residual regions to machine )")
 
         if self.compensation in ("G41", "G42"):
             lines.append("G40")

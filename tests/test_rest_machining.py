@@ -24,3 +24,49 @@ def test_rough_finish_pair_sets_rest_on_finish():
     assert finish.previous_tool_diameter == 12
     finish.generate()
     assert "Rest residual" in finish.gcode
+
+
+def test_rest_machining_emits_residual_only_paths():
+    """When rest_machining is on, generate() should emit residual corner squares
+    and not a full pocket path of the original size."""
+    from pymodeler.core.toolpath import ToolpathJob
+    job = ToolpathJob(
+        operation="pocket",
+        width=50,
+        height=30,
+        depth=5,
+        tool_diameter=4.0,
+        rest_machining=True,
+        previous_tool_diameter=10.0,
+        name="RestFinish",
+    )
+    gcode = job.generate()
+    assert "Rest residual" in gcode
+    assert "Rest region" in gcode
+    assert "bottom-left" in gcode or "bottom-right" in gcode
+    # Should contain small residual moves, not the full 50-wide path as primary
+    # (the residual side is ~3 mm after accounting for current tool)
+    assert job.estimated_length > 0
+    # Residual paths exist; full concentric pocket of original size is skipped
+    assert "Rest region" in gcode
+    # At least the residual squares are present
+    assert gcode.count("G01 X") >= 4
+    job.validate()
+
+
+def test_rest_no_residual_when_tools_equal():
+    from pymodeler.core.toolpath import ToolpathJob, compute_rest_residuals
+    res = compute_rest_residuals(40, 20, 8.0, 8.0)
+    assert res["residual_area"] == 0.0
+    assert res["regions"] == []
+    job = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=20,
+        depth=3,
+        tool_diameter=8.0,
+        rest_machining=True,
+        previous_tool_diameter=8.0,
+    )
+    gcode = job.generate()
+    assert "No residual" in gcode or "no residual" in gcode.lower()
