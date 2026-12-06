@@ -165,6 +165,17 @@
       "maximum": 99,
       "default": 1,
       "description": "Tool number for multi-setup programs and tool-change commands (M06 Tn). Default 1."
+    },
+    "rest_machining": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this job is a rest-machining operation that only targets residual material left by a previous larger tool."
+    },
+    "previous_tool_diameter": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0,
+      "description": "Diameter of the previous tool used for residual calculation when rest_machining is enabled. 0 = disabled."
     }
   }
 }
