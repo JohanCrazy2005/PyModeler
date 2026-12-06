@@ -179,11 +179,13 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
             [np.array([x, y, z], dtype=np.float32) for x, y in seg]
             for seg in segments_2d if len(seg) >= 2
         ]
-        self.update()
+        if hasattr(self, "update"):
+            self.update()
 
     def clear_toolpath_overlay(self) -> None:
         self.toolpath_segments_3d = []
-        self.update()
+        if hasattr(self, "update"):
+            self.update()
 
     def set_stock_overlay(self, width, height, depth, origin_x=0.0, origin_y=0.0,
                           origin_z=0.0, z_top=None) -> None:
@@ -191,11 +193,13 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         top = float(z_top) if z_top is not None else float(origin_z)
         self.stock_box = (float(origin_x), float(origin_y), top,
                           float(width), float(height), float(depth))
-        self.update()
+        if hasattr(self, "update"):
+            self.update()
 
     def clear_stock_overlay(self) -> None:
         self.stock_box = None
-        self.update()
+        if hasattr(self, "update"):
+            self.update()
 
     def initializeGL(self) -> None:
         if not HAS_MODERNGL:
@@ -205,11 +209,11 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
             self._ctx.enable(moderngl.DEPTH_TEST)
             self._prog_unlit = self._ctx.program(
                 vertex_shader="""#version 330
-                    in vec3 in_pos; in vec3 in_color; uniform mat4 mvp; out vec3 v_color;
+                    in vec3 in_pos; in vec4 in_color; uniform mat4 mvp; out vec4 v_color;
                     void main() { gl_Position = mvp * vec4(in_pos, 1.0); v_color = in_color; }""",
                 fragment_shader="""#version 330
-                    in vec3 v_color; out vec4 f_color;
-                    void main() { f_color = vec4(v_color, 1.0); }""",
+                    in vec4 v_color; out vec4 f_color;
+                    void main() { f_color = v_color; }""",
             )
         except Exception:
             self._ctx = None
@@ -222,38 +226,75 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         if self._ctx is None or self._prog_unlit is None or self.stock_box is None:
             return
         ox, oy, oz, w, h, d = self.stock_box
-        corners = [(ox, oy, oz), (ox+w, oy, oz), (ox+w, oy+h, oz), (ox, oy+h, oz),
-                   (ox, oy, oz-d), (ox+w, oy, oz-d), (ox+w, oy+h, oz-d), (ox, oy+h, oz-d)]
-        edges = [(0,1),(1,2),(2,3),(3,0),(4,5),(5,6),(6,7),(7,4),(0,4),(1,5),(2,6),(3,7)]
-        color = np.array([0.95, 0.65, 0.15], dtype=np.float32)
+        corners = [
+            (ox, oy, oz), (ox + w, oy, oz), (ox + w, oy + h, oz), (ox, oy + h, oz),
+            (ox, oy, oz - d), (ox + w, oy, oz - d), (ox + w, oy + h, oz - d), (ox, oy + h, oz - d),
+        ]
+        # Faces (two triangles each) for semi-transparent fill
+        faces = [
+            (0, 1, 2, 3),  # top
+            (4, 5, 6, 7),  # bottom
+            (0, 1, 5, 4),  # front
+            (3, 2, 6, 7),  # back
+            (0, 3, 7, 4),  # left
+            (1, 2, 6, 5),  # right
+        ]
+        fill_color = np.array([0.95, 0.70, 0.25, 0.25], dtype=np.float32)
+        tri_data = []
+        for f in faces:
+            # two triangles per quad
+            for idx in (f[0], f[1], f[2], f[0], f[2], f[3]):
+                tri_data.extend(corners[idx])
+                tri_data.extend(fill_color.tolist())
+        if tri_data:
+            arr = np.array(tri_data, dtype=np.float32)
+            vbo = self._ctx.buffer(arr.tobytes())
+            vao = self._ctx.vertex_array(self._prog_unlit, [(vbo, "3f 4f", "in_pos", "in_color")])
+            self._prog_unlit["mvp"].write(mvp.tobytes())
+            self._ctx.enable(moderngl.BLEND)
+            vao.render(moderngl.TRIANGLES)
+            self._ctx.disable(moderngl.BLEND)
+            vbo.release()
+            vao.release()
+
+        # Edges (wireframe) on top
+        edges = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4),
+                 (0, 4), (1, 5), (2, 6), (3, 7)]
+        edge_color = np.array([0.85, 0.50, 0.10, 1.0], dtype=np.float32)
         line_data = []
         for a, b in edges:
-            line_data.extend(corners[a]); line_data.extend(color.tolist())
-            line_data.extend(corners[b]); line_data.extend(color.tolist())
+            line_data.extend(corners[a])
+            line_data.extend(edge_color.tolist())
+            line_data.extend(corners[b])
+            line_data.extend(edge_color.tolist())
         arr = np.array(line_data, dtype=np.float32)
         vbo = self._ctx.buffer(arr.tobytes())
-        vao = self._ctx.vertex_array(self._prog_unlit, [(vbo, "3f 3f", "in_pos", "in_color")])
+        vao = self._ctx.vertex_array(self._prog_unlit, [(vbo, "3f 4f", "in_pos", "in_color")])
         self._prog_unlit["mvp"].write(mvp.tobytes())
         vao.render(moderngl.LINES)
-        vbo.release(); vao.release()
+        vbo.release()
+        vao.release()
 
     def _draw_toolpath_overlay(self, mvp) -> None:
         if self._ctx is None or self._prog_unlit is None or not self.toolpath_segments_3d:
             return
-        color = np.array([0.2, 0.9, 0.95], dtype=np.float32)
+        color = np.array([0.2, 0.9, 0.95, 1.0], dtype=np.float32)
         line_data = []
         for seg in self.toolpath_segments_3d:
             for i in range(len(seg) - 1):
-                line_data.extend(seg[i].tolist()); line_data.extend(color.tolist())
-                line_data.extend(seg[i+1].tolist()); line_data.extend(color.tolist())
+                line_data.extend(seg[i].tolist())
+                line_data.extend(color.tolist())
+                line_data.extend(seg[i + 1].tolist())
+                line_data.extend(color.tolist())
         if not line_data:
             return
         arr = np.array(line_data, dtype=np.float32)
         vbo = self._ctx.buffer(arr.tobytes())
-        vao = self._ctx.vertex_array(self._prog_unlit, [(vbo, "3f 3f", "in_pos", "in_color")])
+        vao = self._ctx.vertex_array(self._prog_unlit, [(vbo, "3f 4f", "in_pos", "in_color")])
         self._prog_unlit["mvp"].write(mvp.tobytes())
         vao.render(moderngl.LINES)
-        vbo.release(); vao.release()
+        vbo.release()
+        vao.release()
 
     def paintGL(self) -> None:
         if self._ctx is None:

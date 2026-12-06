@@ -85,8 +85,10 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Wire 3D toolpath overlay into main UI (Show in 3D Viewport button in ToolpathPreviewDialog + Manufacturing menu)
 - [x] Interactive toolpath parameter dialogs (feed, stepover, depth of cut, lead-in/out, adaptive, etc.) with live regenerate
 - [x] CAM polish: tool_number on ToolpathJob + proper M05/M06/S M03 tool-change sequences in MultiSetupProgram + create_rough_finish_pair helper
+- [x] Stock visualization refinements (filled semi-transparent faces + edges in 3D viewport overlay)
+- [x] Multi-body sheet-metal UI polish (interactive QPainter canvas preview of branched flat pattern)
 
 - [x] Bend table generation (BA/BD for common angles) + CSV export
 - [x] Flat-pattern DXF export of generated polylines/arcs (ezdxf)
 
-Last updated: 2026-12-06 (CAM polish: tool_number, improved tool changes, rough/finish pair)
+Last updated: 2026-12-06 (stock viz refinements + flat-pattern canvas preview)
