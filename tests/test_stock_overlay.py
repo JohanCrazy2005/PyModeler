@@ -16,9 +16,11 @@ def test_stock_overlay_set_and_clear():
     assert vp.stock_box is not None
     ox, oy, zt, w, h, d = vp.stock_box
     assert (ox, oy, zt, w, h, d) == (10.0, 20.0, 0.0, 100.0, 50.0, 12.0)
+    assert len(vp.stock_boxes) == 1
 
     vp.clear_stock_overlay()
     assert vp.stock_box is None
+    assert len(vp.stock_boxes) == 0
 
 
 def test_stock_overlay_negative_depth_still_stores():
@@ -28,3 +30,27 @@ def test_stock_overlay_negative_depth_still_stores():
     assert vp.stock_box[3] == 80.0  # width
     assert vp.stock_box[5] == 8.0   # depth
     assert vp.stock_box[2] == 2.0   # z_top
+
+
+def test_multi_body_stock_overlays():
+    """add_stock_overlay and set_stock_overlays support multiple bodies."""
+    vp = ViewportWidget()
+    vp.set_stock_overlay(100, 50, 10)
+    assert len(vp.stock_boxes) == 1
+    vp.add_stock_overlay(40, 30, 8, origin_x=120.0)
+    assert len(vp.stock_boxes) == 2
+    assert vp.stock_box == vp.stock_boxes[-1]
+
+    vp.set_stock_overlays([(0, 0, 0, 50, 50, 10), (60, 0, 0, 30, 40, 5)])
+    assert len(vp.stock_boxes) == 2
+    vp.clear_stock_overlay()
+    assert len(vp.stock_boxes) == 0
+    assert vp.stock_box is None
+
+
+def test_stock_dimensions_flag():
+    """show_stock_dimensions defaults to True and can be toggled."""
+    vp = ViewportWidget()
+    assert vp.show_stock_dimensions is True
+    vp.show_stock_dimensions = False
+    assert vp.show_stock_dimensions is False
