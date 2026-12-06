@@ -487,3 +487,35 @@ def test_bad_compensation_raises():
             tool_diameter=4,
             compensation="G43",
         )
+
+
+def test_compute_rest_residuals():
+    from pymodeler.core.toolpath import compute_rest_residuals
+    import math
+    res = compute_rest_residuals(50, 30, previous_tool_diameter=10.0, current_tool_diameter=4.0)
+    assert res["residual_area"] > 0
+    expected = 4 * (5.0 ** 2) * (1 - math.pi / 4)
+    assert abs(res["residual_area"] - expected) < 1e-6
+    assert len(res["regions"]) == 4
+    assert res["regions"][0]["name"] == "bottom-left"
+
+
+def test_rest_machining_fields_roundtrip():
+    job = ToolpathJob(
+        operation="pocket",
+        width=50,
+        height=30,
+        depth=5,
+        tool_diameter=4,
+        rest_machining=True,
+        previous_tool_diameter=10.0,
+    )
+    job.generate()
+    assert "Rest residual" in job.gcode
+    data = job.to_dict()
+    assert data["rest_machining"] is True
+    assert data["previous_tool_diameter"] == 10.0
+    restored = ToolpathJob.from_dict(data)
+    assert restored.rest_machining is True
+    assert restored.previous_tool_diameter == 10.0
+    job.validate()
