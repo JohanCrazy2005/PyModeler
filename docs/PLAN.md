@@ -27,6 +27,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - CAM: non-rectangular residual mesh via profile offset + swept-volume Boolean (with pure-Python corner fallback).
 - Sheet-metal: optional rectangular relief notches at bend starts on branched flat patterns (for manufacturable cut geometry).
 - Sheet-metal: additional corner relief types (round, tear, none, square) on branched flat patterns, schema-aligned with sheet_metal_rule.relief_type.
+- CAM: residual visualization overlays in the 3D viewport (set_residual_overlays stores corner boxes; paintEvent draws semi-transparent magenta top-face polygons using approximate projection; wired into ToolpathPreviewDialog for rest-machining jobs).
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -35,4 +36,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-07 (sheet-metal corner relief types)
+Last updated: 2026-12-07 (residual visualization overlays)
