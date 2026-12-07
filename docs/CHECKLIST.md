@@ -96,5 +96,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Stock dimension labels painted in 3D viewport (QPainter overlay + approximate world-to-screen projection)
 - [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume, pure fallback)
 - [x] Sheet-metal relief notches on branched flat patterns (optional rectangular reliefs at bend starts for manufacturable cuts)
+- [x] Sheet-metal additional corner relief types (round / tear / none / square) on branched flat patterns (pure-Python approximation, schema-aligned with sheet_metal_rule.relief_type)
 
-Last updated: 2026-12-07 (sheet-metal relief notches)
+Last updated: 2026-12-07 (sheet-metal corner relief types)
