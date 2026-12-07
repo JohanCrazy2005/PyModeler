@@ -54,3 +54,21 @@ def test_stock_dimensions_flag():
     assert vp.show_stock_dimensions is True
     vp.show_stock_dimensions = False
     assert vp.show_stock_dimensions is False
+
+
+def test_stock_dimension_labels():
+    """Text labels are generated for stock dimensions when enabled."""
+    vp = ViewportWidget()
+    vp.set_stock_overlay(100.0, 50.0, 12.0, origin_x=0.0, origin_y=0.0, z_top=0.0)
+    assert len(vp.stock_dimension_labels) == 3
+    texts = {lab["text"] for lab in vp.stock_dimension_labels}
+    assert "100.0" in texts
+    assert "50.0" in texts
+    assert "12.0" in texts
+    axes = {lab["axis"] for lab in vp.stock_dimension_labels}
+    assert axes == {"X", "Y", "Z"}
+
+    # Toggle off clears them on next update
+    vp.show_stock_dimensions = False
+    vp.set_stock_overlay(80.0, 40.0, 8.0)
+    assert len(vp.stock_dimension_labels) == 0

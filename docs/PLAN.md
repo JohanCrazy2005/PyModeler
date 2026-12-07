@@ -21,6 +21,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Stock visualization: 3D viewport overlay supports multi-body stock boxes and optional dimension leader lines with ticks.
 - CAM: rest-machining jobs now generate residual-only corner clearing paths instead of full pockets when rest_machining is enabled.
 - Boolean: trueform is preferred over manifold3d when the optional package is installed.
+- Stock visualization: lightweight text label data (width/height/depth) now generated for 3D stock overlays.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -29,4 +30,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-06 (rest residual-only toolpaths + trueform Boolean preference)
+Last updated: 2026-12-07 (stock dimension text labels)

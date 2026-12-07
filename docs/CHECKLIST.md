@@ -91,5 +91,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Basic rest-machining residual calculation (corner residual area + regions for rectangular pockets)
 - [x] CAM polish completion: flexible MultiSetupProgram entries, proper M06 Tn sequences, rough/finish pair with rest_machining flag on finish job
 - [x] Stock visualization refinements (dimension leader lines + ticks in 3D, multi-body stock overlays)
+- [x] Stock dimension text labels (lightweight position + text data for width/height/depth on stock overlays)
 
-Last updated: 2026-12-06 (rest-machining residual-only toolpaths + trueform preference)
+Last updated: 2026-12-07 (stock dimension text labels + viewport restore)
