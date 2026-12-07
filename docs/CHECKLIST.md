@@ -93,5 +93,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Stock visualization refinements (dimension leader lines + ticks in 3D, multi-body stock overlays)
 - [x] Stock dimension text labels (lightweight position + text data for width/height/depth on stock overlays)
 - [x] Richer rest-machining residual mesh (pure corner prism Mesh of uncut regions + optional Boolean path)
+- [x] Stock dimension labels painted in 3D viewport (QPainter overlay + approximate world-to-screen projection)
 
-Last updated: 2026-12-07 (residual mesh for rest-machining)
+Last updated: 2026-12-07 (stock dimension labels wired into viewport paint)

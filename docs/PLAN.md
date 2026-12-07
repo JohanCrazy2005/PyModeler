@@ -23,6 +23,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Boolean: trueform is preferred over manifold3d when the optional package is installed.
 - Stock visualization: lightweight text label data (width/height/depth) now generated for 3D stock overlays.
 - CAM: residual mesh helper (pure-Python four-corner prism Mesh) for richer rest-machining stock simulation.
+- Stock visualization: dimension labels now projected and painted as a QPainter overlay in the 3D viewport (approximate perspective, headless-safe projection helpers).
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -31,4 +32,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-07 (residual mesh for rest-machining)
+Last updated: 2026-12-07 (stock dimension labels painted in viewport)

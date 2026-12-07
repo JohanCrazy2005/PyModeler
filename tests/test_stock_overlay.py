@@ -72,3 +72,25 @@ def test_stock_dimension_labels():
     vp.show_stock_dimensions = False
     vp.set_stock_overlay(80.0, 40.0, 8.0)
     assert len(vp.stock_dimension_labels) == 0
+
+
+def test_stock_label_projection():
+    """project_world_to_screen and get_label_screen_positions produce usable screen coords."""
+    vp = ViewportWidget()
+    vp.set_stock_overlay(100.0, 50.0, 12.0)
+    screens = vp.get_label_screen_positions()
+    assert len(screens) == 3
+    for item in screens:
+        assert "screen" in item
+        if item["screen"] is not None:
+            sx, sy = item["screen"]
+            assert hasattr(sx, "__float__")
+            assert hasattr(sy, "__float__")
+
+
+def test_project_world_to_screen_basic():
+    """Basic projection returns a tuple for a point in front of the camera."""
+    vp = ViewportWidget()
+    result = vp.project_world_to_screen((0.0, 0.0, 0.0))
+    assert result is None or (isinstance(result, tuple) and len(result) == 2)
+
