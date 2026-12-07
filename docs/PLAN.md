@@ -26,6 +26,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 - Stock visualization: dimension labels now projected and painted as a QPainter overlay in the 3D viewport (approximate perspective, headless-safe projection helpers).
 - CAM: non-rectangular residual mesh via profile offset + swept-volume Boolean (with pure-Python corner fallback).
 - Sheet-metal: optional rectangular relief notches at bend starts on branched flat patterns (for manufacturable cut geometry).
+- Sheet-metal: additional corner relief types (round, tear, none, square) on branched flat patterns, schema-aligned with sheet_metal_rule.relief_type.
 
 ## Phases
 - Phase 0–3: Foundation, sketching, parts/assemblies, viewport — complete.
@@ -34,4 +35,4 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 
 Progress is incremental. Always validate against schemas/ and keep main green.
 
-Last updated: 2026-12-07 (sheet-metal relief notches)
+Last updated: 2026-12-07 (sheet-metal corner relief types)
