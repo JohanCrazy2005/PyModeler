@@ -1,26 +1,23 @@
 # Next Steps
 
-Last updated after implementing sheet-metal core.
+Last updated after restoring full ToolpathJob / MultiSetupProgram implementation.
 
 ## Just Completed
-- Full pure-Python `sheet_metal.py`:
-  - SheetMetalRuleStore + schema validation
-  - bend_allowance / bend_deduction / flat-length helpers
-  - linear-chain and branched flat-pattern generation (arcs + optional relief notches)
-  - multi-body stacking
-  - DXF text export
-  - bend-table CSV
-- Tests for branched patterns (including relief types) and core helpers all pass.
-- Minimal toolpath stubs so the package remains importable.
+- Restored complete pure-Python `toolpath.py`:
+  - Schema-validated ToolpathJob with pocket/contour operations
+  - Strategies: concentric, zigzag, spiral, archimedean, morph, facing
+  - Lead-in/out, corner-radius arcs (G02/G03), cutter compensation (G41/G42)
+  - Adaptive stepover, rest-machining residual paths + mesh prisms
+  - MultiSetupProgram with work offsets (G54+) and tool changes (M06)
+  - create_toolpath_from_part (bbox or material stock), rough/finish pair helper
+  - Sketch profile G-code generation + parse_gcode_paths for preview
+- All existing toolpath / CAM / rest-machining / multi-setup tests pass.
 
 ## Immediate Next Priorities
-1. **Toolpath data model** – implement schema-validated ToolpathJob and MultiSetupProgram
-   (schemas already exist). Start with simple 2.5D contour from a closed sketch profile.
-2. **Toolpath preview** – basic 2D/3D visualization of the generated path.
-3. **Viewport robustness** – replace placeholder viewport.py with the real moderngl implementation
-   (or confirm the existing render path is wired).
-4. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh)
-   before attempting true flange or Boolean features on solids.
+1. **Toolpath preview wiring** – confirm ToolpathPreviewWidget / Dialog fully drive the restored job (strategy + parameter changes regenerate G-code live).
+2. **Viewport 3D toolpath overlay** – make sure parse_gcode_paths feeds the moderngl viewport cleanly.
+3. **G-code export polish** – optional post-processor stubs, better length estimation, lead-in arcs for sketch profiles.
+4. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh) before true flange / solid Booleans.
 
 ## Constraints Reminder
 - Never break main.

@@ -4,8 +4,8 @@ High-level roadmap derived from GOAL.md and the feature inventory.
 Updated as increments land.
 
 ## Current Focus
-Sheet-metal manufacturing helpers (rules, bend math, branched flat patterns, DXF).
-Next: minimal toolpath data model so CAM stubs can begin.
+CAM manufacturing helpers (ToolpathJob, multi-setup, rest machining, stock-driven jobs).
+Next: toolpath preview polish and G-code export stubs.
 
 ## Phase Status
 - Phase 0 (Foundation): complete

@@ -46,10 +46,10 @@ Mark items as they are completed and tested.
 - [ ] Sketch-on-plane workflow polish
 
 ## Phase 4 – CAM & Advanced Manufacturing
-- [ ] Toolpath data model + simple 2.5D generation
-- [ ] Multi-setup CAM
+- [x] Toolpath data model + simple 2.5D generation
+- [x] Multi-setup CAM
 - [ ] G-code export stubs
-- [ ] Rest machining concepts
+- [x] Rest machining concepts
 - [ ] STEP export (when geometry kernel allows)
 
 ## Quality Gates
