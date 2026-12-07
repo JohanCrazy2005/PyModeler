@@ -11,13 +11,13 @@ Living document. Highest-value concrete tasks first.
 - [x] Text labels on 3D stock dimensions (lightweight label data generated for width/height/depth; ready for overlay).  # done 2026-12-07
 - [x] Richer rest-machining residual mesh (pure-Python corner prism Mesh + optional Boolean path).  # done 2026-12-07
 - [x] Wire stock dimension labels into actual 3D viewport paint (QPainter overlay via paintEvent + approximate world-to-screen projection).  # done 2026-12-07
-- [ ] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).
+- [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).  # done 2026-12-07
 
 ## Next priorities
-1. Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).
-2. Further CAM polish or sheet-metal relief/notch improvements.
-3. Optional trueform packaging / status polish if needed.
-4. Improve camera projection accuracy or add full OpenGL viewport text when practical.
+1. Further CAM polish or sheet-metal relief/notch improvements.
+2. Optional trueform packaging / status polish if needed.
+3. Improve camera projection accuracy or add full OpenGL viewport text when practical.
+4. Multi-part CAM jobs or richer stock simulation visualization of residual meshes.
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.

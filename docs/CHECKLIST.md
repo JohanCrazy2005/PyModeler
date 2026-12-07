@@ -94,5 +94,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Stock dimension text labels (lightweight position + text data for width/height/depth on stock overlays)
 - [x] Richer rest-machining residual mesh (pure corner prism Mesh of uncut regions + optional Boolean path)
 - [x] Stock dimension labels painted in 3D viewport (QPainter overlay + approximate world-to-screen projection)
+- [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume, pure fallback)
 
-Last updated: 2026-12-07 (stock dimension labels wired into viewport paint)
+Last updated: 2026-12-07 (non-rectangular residual mesh)
