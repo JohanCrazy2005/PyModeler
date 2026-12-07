@@ -13,12 +13,13 @@ Living document. Highest-value concrete tasks first.
 - [x] Wire stock dimension labels into actual 3D viewport paint (QPainter overlay via paintEvent + approximate world-to-screen projection).  # done 2026-12-07
 - [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).  # done 2026-12-07
 - [x] Sheet-metal relief notches on branched flat patterns (optional rectangular relief_width/depth at each bend start).  # done 2026-12-07
+- [x] Additional sheet-metal corner relief types (round, tear, none, square) on branched flat patterns.  # done 2026-12-07
 
 ## Next priorities
-1. Further CAM polish (e.g. multi-part residual visualization overlays) or additional sheet-metal corner types.
+1. Further CAM polish (e.g. multi-part residual visualization overlays) or richer stock simulation of residual meshes.
 2. Optional trueform packaging / status polish if needed.
 3. Improve camera projection accuracy or add full OpenGL viewport text when practical.
-4. Multi-part CAM jobs or richer stock simulation visualization of residual meshes.
+4. Multi-part CAM jobs or additional sheet-metal corner polish (obround refinement, UI selection).
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.
