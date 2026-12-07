@@ -98,3 +98,15 @@ Last updated: 2026-12-05 (branched / tree-structured sheet-metal unfold)
 - Approximates Fusion/Onshape-style corner reliefs used so flat patterns cut cleanly without tearing at bends.
 - Pure-Python, no schema change required (parameters are generation options, not tree data).
 Last updated: 2026-12-07 (optional rectangular relief notches)
+
+## Additional corner relief types (2026-12-07)
+- `generate_branched_flat_pattern` now accepts `relief_type` (default "rectangular").
+- Supported values align with the existing `sheet_metal_rule.schema.json` enum: rectangular, round, tear, none, square, obround.
+- "rectangular" / "square": closed rectangular notch (previous behavior).
+- "round" / "obround": pure-Python sampled semicircle notch centered on the bend start (bulging back along the parent flange).
+- "tear" / "none": no notch emitted (material tears or no extra cut).
+- Notches still appear in both `polylines` (for DXF) and the dedicated `notches` list.
+- Total flat length unchanged.
+- Tests cover round, tear, none, and square.
+- Research sources: Fusion 360 Sheet Metal Rules (Round / Straight / Tear bend relief; Round / Square / Tear / Trim-to-bend / Linear-weld / Arc-weld 2-bend corner relief), Onshape Corner Break (fillet/chamfer), SendCutSend bend vs corner relief guidance.
+Last updated: 2026-12-07 (additional corner relief types: round, tear, none, square)
