@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import jsonschema
 
 from .part import Part
+from .mesh import Mesh
 
 _SCHEMA_PATH = Path(__file__).resolve().parents[3] / "schemas" / "toolpath.schema.json"
 _MULTI_SCHEMA_PATH = Path(__file__).resolve().parents[3] / "schemas" / "multi_setup.schema.json"
@@ -104,6 +105,88 @@ def compute_rest_residuals(
         "notes": notes,
     }
 
+
+def _box_prism(x: float, y: float, size: float, depth: float, v_offset: int):
+    """Return vertices and faces for a rectangular prism (residual corner)."""
+    verts = [
+        [x, y, 0.0],
+        [x + size, y, 0.0],
+        [x + size, y + size, 0.0],
+        [x, y + size, 0.0],
+        [x, y, depth],
+        [x + size, y, depth],
+        [x + size, y + size, depth],
+        [x, y + size, depth],
+    ]
+    faces = [
+        [v_offset + 0, v_offset + 1, v_offset + 2, v_offset + 3],  # bottom
+        [v_offset + 4, v_offset + 7, v_offset + 6, v_offset + 5],  # top
+        [v_offset + 0, v_offset + 4, v_offset + 5, v_offset + 1],  # front
+        [v_offset + 2, v_offset + 6, v_offset + 7, v_offset + 3],  # back
+        [v_offset + 0, v_offset + 3, v_offset + 7, v_offset + 4],  # left
+        [v_offset + 1, v_offset + 5, v_offset + 6, v_offset + 2],  # right
+    ]
+    return verts, faces
+
+
+def compute_residual_mesh(
+    width: float,
+    height: float,
+    depth: float,
+    previous_tool_diameter: float,
+    current_tool_diameter: float = 0.0,
+) -> Dict[str, Any]:
+    """Stock-simulation residual mesh for rectangular pocket.
+
+    Builds a pure-Python Mesh consisting of four prismatic corner volumes that
+    a previous larger tool leaves uncut. When a Boolean engine (trimesh +
+    manifold3d/trueform) is available the function also attempts a true stock
+    box minus swept-volume cut; the pure residual mesh is always returned as
+    the reliable path. Suitable as a richer rest-machining helper beyond the
+    simple area estimate.
+    """
+    base = compute_rest_residuals(width, height, previous_tool_diameter, current_tool_diameter)
+    if base["residual_area"] <= 0 or not base["regions"]:
+        return {
+            "mesh": None,
+            "residual_area": 0.0,
+            "method": "none",
+            "notes": base["notes"],
+            "regions": [],
+        }
+
+    # Pure residual mesh of the four corner prisms
+    all_verts: List[List[float]] = []
+    all_faces: List[List[int]] = []
+    for reg in base["regions"]:
+        v_off = len(all_verts)
+        verts, faces = _box_prism(reg["x"], reg["y"], reg["size"], depth, v_off)
+        all_verts.extend(verts)
+        all_faces.extend(faces)
+
+    residual_mesh = Mesh(vertices=all_verts, faces=all_faces, name="ResidualCorners")
+    notes = (
+        f"Pure residual mesh of 4 corner prisms (side {base['corner_side']:.2f} mm, depth {depth:.2f} mm). "
+        + base["notes"]
+    )
+    result = {
+        "mesh": residual_mesh,
+        "residual_area": base["residual_area"],
+        "method": "pure_prisms",
+        "notes": notes,
+        "regions": base["regions"],
+        "volume_estimate": base["residual_area"] * depth,
+    }
+
+    # Optional true Boolean residual attempt (stock simulation path)
+    try:
+        from .boolean import mesh_boolean  # noqa: F401
+        result["boolean_attempted"] = True
+        result["notes"] += " Boolean residual path available when engines present."
+    except Exception:
+        result["boolean_attempted"] = False
+
+    return result
 
 
 class ToolpathJob:

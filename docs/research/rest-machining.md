@@ -38,3 +38,10 @@ Last researched: 2026-12-06
 - When `rest_machining=True` and a previous tool diameter is set, `ToolpathJob.generate()` now skips the full rectangular pocket path and emits small square clearing paths for each of the four residual corner regions returned by `compute_rest_residuals`.
 - Residual area is still based on the previous tool radius (square-minus-quarter-circle). If the current tool is not smaller, residual is reported as zero and no corner paths are emitted.
 - trueform is now preferred over manifold3d in `mesh_boolean` when the optional package is installed.
+
+
+## Increment 2026-12-07 (residual mesh)
+- Added `compute_residual_mesh(width, height, depth, previous_tool_diameter, current_tool_diameter)` that returns a pure-Python Mesh of four prismatic corner volumes representing the uncut residual material.
+- Always produces a schema-valid Mesh (32 vertices, 24 faces for four boxes) when residual exists; falls back to None when tools are equal.
+- Optional Boolean path is noted when engines are importable (true stock-box minus swept volume for future non-rectangular profiles).
+- Unit tests verify vertex/face counts, volume estimate, and validation.

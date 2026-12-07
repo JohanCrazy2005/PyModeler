@@ -9,11 +9,13 @@ Living document. Highest-value concrete tasks first.
 - [x] Rest-machining residual-only toolpath generation (skip full pocket; emit small square clearing paths for the four corner residual regions when rest_machining is enabled).  # done 2026-12-06
 - [x] Optional trueform Boolean engine preference (tried before manifold3d when installed).  # done 2026-12-06
 - [x] Text labels on 3D stock dimensions (lightweight label data generated for width/height/depth; ready for overlay).  # done 2026-12-07
-- [ ] Richer rest-machining (stock simulation / residual mesh for non-rectangular geometry).
+- [x] Richer rest-machining residual mesh (pure-Python corner prism Mesh + optional Boolean path).  # done 2026-12-07
+- [ ] Wire stock dimension labels into actual 3D viewport paint (QPainter overlay or GL text when practical).
+- [ ] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).
 
 ## Next priorities
-1. Richer rest-machining (stock simulation / residual mesh for non-rectangular geometry).
-2. Wire stock dimension labels into actual 3D viewport paint (QPainter overlay or GL text when practical).
+1. Wire stock dimension labels into actual 3D viewport paint (QPainter overlay or GL text when practical).
+2. Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).
 3. Further CAM polish or sheet-metal relief/notch improvements.
 4. Optional trueform packaging / status polish if needed.
 

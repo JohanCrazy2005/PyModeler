@@ -70,3 +70,30 @@ def test_rest_no_residual_when_tools_equal():
     )
     gcode = job.generate()
     assert "No residual" in gcode or "no residual" in gcode.lower()
+
+
+def test_compute_residual_mesh_prisms():
+    """Residual mesh of four corner prisms is produced for a rectangular pocket."""
+    from pymodeler.core.toolpath import compute_residual_mesh
+    res = compute_residual_mesh(
+        width=50.0, height=30.0, depth=5.0,
+        previous_tool_diameter=10.0, current_tool_diameter=6.0,
+    )
+    assert res["mesh"] is not None
+    assert res["method"] == "pure_prisms"
+    assert res["residual_area"] > 0
+    mesh = res["mesh"]
+    assert len(mesh.vertices) == 32  # 4 boxes * 8
+    assert len(mesh.faces) == 24     # 4 * 6
+    assert mesh.name == "ResidualCorners"
+    assert "corner prisms" in res["notes"]
+    assert res["volume_estimate"] == res["residual_area"] * 5.0
+    mesh.validate()
+
+
+def test_compute_residual_mesh_no_residual():
+    from pymodeler.core.toolpath import compute_residual_mesh
+    res = compute_residual_mesh(40, 20, 3, 8.0, 8.0)
+    assert res["mesh"] is None
+    assert res["residual_area"] == 0.0
+    assert res["method"] == "none"
