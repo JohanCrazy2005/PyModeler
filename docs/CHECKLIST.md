@@ -97,5 +97,6 @@ Living checklist. Mark [x] when complete and tested.
 - [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume, pure fallback)
 - [x] Sheet-metal relief notches on branched flat patterns (optional rectangular reliefs at bend starts for manufacturable cuts)
 - [x] Sheet-metal additional corner relief types (round / tear / none / square) on branched flat patterns (pure-Python approximation, schema-aligned with sheet_metal_rule.relief_type)
+- [x] Residual visualization overlays in 3D viewport (rest-machining corner boxes stored + painted as semi-transparent magenta polygons via approximate projection)
 
-Last updated: 2026-12-07 (sheet-metal corner relief types)
+Last updated: 2026-12-07 (residual visualization overlays)
