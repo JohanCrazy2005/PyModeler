@@ -107,6 +107,7 @@ def test_no_relief_by_default():
     assert pat.get("notches", []) == []
     assert "relief_width" in pat
     assert pat["relief_width"] == 0.0
+    assert pat.get("relief_type") == "rectangular"
 
 
 def test_relief_notches_added():
@@ -126,6 +127,7 @@ def test_relief_notches_added():
         assert notch[0] == notch[-1]
     assert pat["relief_width"] == 2.0
     assert pat["relief_depth"] == 3.0
+    assert pat["relief_type"] == "rectangular"
     # Total length still accounts for flanges + bend allowances (notches don't change length)
     ba = bend_allowance(1.0, 1.0, 90, 0.33)
     expected = 20 + 10 + 15 + 2 * ba
@@ -156,3 +158,44 @@ def test_nested_relief():
     pat = generate_branched_flat_pattern(tree, relief_width=1.5, relief_depth=2.0)
     # Two bends => two notches
     assert len(pat["notches"]) == 2
+
+
+def test_relief_type_round():
+    tree = {"length": 12, "children": [{"bend_angle_deg": 90, "node": {"length": 8}}]}
+    pat = generate_branched_flat_pattern(
+        tree, relief_width=3.0, relief_depth=2.0, relief_type="round"
+    )
+    assert len(pat["notches"]) == 1
+    assert pat["relief_type"] == "round"
+    # Round notch is a sampled arc (more than 4 points)
+    notch = pat["notches"][0]
+    assert len(notch) > 5
+    assert notch[0] == notch[-1]
+
+
+def test_relief_type_tear_skips_notch():
+    tree = {"length": 10, "children": [{"bend_angle_deg": 90, "node": {"length": 5}}]}
+    pat = generate_branched_flat_pattern(
+        tree, relief_width=2.0, relief_depth=2.0, relief_type="tear"
+    )
+    assert pat["notches"] == []
+    assert pat["relief_type"] == "tear"
+
+
+def test_relief_type_none_skips_notch():
+    tree = {"length": 10, "children": [{"bend_angle_deg": 45, "node": {"length": 5}}]}
+    pat = generate_branched_flat_pattern(
+        tree, relief_width=1.0, relief_depth=1.0, relief_type="none"
+    )
+    assert pat["notches"] == []
+    assert pat["relief_type"] == "none"
+
+
+def test_relief_type_square_is_rectangular():
+    tree = {"length": 10, "children": [{"bend_angle_deg": 90, "node": {"length": 5}}]}
+    pat = generate_branched_flat_pattern(
+        tree, relief_width=2.0, relief_depth=1.5, relief_type="square"
+    )
+    assert len(pat["notches"]) == 1
+    assert len(pat["notches"][0]) == 5  # same as rectangular
+    assert pat["relief_type"] == "square"
