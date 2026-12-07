@@ -14,12 +14,13 @@ Living document. Highest-value concrete tasks first.
 - [x] Non-rectangular residual mesh via full stock Boolean (profile offset + swept volume).  # done 2026-12-07
 - [x] Sheet-metal relief notches on branched flat patterns (optional rectangular relief_width/depth at each bend start).  # done 2026-12-07
 - [x] Additional sheet-metal corner relief types (round, tear, none, square) on branched flat patterns.  # done 2026-12-07
+- [x] Multi-part residual visualization overlays in 3D viewport (set_residual_overlays from rest regions + QPainter magenta top-face polygons).  # done 2026-12-07
 
 ## Next priorities
-1. Further CAM polish (e.g. multi-part residual visualization overlays) or richer stock simulation of residual meshes.
-2. Optional trueform packaging / status polish if needed.
-3. Improve camera projection accuracy or add full OpenGL viewport text when practical.
-4. Multi-part CAM jobs or additional sheet-metal corner polish (obround refinement, UI selection).
+1. Optional trueform packaging / status polish if needed.
+2. Improve camera projection accuracy or add full OpenGL viewport text when practical.
+3. Multi-part CAM jobs or additional sheet-metal corner polish (obround refinement, UI selection).
+4. Richer residual mesh simulation overlays (wireframe edges or volume preview of residual prisms).
 
 ## Process reminder
 - Research → research note → schema → implementation → tests → update CHECKLIST / PLAN / NEXT_STEPS → commit.
