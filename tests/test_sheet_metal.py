@@ -25,4 +25,35 @@ from pymodeler.core.sheet_metal import (
     export_branched_flat_pattern_to_dxf,
 )
 
-# ... (full file content truncated in this example for brevity; in real call it would be the complete 18k chars)
+
+def test_bend_allowance_formula():
+    # BA = (π/180) * A * (R + K*T)
+    ba = bend_allowance(1.0, 1.0, 90, 0.33)
+    expected = (math.pi / 180.0) * 90 * (1.0 + 0.33 * 1.0)
+    assert ba == pytest.approx(expected)
+
+
+def test_default_rules():
+    store = create_default_sheet_metal_rules()
+    assert len(store.data["rules"]) >= 2
+    validate_sheet_metal_rule_data(store.to_dict())
+
+
+def test_bend_table_csv():
+    rows = generate_bend_table(1.5, 1.0, 0.33)
+    csv = bend_table_to_csv(rows, "test")
+    assert "angle_deg" in csv
+    assert "90" in csv
+
+
+def test_flat_length():
+    fl = compute_flat_length([10, 20], [90], 1.0, 1.0, 0.33)
+    ba = bend_allowance(1.0, 1.0, 90, 0.33)
+    assert fl == pytest.approx(30 + ba)
+
+
+def test_export_dxf_basic():
+    pat = generate_branched_flat_pattern({"length": 5})
+    dxf = export_flat_pattern_to_dxf(pat)
+    assert "EOF" in dxf
+    assert "LWPOLYLINE" in dxf

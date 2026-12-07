@@ -1,1 +1,58 @@
-PLACEHOLDER_CHECKLIST
+# PyModeler Checklist
+
+Living status of implementation against the vision in GOAL.md.
+Mark items as they are completed and tested.
+
+## Phase 0 – Foundation
+- [x] Public repository + project skeleton
+- [x] JSON Schemas for Mesh and Scene
+- [x] Validated Mesh class + primitives
+- [x] Scene / SceneObject with transforms
+- [x] PyQt6 main window shell
+- [x] Automated tests + GitHub Actions CI
+- [x] Core package imports cleanly
+
+## Phase 1 – Parametric Core
+- [x] Sketch schema + data model
+- [x] Basic 2D sketch editor UI
+- [x] Parameter / variables system
+- [x] Extrude feature
+- [x] Feature history / timeline data model
+- [x] Revolve, Sweep, Loft features
+- [x] Fillet / Chamfer / Shell / Hole
+- [x] Pattern features
+- [x] Constraint solver stub
+- [x] Feature tree UI
+
+## Phase 2 – Parts, Assemblies & Manufacturing Helpers
+- [x] Part model
+- [x] Assembly + basic mates
+- [x] Cut list generation
+- [x] BOM
+- [x] Material / stock definitions
+- [x] Configurations
+- [x] Nesting stub + preview
+- [x] Sheet metal rules + bend calculations
+- [x] Branched flat-pattern generation + DXF export
+- [x] Branched flat-pattern interactive preview dialog
+- [ ] Full flange / edge-flange features (geometry kernel)
+- [ ] Sheet metal unfold of true B-Rep bodies
+
+## Phase 3 – Viewport & Interaction
+- [x] moderngl viewport basics (grid, axes, meshes)
+- [x] Camera orbit / pan / zoom
+- [ ] Robust edge / face picking
+- [ ] Transform gizmos that respect parametric intent
+- [ ] Sketch-on-plane workflow polish
+
+## Phase 4 – CAM & Advanced Manufacturing
+- [ ] Toolpath data model + simple 2.5D generation
+- [ ] Multi-setup CAM
+- [ ] G-code export stubs
+- [ ] Rest machining concepts
+- [ ] STEP export (when geometry kernel allows)
+
+## Quality Gates
+- [x] All major modules validate against JSON schemas
+- [x] Tests pass before every push
+- [x] Living docs (CHECKLIST, PLAN, NEXT_STEPS) kept current
