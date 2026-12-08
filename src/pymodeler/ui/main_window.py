@@ -16,6 +16,9 @@ from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
 from pymodeler.render.viewport import ViewportWidget
+from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane
+from pymodeler.ui.sketch_editor import SketchEditorWidget
+from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 
 class MainWindow(QMainWindow):
@@ -30,11 +33,15 @@ class MainWindow(QMainWindow):
         file_menu = menubar.addMenu("&File")
         file_menu.addAction("E&xit", self.close)
 
+        sketch_menu = menubar.addMenu("&Sketch")
+        sketch_menu.addAction("Create Sketch on XY Plane", self.create_sketch_xy)
+        sketch_menu.addAction("Create Sketch on Selected Face", self.create_sketch_on_selected_face)
+
         mfg = menubar.addMenu("&Manufacturing")
-        mfg.addAction("Toolpath Preview…", self.show_toolpath_preview)
-        mfg.addAction("Multi-Setup Program…", self.show_multi_setup)
-        mfg.addAction("Rough + Finish Pair…", self.show_rough_finish)
-        mfg.addAction("Branched Flat Pattern…", self.show_branched_flat_pattern)
+        mfg.addAction("Toolpath Preview\u2026", self.show_toolpath_preview)
+        mfg.addAction("Multi-Setup Program\u2026", self.show_multi_setup)
+        mfg.addAction("Rough + Finish Pair\u2026", self.show_rough_finish)
+        mfg.addAction("Branched Flat Pattern\u2026", self.show_branched_flat_pattern)
 
     def show_toolpath_preview(self) -> None:
         job = ToolpathJob(
@@ -69,6 +76,54 @@ class MainWindow(QMainWindow):
     def show_branched_flat_pattern(self) -> None:
         dlg = BranchedFlatPatternDialog(self)
         dlg.exec()
+
+
+    def _open_sketch_editor(self, sketch: Sketch) -> None:
+        """Open a modal dialog containing the sketch editor for the given sketch."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Sketch: {sketch.name}")
+        dlg.resize(900, 700)
+        layout = QVBoxLayout(dlg)
+        editor = SketchEditorWidget()
+        editor.set_sketch(sketch)
+        layout.addWidget(editor)
+        dlg.exec()
+
+    def create_sketch_xy(self) -> None:
+        """Create an empty sketch on the world XY plane and open the editor."""
+        plane = {
+            "origin": [0.0, 0.0, 0.0],
+            "x_axis": [1.0, 0.0, 0.0],
+            "y_axis": [0.0, 1.0, 0.0],
+        }
+        sketch = create_sketch_on_plane(plane, name="Sketch on XY")
+        self._open_sketch_editor(sketch)
+
+    def create_sketch_on_selected_face(self) -> None:
+        """Create a sketch on the currently selected face (if any) and open the editor."""
+        vp = self.viewport
+        if not vp.selected_face_indices:
+            QMessageBox.information(
+                self,
+                "No Face Selected",
+                "Select a face in the viewport (Face selection mode) first.",
+            )
+            return
+        # Use the first selected face
+        face_idx = next(iter(vp.selected_face_indices))
+        data = vp._active_mesh_world()
+        if data is None:
+            QMessageBox.warning(self, "No Mesh", "No mesh available for face plane.")
+            return
+        _, _, obj = data
+        mesh = obj.mesh
+        try:
+            plane = plane_from_face(mesh, face_idx)
+        except Exception as exc:
+            QMessageBox.warning(self, "Plane Error", f"Could not derive plane: {exc}")
+            return
+        sketch = create_sketch_on_plane(plane, name=f"Sketch on Face {face_idx}")
+        self._open_sketch_editor(sketch)
 
 
 def run_app() -> int:
