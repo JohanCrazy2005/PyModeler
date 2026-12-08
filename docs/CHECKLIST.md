@@ -13,6 +13,7 @@ Mark items as they are completed and tested.
 - [x] Core package imports cleanly
 
 ## Phase 1 – Parametric Core
+- [x] Persist new sketches into active Part (XY / face)
 - [x] Sketch schema + data model
 - [x] Basic 2D sketch editor UI
 - [x] Parameter / variables system
