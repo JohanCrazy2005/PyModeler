@@ -43,7 +43,7 @@ Mark items as they are completed and tested.
 - [x] Camera orbit / pan / zoom (polished: right=orbit, middle=pan, wheel=zoom)
 - [x] Robust edge / face picking (helpers + mouse wiring, multi-select, box, cycle, highlight)
 - [x] Transform gizmos that respect parametric intent
-- [ ] Sketch-on-plane workflow polish
+- [x] Sketch-on-plane workflow polish
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
