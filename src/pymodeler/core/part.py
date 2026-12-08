@@ -111,7 +111,21 @@ class Part:
         )
 
     def add_sketch(self, sketch: Sketch) -> None:
+        """Add a sketch to the part and insert a placeholder sketch feature into history.
+
+        The placeholder appears in the FeatureHistory / feature tree so sketches are
+        visible in the timeline. It has no geometry effect during recompute.
+        """
         self.sketches[sketch.id] = sketch
+        # Auto-create a lightweight placeholder feature so the sketch shows in the timeline
+        placeholder = {
+            "id": f"sketchfeat_{sketch.id[-8:]}",
+            "type": "sketch",
+            "name": sketch.name or "Sketch",
+            "sketch_id": sketch.id,
+            "operation": "new",
+        }
+        self.feature_history.add(placeholder)
         self.validate()
 
     def recompute(self) -> Optional[Mesh]:
