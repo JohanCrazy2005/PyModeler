@@ -1,18 +1,19 @@
 # Next Steps
 
-Last updated after adding Geometry Kernel Status reporter to the Help menu.
+Last updated after persisting new sketches into the active Part.
 
 ## Just Completed
-- Help menu → "Geometry Kernel Status…" dialog that calls get_geometry_kernel_status()
-- Shows core (mesh), trimesh / manifold3d / trueform availability, recommended action, and strategy notes
-- No schema changes; existing helper and tests reused
+- Restored a functional Sketch data model (schema-validated, points/lines/circles/arcs, create_rectangle_sketch, plane helpers)
+- Newly created sketches (XY plane or selected face) are added to the active Part before the modal editor dialog
+- Sketches survive the dialog and round-trip through Part.to_dict / from_dict
+- Added unit test for sketch persistence
 - Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Persist newly created sketches (XY or face) into the active Part / FeatureHistory so they survive the modal dialog.
-2. Optional: support IJK format for the lead arcs themselves and variable sweep angles (CAM polish).
-3. Full flange / edge-flange features once geometry kernel decision is locked (mesh + optional manifold3d remains the strategy).
-4. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
+1. Optional: support IJK format for the lead arcs themselves and variable sweep angles (CAM polish).
+2. Full flange / edge-flange features once geometry kernel decision is locked (mesh + optional manifold3d remains the strategy).
+3. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
+4. Wire FeatureHistory to show sketch entries or auto-create a placeholder feature after sketch creation.
 
 ## Constraints Reminder
 - Never break main.
