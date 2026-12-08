@@ -1,23 +1,25 @@
 # Next Steps
 
-Last updated after wiring edge/face picking into the viewport mouse events.
+Last updated after polishing camera orbit / pan / zoom on the viewport.
 
 ## Just Completed
-- ViewportWidget now supports selection_mode ("object" | "edge" | "face")
-- Mouse press picks nearest edge or face along the view ray (Shift = additive)
-- Drag performs basic box select; `~` cycles last-ray hits (select-other)
-- Keys O/E/T switch modes
-- get_entity_selection_string returns comma-separated indices for property panels
-- Selected edges/faces highlighted in green when GL is available
-- Pure pick_with_ray / box_select helpers remain headless-testable
-- New tests in test_viewport_entity_picking.py pass alongside existing picking tests
+- Camera class now has orbit(daz, delv), pan(dx, dy), zoom(delta), and get_eye()
+- Elevation clamped to [-89, 89], distance clamped to [1, 10000]
+- ViewportWidget mouse handling:
+  - Left button: existing entity picking / box select (unchanged)
+  - Right button drag: orbit
+  - Middle button drag: pan
+  - Mouse wheel: zoom
+- Pure Camera methods are headless-testable
+- New tests in tests/test_viewport_camera.py cover orbit clamps, pan, zoom clamps, get_eye
+- Existing picking and overlay tests remain green
 - No schema changes required
 
 ## Immediate Next Priorities
-1. **Camera orbit / pan / zoom** polish on the moderngl viewport (Phase 3).
-2. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
-3. Geometry-kernel status is already researched (mesh + optional manifold3d remains the strategy); implement a small status reporter in UI if not present.
-4. Transform gizmos that respect parametric intent.
+1. Transform gizmos that respect parametric intent (Phase 3).
+2. Sketch-on-plane workflow polish.
+3. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
+4. Geometry-kernel status reporter in UI (research already done).
 
 ## Constraints Reminder
 - Never break main.
