@@ -55,3 +55,14 @@ This stays mesh-index based for now (same as the current property-panel text fie
   - Green highlight for selected edges or face boundaries
   - entity_selection_changed signal
 - get_entity_selection_string returns comma-separated indices for property panel use.
+
+## Implementation status (2026-12-08)
+- Mouse wiring complete in ViewportWidget:
+  - selection_mode object/edge/face (keys O/E/T)
+  - mousePressEvent does ray pick (Shift additive)
+  - drag + mouseReleaseEvent does box select
+  - keyPressEvent handles ~ / ` for cycle (select-other)
+  - pick_with_ray and box_select are pure/headless-testable
+  - get_entity_selection_string for property panel consumption
+  - Green highlight of selected edges or face boundaries in paintGL when moderngl available
+- Tests: test_viewport_entity_picking.py covers mode, ray pick, additive, cycle, box.
