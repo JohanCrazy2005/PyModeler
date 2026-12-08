@@ -40,7 +40,7 @@ Mark items as they are completed and tested.
 
 ## Phase 3 – Viewport & Interaction
 - [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing
-- [x] Camera orbit / pan / zoom
+- [x] Camera orbit / pan / zoom (polished: right=orbit, middle=pan, wheel=zoom)
 - [x] Robust edge / face picking (helpers + mouse wiring, multi-select, box, cycle, highlight)
 - [ ] Transform gizmos that respect parametric intent
 - [ ] Sketch-on-plane workflow polish
