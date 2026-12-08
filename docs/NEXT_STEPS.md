@@ -1,24 +1,21 @@
 # Next Steps
 
-Last updated after implementing transform gizmos that respect parametric intent.
+Last updated after implementing sketch-on-plane workflow polish.
 
 ## Just Completed
-- Pure geometry helpers: generate_ring_points, generate_arrow_base_points
-- hit_test_gizmo_axis (translate shafts + rotate rings via plane intersection)
-- ViewportWidget._hit_gizmo and _apply_gizmo_drag now functional and local-axis aware
-- On drag, free transform is updated; if SceneObject.metadata["parametric_part"] holds a Part,
-  the corresponding apply_translation / apply_rotation / apply_scale helpers are called
-  so sketch points, plane origin/axes, and dimensions stay in sync with the gizmo
-- Constraint-aware locking (fixed / coincident) is preserved by the existing helpers
-- New test tests/test_gizmo_parametric.py verifies sketch movement
-- Existing gizmo hit/geometry and parametric_transform tests pass
-- No schema changes required
+- plane_from_face helper: derives origin + orthonormal x/y axes from any mesh face (uses centroid + face normal)
+- create_sketch_on_plane factory
+- MainWindow Sketch menu: "Create Sketch on XY Plane" and "Create Sketch on Selected Face"
+- Selected-face path uses ViewportWidget.selected_face_indices + _active_mesh_world
+- Modal SketchEditorWidget dialog opens for the new sketch so the user enters sketch mode immediately
+- New tests/test_sketch_on_plane.py (3 cases) pass
+- No schema changes required (plane already in sketch.schema.json)
 
 ## Immediate Next Priorities
-1. Sketch-on-plane workflow polish (create sketch on selected face/plane, enter sketch mode).
-2. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
-3. Geometry-kernel status reporter in UI (research already done).
-4. Full flange / edge-flange features once geometry kernel decision is locked.
+1. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
+2. Geometry-kernel status reporter in UI (research already done).
+3. Full flange / edge-flange features once geometry kernel decision is locked.
+4. Persist the new sketch into the active Part / FeatureHistory so it survives the dialog.
 
 ## Constraints Reminder
 - Never break main.
