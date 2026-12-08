@@ -1,20 +1,21 @@
 # Next Steps
 
-Last updated after adding actual moderngl drawing of toolpath and stock overlays in the viewport.
+Last updated after improving sketch profile lead-in/out to true tangent arcs.
 
 ## Just Completed
-- ViewportWidget is now a QOpenGLWidget that uses moderngl to draw:
-  - toolpath_segments_3d as cyan line strips
-  - stock_boxes as amber wireframe boxes
-- Headless-safe API preserved (data storage, dimension labels, projection, picking helpers)
-- MainWindow now uses ViewportWidget as the central widget and passes it to toolpath preview
-- New tests cover the GL entry points and headless overlay path
+- generate_sketch_profile_gcode now emits proper tangent lead-in and lead-out arcs
+  - approach move to computed start of lead-in arc
+  - G03 R-format arc that ends tangent to the first segment
+  - matching lead-out arc after the profile
+- Helpers _segment_start_direction and _compute_lead_arc added
+- Existing tests in test_sketch_profile_toolpath.py all pass (including lead-in/out and IJK format)
+- No schema changes required
 
 ## Immediate Next Priorities
-1. **Lead-in arcs for sketch profiles** – improve generate_sketch_profile_gcode lead-in/out to true arcs.
-2. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh) before true flange / solid Booleans.
-3. **Robust edge / face picking** – Phase 3 item still open (pure helpers exist; wire into viewport mouse).
-4. **Camera orbit / pan / zoom** polish on the new moderngl viewport.
+1. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh) before true flange / solid Booleans.
+2. **Robust edge / face picking** – Phase 3 item still open (pure helpers exist; wire into viewport mouse).
+3. **Camera orbit / pan / zoom** polish on the moderngl viewport.
+4. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
 
 ## Constraints Reminder
 - Never break main.
