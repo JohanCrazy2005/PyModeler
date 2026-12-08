@@ -39,9 +39,9 @@ Mark items as they are completed and tested.
 - [ ] Sheet metal unfold of true B-Rep bodies
 
 ## Phase 3 – Viewport & Interaction
-- [x] moderngl viewport basics (grid, axes, meshes)
+- [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing
 - [x] Camera orbit / pan / zoom
-- [ ] Robust edge / face picking
+- [ ] Robust edge / face picking (helpers exist; mouse wiring open)
 - [ ] Transform gizmos that respect parametric intent
 - [ ] Sketch-on-plane workflow polish
 

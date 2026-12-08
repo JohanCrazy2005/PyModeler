@@ -15,6 +15,7 @@ from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
+from pymodeler.render.viewport import ViewportWidget
 
 
 class MainWindow(QMainWindow):
@@ -22,7 +23,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("PyModeler")
         self.resize(1200, 800)
-        self.setCentralWidget(QWidget())
+        self.viewport = ViewportWidget()
+        self.setCentralWidget(self.viewport)
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -44,7 +46,7 @@ class MainWindow(QMainWindow):
             strategy="concentric",
             name="Sample Pocket",
         )
-        show_toolpath_preview(job, parent=self)
+        show_toolpath_preview(job, parent=self, viewport=self.viewport)
 
     def show_multi_setup(self) -> None:
         dlg = MultiSetupDialog(self)

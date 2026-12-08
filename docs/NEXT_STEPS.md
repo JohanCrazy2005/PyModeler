@@ -1,24 +1,20 @@
 # Next Steps
 
-Last updated after wiring ToolpathPreviewDialog and adding G-code export stubs.
+Last updated after adding actual moderngl drawing of toolpath and stock overlays in the viewport.
 
 ## Just Completed
-- Restored complete ToolpathPreviewWidget + ToolpathPreviewDialog:
-  - Strategy combo, feed / stepover / depth-of-cut / adaptive controls
-  - Live regeneration of G-code on any parameter change
-  - 2D path preview using parse_gcode_paths
-  - Optional push to ViewportWidget 3D overlay + clear
-  - Export G-code button
-- Minimal ViewportWidget that stores toolpath_segments_3d and stock_box
-  (satisfies overlay tests; full moderngl rendering still deferred)
-- G-code export helpers (src/pymodeler/io/gcode.py) with generic / LinuxCNC / GRBL post stubs
-- Tests for preview (parser always runs; UI skipped headless) and export pass
+- ViewportWidget is now a QOpenGLWidget that uses moderngl to draw:
+  - toolpath_segments_3d as cyan line strips
+  - stock_boxes as amber wireframe boxes
+- Headless-safe API preserved (data storage, dimension labels, projection, picking helpers)
+- MainWindow now uses ViewportWidget as the central widget and passes it to toolpath preview
+- New tests cover the GL entry points and headless overlay path
 
 ## Immediate Next Priorities
-1. **Viewport 3D rendering** – replace the overlay stub with actual moderngl drawing of toolpath_segments_3d and stock_box.
-2. **Lead-in arcs for sketch profiles** – improve generate_sketch_profile_gcode lead-in/out to true arcs.
-3. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh) before true flange / solid Booleans.
-4. **Robust edge / face picking** – Phase 3 item still open.
+1. **Lead-in arcs for sketch profiles** – improve generate_sketch_profile_gcode lead-in/out to true arcs.
+2. **Geometry kernel decision** – document options (CadQuery, OpenCASCADE via pythonocc, pure mesh) before true flange / solid Booleans.
+3. **Robust edge / face picking** – Phase 3 item still open (pure helpers exist; wire into viewport mouse).
+4. **Camera orbit / pan / zoom** polish on the new moderngl viewport.
 
 ## Constraints Reminder
 - Never break main.
