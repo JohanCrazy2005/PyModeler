@@ -18,7 +18,7 @@ Mark items as they are completed and tested.
 - [x] Basic 2D sketch editor UI
 - [x] Parameter / variables system
 - [x] Extrude feature
-- [x] Feature history / timeline data model
+- [x] Feature history / timeline data model (includes sketch placeholders)
 - [x] Revolve, Sweep, Loft features
 - [x] Fillet / Chamfer / Shell / Hole
 - [x] Pattern features
