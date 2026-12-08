@@ -25,6 +25,7 @@ Mark items as they are completed and tested.
 - [x] Feature tree UI
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers
+- [x] Geometry kernel status reporter (UI Help menu + helper)
 - [x] Part model
 - [x] Assembly + basic mates
 - [x] Cut list generation
