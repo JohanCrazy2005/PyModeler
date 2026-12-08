@@ -17,6 +17,7 @@ from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
 from pymodeler.render.viewport import ViewportWidget
 from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane
+from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
@@ -28,6 +29,10 @@ class MainWindow(QMainWindow):
         self.resize(1200, 800)
         self.viewport = ViewportWidget()
         self.setCentralWidget(self.viewport)
+
+        # Active part for sketch persistence
+        self.parts: list[Part] = [Part(name="Part 1")]
+        self.current_part: Part = self.parts[0]
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -100,6 +105,8 @@ class MainWindow(QMainWindow):
             "y_axis": [0.0, 1.0, 0.0],
         }
         sketch = create_sketch_on_plane(plane, name="Sketch on XY")
+        # Persist into active Part before the modal dialog
+        self.current_part.add_sketch(sketch)
         self._open_sketch_editor(sketch)
 
     def create_sketch_on_selected_face(self) -> None:
@@ -126,6 +133,8 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Plane Error", f"Could not derive plane: {exc}")
             return
         sketch = create_sketch_on_plane(plane, name=f"Sketch on Face {face_idx}")
+        # Persist into active Part
+        self.current_part.add_sketch(sketch)
         self._open_sketch_editor(sketch)
 
     def show_geometry_kernel_status(self) -> None:
