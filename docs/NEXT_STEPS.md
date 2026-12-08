@@ -1,25 +1,24 @@
 # Next Steps
 
-Last updated after polishing camera orbit / pan / zoom on the viewport.
+Last updated after implementing transform gizmos that respect parametric intent.
 
 ## Just Completed
-- Camera class now has orbit(daz, delv), pan(dx, dy), zoom(delta), and get_eye()
-- Elevation clamped to [-89, 89], distance clamped to [1, 10000]
-- ViewportWidget mouse handling:
-  - Left button: existing entity picking / box select (unchanged)
-  - Right button drag: orbit
-  - Middle button drag: pan
-  - Mouse wheel: zoom
-- Pure Camera methods are headless-testable
-- New tests in tests/test_viewport_camera.py cover orbit clamps, pan, zoom clamps, get_eye
-- Existing picking and overlay tests remain green
+- Pure geometry helpers: generate_ring_points, generate_arrow_base_points
+- hit_test_gizmo_axis (translate shafts + rotate rings via plane intersection)
+- ViewportWidget._hit_gizmo and _apply_gizmo_drag now functional and local-axis aware
+- On drag, free transform is updated; if SceneObject.metadata["parametric_part"] holds a Part,
+  the corresponding apply_translation / apply_rotation / apply_scale helpers are called
+  so sketch points, plane origin/axes, and dimensions stay in sync with the gizmo
+- Constraint-aware locking (fixed / coincident) is preserved by the existing helpers
+- New test tests/test_gizmo_parametric.py verifies sketch movement
+- Existing gizmo hit/geometry and parametric_transform tests pass
 - No schema changes required
 
 ## Immediate Next Priorities
-1. Transform gizmos that respect parametric intent (Phase 3).
-2. Sketch-on-plane workflow polish.
-3. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
-4. Geometry-kernel status reporter in UI (research already done).
+1. Sketch-on-plane workflow polish (create sketch on selected face/plane, enter sketch mode).
+2. Optional: support IJK format for the lead arcs themselves and variable sweep angles.
+3. Geometry-kernel status reporter in UI (research already done).
+4. Full flange / edge-flange features once geometry kernel decision is locked.
 
 ## Constraints Reminder
 - Never break main.
