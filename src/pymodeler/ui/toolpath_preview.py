@@ -1,1 +1,255 @@
-PLACEHOLDER_AGAIN
+"""Toolpath preview widget and dialog.
+
+Shows 2D toolpath paths parsed from G-code and lets the user tweak strategy
+and key parameters; changes regenerate the job live.
+"""
+
+from __future__ import annotations
+
+from typing import List, Optional, Sequence, Tuple
+
+from PyQt6.QtCore import Qt, QPointF, QRectF
+from PyQt6.QtGui import QColor, QPainter, QPen, QBrush
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from pymodeler.core.toolpath import ToolpathJob, parse_gcode_paths
+
+STRATEGIES = ["concentric", "zigzag", "spiral", "archimedean", "morph", "facing"]
+
+
+class ToolpathPreviewWidget(QWidget):
+    """Simple 2D preview of a ToolpathJob's G-code paths."""
+
+    def __init__(self, job: Optional[ToolpathJob] = None, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.job = job
+        self.setMinimumSize(300, 200)
+        self.setAutoFillBackground(True)
+        pal = self.palette()
+        pal.setColor(self.backgroundRole(), QColor(30, 30, 34))
+        self.setPalette(pal)
+
+    def set_job(self, job: Optional[ToolpathJob]) -> None:
+        self.job = job
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), QColor(30, 30, 34))
+
+        if not self.job or not self.job.gcode:
+            painter.setPen(QColor(140, 140, 140))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No toolpath")
+            return
+
+        segs = parse_gcode_paths(self.job.gcode)
+        if not segs:
+            painter.setPen(QColor(140, 140, 140))
+            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "Empty path")
+            return
+
+        # Compute bounds
+        xs = [p[0] for s in segs for p in s]
+        ys = [p[1] for s in segs for p in s]
+        if not xs:
+            return
+        minx, maxx = min(xs), max(xs)
+        miny, maxy = min(ys), max(ys)
+        w = max(maxx - minx, 1e-3)
+        h = max(maxy - miny, 1e-3)
+
+        margin = 20
+        avail_w = self.width() - 2 * margin
+        avail_h = self.height() - 2 * margin
+        scale = min(avail_w / w, avail_h / h)
+
+        def to_screen(x: float, y: float) -> QPointF:
+            sx = margin + (x - minx) * scale
+            # Flip Y for screen coords
+            sy = self.height() - margin - (y - miny) * scale
+            return QPointF(sx, sy)
+
+        # Stock outline (light)
+        painter.setPen(QPen(QColor(180, 140, 60), 1, Qt.PenStyle.DashLine))
+        origin_x = self.job.data.get("origin_x", 0.0)
+        origin_y = self.job.data.get("origin_y", 0.0)
+        ox, oy = origin_x, origin_y
+        ow, oh = self.job.width, self.job.height
+        corners = [
+            to_screen(ox, oy),
+            to_screen(ox + ow, oy),
+            to_screen(ox + ow, oy + oh),
+            to_screen(ox, oy + oh),
+        ]
+        for i in range(4):
+            painter.drawLine(corners[i], corners[(i + 1) % 4])
+
+        # Paths
+        painter.setPen(QPen(QColor(80, 200, 255), 1.6))
+        for seg in segs:
+            if len(seg) < 2:
+                continue
+            for i in range(len(seg) - 1):
+                p1 = to_screen(*seg[i])
+                p2 = to_screen(*seg[i + 1])
+                painter.drawLine(p1, p2)
+
+        # Label
+        painter.setPen(QColor(200, 200, 200))
+        painter.drawText(10, 18, f"{self.job.name}  ({self.job.strategy})")
+
+
+class ToolpathPreviewDialog(QDialog):
+    """Dialog that owns a ToolpathJob and regenerates G-code on parameter changes."""
+
+    def __init__(
+        self,
+        job: ToolpathJob,
+        parent: Optional[QWidget] = None,
+        viewport=None,
+    ) -> None:
+        super().__init__(parent)
+        self.job = job
+        self.viewport = viewport
+        self.setWindowTitle(f"Toolpath Preview – {job.name}")
+        self.resize(720, 520)
+
+        layout = QHBoxLayout(self)
+
+        # Left: preview
+        self.preview = ToolpathPreviewWidget(job)
+        layout.addWidget(self.preview, stretch=3)
+
+        # Right: controls
+        controls = QWidget()
+        form = QFormLayout(controls)
+
+        self.strategy_combo = QComboBox()
+        self.strategy_combo.addItems(STRATEGIES)
+        idx = self.strategy_combo.findText(job.strategy)
+        if idx >= 0:
+            self.strategy_combo.setCurrentIndex(idx)
+        self.strategy_combo.currentTextChanged.connect(self._on_strategy)
+        form.addRow("Strategy:", self.strategy_combo)
+
+        self.feed_spin = QDoubleSpinBox()
+        self.feed_spin.setRange(1, 10000)
+        self.feed_spin.setValue(job.feed)
+        self.feed_spin.setSuffix(" mm/min")
+        self.feed_spin.valueChanged.connect(self._on_feed)
+        form.addRow("Feed:", self.feed_spin)
+
+        self.stepover_spin = QDoubleSpinBox()
+        self.stepover_spin.setRange(0.1, 0.95)
+        self.stepover_spin.setSingleStep(0.05)
+        self.stepover_spin.setValue(job.stepover_fraction)
+        self.stepover_spin.valueChanged.connect(self._on_stepover)
+        form.addRow("Stepover:", self.stepover_spin)
+
+        self.doc_spin = QDoubleSpinBox()
+        self.doc_spin.setRange(0.1, 20.0)
+        self.doc_spin.setValue(job.depth_of_cut)
+        self.doc_spin.setSuffix(" mm")
+        self.doc_spin.valueChanged.connect(self._on_doc)
+        form.addRow("Depth of cut:", self.doc_spin)
+
+        self.adaptive_check = QCheckBox("Adaptive stepover")
+        self.adaptive_check.setChecked(job.adaptive_stepover)
+        self.adaptive_check.toggled.connect(self._on_adaptive)
+        form.addRow(self.adaptive_check)
+
+        self.length_label = QLabel()
+        form.addRow("Est. length:", self.length_label)
+
+        # 3D overlay buttons (only enabled when viewport supplied)
+        btn_row = QHBoxLayout()
+        self.show_3d_btn = QPushButton("Show in 3D")
+        self.show_3d_btn.clicked.connect(self._push_to_viewport)
+        self.clear_3d_btn = QPushButton("Clear 3D")
+        self.clear_3d_btn.clicked.connect(self._clear_from_viewport)
+        if viewport is None:
+            self.show_3d_btn.setEnabled(False)
+            self.clear_3d_btn.setEnabled(False)
+        btn_row.addWidget(self.show_3d_btn)
+        btn_row.addWidget(self.clear_3d_btn)
+        form.addRow(btn_row)
+
+        export_btn = QPushButton("Export G-code…")
+        export_btn.clicked.connect(self._export_gcode)
+        form.addRow(export_btn)
+
+        layout.addWidget(controls, stretch=1)
+
+        self._regenerate()
+
+    def _regenerate(self) -> None:
+        self.job.generate()
+        self.length_label.setText(f"{self.job.estimated_length:.1f} mm")
+        self.preview.set_job(self.job)
+        self.preview.update()
+
+    def _on_strategy(self, text: str) -> None:
+        self.job.strategy = text
+        self._regenerate()
+
+    def _on_feed(self, value: float) -> None:
+        self.job.feed = value
+        self._regenerate()
+
+    def _on_stepover(self, value: float) -> None:
+        self.job.stepover_fraction = value
+        self._regenerate()
+
+    def _on_doc(self, value: float) -> None:
+        self.job.depth_of_cut = value
+        self._regenerate()
+
+    def _on_adaptive(self, checked: bool) -> None:
+        self.job.adaptive_stepover = checked
+        self._regenerate()
+
+    def _push_to_viewport(self) -> None:
+        if not self.viewport or not self.job.gcode:
+            return
+        segs = parse_gcode_paths(self.job.gcode)
+        self.viewport.set_toolpath_overlay(segs, z=-self.job.depth / 2.0)
+
+    def _clear_from_viewport(self) -> None:
+        if self.viewport:
+            self.viewport.clear_toolpath_overlay()
+
+    def _export_gcode(self) -> None:
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export G-code", f"{self.job.name}.nc", "G-code (*.nc *.gcode);;All (*)"
+        )
+        if path:
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(self.job.gcode or "")
+                QMessageBox.information(self, "Exported", f"Wrote {path}")
+            except OSError as exc:
+                QMessageBox.warning(self, "Export failed", str(exc))
+
+
+def show_toolpath_preview(
+    job: ToolpathJob,
+    parent: Optional[QWidget] = None,
+    viewport=None,
+) -> ToolpathPreviewDialog:
+    """Convenience launcher used by MainWindow."""
+    dlg = ToolpathPreviewDialog(job, parent=parent, viewport=viewport)
+    dlg.show()
+    return dlg
