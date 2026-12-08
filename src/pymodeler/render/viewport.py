@@ -66,6 +66,16 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         self._prog: Optional[Any] = None
         self._vao: Optional[Any] = None
 
+        # ---- Edge / face picking state ----
+        self.selection_mode: str = "object"  # "object" | "edge" | "face"
+        self.selected_edge_indices: set = set()
+        self.selected_face_indices: set = set()
+        self._last_ray_hits: List[Tuple[int, float]] = []
+        self._cycle_index: int = 0
+        self._box_start: Optional[Tuple[int, int]] = None
+        self._box_end: Optional[Tuple[int, int]] = None
+        self.entity_selection_changed_callbacks: List = []
+
     # ---- Stock overlays ----
     def set_stock_overlay(
         self,
@@ -213,6 +223,260 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
         elif self._gizmo_axis == 2:
             obj.transform.location[2] += 1.0
 
+    # ---- Edge / face picking (mouse wiring) ----
+    def set_selection_mode(self, mode: str) -> None:
+        """Switch selection mode: 'object', 'edge', or 'face'."""
+        if mode not in ("object", "edge", "face"):
+            return
+        if mode != self.selection_mode:
+            self.selection_mode = mode
+            self.clear_entity_selection()
+            self._notify_selection_changed()
+            if HAS_QT:
+                self.update()
+
+    def clear_entity_selection(self) -> None:
+        self.selected_edge_indices.clear()
+        self.selected_face_indices.clear()
+        self._last_ray_hits = []
+        self._cycle_index = 0
+
+    def get_entity_selection_string(self) -> str:
+        """Comma-separated indices for the current entity mode (for property panels)."""
+        if self.selection_mode == "edge":
+            return ",".join(str(i) for i in sorted(self.selected_edge_indices))
+        if self.selection_mode == "face":
+            return ",".join(str(i) for i in sorted(self.selected_face_indices))
+        return ""
+
+    def _notify_selection_changed(self) -> None:
+        for cb in list(self.entity_selection_changed_callbacks):
+            try:
+                cb(self.get_entity_selection_string())
+            except Exception:
+                pass
+
+    def _active_mesh_world(self) -> Optional[Tuple[np.ndarray, List, Any]]:
+        """Return (world_verts, faces, obj) for the first selected (or first) object, or None."""
+        if self._scene is None or not getattr(self._scene, "objects", None):
+            return None
+        objs = self._scene.selected_objects() if hasattr(self._scene, "selected_objects") else []
+        obj = objs[0] if objs else self._scene.objects[0]
+        if obj is None or not getattr(obj, "mesh", None):
+            return None
+        mesh = obj.mesh
+        verts = np.asarray(mesh.vertices, dtype=np.float32)
+        if hasattr(obj, "transform") and hasattr(obj.transform, "transform_points"):
+            verts = obj.transform.transform_points(verts)
+        return verts, list(mesh.faces), obj
+
+    def screen_to_ray(self, sx: float, sy: float) -> Tuple[np.ndarray, np.ndarray]:
+        """Approximate screen pixel to world ray using the same camera basis as project_world_to_screen."""
+        if not HAS_QT or not hasattr(self, "width") or not callable(self.width):
+            # Fallback centered ray looking at target
+            return self.camera.target.copy(), np.array([0.0, 0.0, -1.0], dtype=np.float32)
+        w, h = float(self.width()), float(self.height())
+        # Invert the simple orthographic-like projection
+        scale = 80.0 / max(self.camera.distance, 1.0)
+        rx = (sx - w / 2.0) / scale
+        ry = (h / 2.0 - sy) / scale
+        az = math.radians(self.camera.azimuth)
+        el = math.radians(self.camera.elevation)
+        right = np.array([math.cos(az), 0.0, -math.sin(az)], dtype=np.float32)
+        up = np.array([
+            math.sin(el) * math.sin(az),
+            math.cos(el),
+            math.sin(el) * math.cos(az),
+        ], dtype=np.float32)
+        # Forward
+        forward = np.array([
+            math.cos(el) * math.sin(az),
+            math.sin(el),
+            math.cos(el) * math.cos(az),
+        ], dtype=np.float32)
+        forward = forward / (np.linalg.norm(forward) + 1e-8)
+        origin = self.camera.target + right * rx + up * ry
+        # Place origin a bit in front of camera
+        eye_offset = -forward * self.camera.distance
+        ray_o = origin + eye_offset
+        ray_d = forward
+        return ray_o.astype(np.float32), ray_d.astype(np.float32)
+
+    def pick_with_ray(
+        self,
+        ray_o: np.ndarray,
+        ray_d: np.ndarray,
+        additive: bool = False,
+        cycle: bool = False,
+    ) -> None:
+        """Perform edge or face pick along a world ray. Updates selection and notifies."""
+        if self.selection_mode not in ("edge", "face"):
+            return
+        data = self._active_mesh_world()
+        if data is None:
+            return
+        verts, faces, _ = data
+        if self.selection_mode == "edge":
+            edges = extract_unique_edges(faces)
+            hits = hit_test_edges_along_ray(verts, edges, ray_o, ray_d, tolerance=0.35)
+            self._last_ray_hits = hits
+            if not hits:
+                if not additive:
+                    self.selected_edge_indices.clear()
+                self._notify_selection_changed()
+                return
+            if cycle and hits:
+                self._cycle_index = (self._cycle_index + 1) % len(hits)
+                idx = hits[self._cycle_index][0]
+            else:
+                self._cycle_index = 0
+                idx = hits[0][0]
+            if additive:
+                if idx in self.selected_edge_indices:
+                    self.selected_edge_indices.discard(idx)
+                else:
+                    self.selected_edge_indices.add(idx)
+            else:
+                self.selected_edge_indices = {idx}
+        else:  # face
+            hits = hit_test_faces_along_ray(verts, faces, ray_o, ray_d)
+            self._last_ray_hits = hits
+            if not hits:
+                if not additive:
+                    self.selected_face_indices.clear()
+                self._notify_selection_changed()
+                return
+            if cycle and hits:
+                self._cycle_index = (self._cycle_index + 1) % len(hits)
+                idx = hits[self._cycle_index][0]
+            else:
+                self._cycle_index = 0
+                idx = hits[0][0]
+            if additive:
+                if idx in self.selected_face_indices:
+                    self.selected_face_indices.discard(idx)
+                else:
+                    self.selected_face_indices.add(idx)
+            else:
+                self.selected_face_indices = {idx}
+        self._notify_selection_changed()
+        if HAS_QT:
+            self.update()
+
+    def cycle_selection(self) -> None:
+        """Cycle to the next entity along the last ray (select-other)."""
+        if not self._last_ray_hits:
+            return
+        # Re-apply with cycle=True using a dummy ray (state already stored)
+        # We store hits, so just advance
+        self._cycle_index = (self._cycle_index + 1) % len(self._last_ray_hits)
+        idx = self._last_ray_hits[self._cycle_index][0]
+        if self.selection_mode == "edge":
+            self.selected_edge_indices = {idx}
+        elif self.selection_mode == "face":
+            self.selected_face_indices = {idx}
+        self._notify_selection_changed()
+        if HAS_QT:
+            self.update()
+
+    def box_select(self, x0: int, y0: int, x1: int, y1: int, additive: bool = False) -> None:
+        """Select edges/faces whose projected centers fall inside the screen rectangle."""
+        if self.selection_mode not in ("edge", "face"):
+            return
+        data = self._active_mesh_world()
+        if data is None:
+            return
+        verts, faces, _ = data
+        left, right = min(x0, x1), max(x0, x1)
+        top, bot = min(y0, y1), max(y0, y1)
+        if self.selection_mode == "edge":
+            edges = extract_unique_edges(faces)
+            selected = set()
+            for ei, (i, j) in enumerate(edges):
+                mid = (verts[i] + verts[j]) * 0.5
+                scr = self.project_world_to_screen(mid)
+                if scr and left <= scr[0] <= right and top <= scr[1] <= bot:
+                    selected.add(ei)
+            if additive:
+                self.selected_edge_indices |= selected
+            else:
+                self.selected_edge_indices = selected
+        else:
+            selected = set()
+            for fi, face in enumerate(faces):
+                if len(face) < 3:
+                    continue
+                pts = verts[list(face[:3])]
+                mid = pts.mean(axis=0)
+                scr = self.project_world_to_screen(mid)
+                if scr and left <= scr[0] <= right and top <= scr[1] <= bot:
+                    selected.add(fi)
+            if additive:
+                self.selected_face_indices |= selected
+            else:
+                self.selected_face_indices = selected
+        self._notify_selection_changed()
+        if HAS_QT:
+            self.update()
+
+    # ---- Mouse / key wiring (only when Qt is present) ----
+    def mousePressEvent(self, event: Any) -> None:  # type: ignore
+        if not HAS_QT:
+            return
+        pos = event.pos()
+        self._box_start = (pos.x(), pos.y())
+        self._box_end = self._box_start
+        if self.selection_mode in ("edge", "face"):
+            ray_o, ray_d = self.screen_to_ray(pos.x(), pos.y())
+            additive = bool(event.modifiers() & Qt.ShiftModifier)
+            self.pick_with_ray(ray_o, ray_d, additive=additive)
+        # Gizmo / camera can be extended later
+        if hasattr(super(), "mousePressEvent"):
+            try:
+                super().mousePressEvent(event)
+            except Exception:
+                pass
+
+    def mouseMoveEvent(self, event: Any) -> None:  # type: ignore
+        if not HAS_QT or self._box_start is None:
+            return
+        self._box_end = (event.pos().x(), event.pos().y())
+        if HAS_QT:
+            self.update()
+
+    def mouseReleaseEvent(self, event: Any) -> None:  # type: ignore
+        if not HAS_QT or self._box_start is None:
+            return
+        x0, y0 = self._box_start
+        x1, y1 = event.pos().x(), event.pos().y()
+        if abs(x1 - x0) > 4 or abs(y1 - y0) > 4:
+            additive = bool(event.modifiers() & Qt.ShiftModifier)
+            self.box_select(x0, y0, x1, y1, additive=additive)
+        self._box_start = None
+        self._box_end = None
+        if HAS_QT:
+            self.update()
+
+    def keyPressEvent(self, event: Any) -> None:  # type: ignore
+        if not HAS_QT:
+            return
+        key = event.key()
+        text = event.text().lower() if hasattr(event, "text") else ""
+        if text == "o" or key == Qt.Key_O:
+            self.set_selection_mode("object")
+        elif text == "e" or key == Qt.Key_E:
+            self.set_selection_mode("edge")
+        elif text == "t" or key == Qt.Key_T:  # T for face (F often used for frame)
+            self.set_selection_mode("face")
+        elif text in ("`", "~") or key == Qt.Key_QuoteLeft:
+            self.cycle_selection()
+        else:
+            if hasattr(super(), "keyPressEvent"):
+                try:
+                    super().keyPressEvent(event)
+                except Exception:
+                    pass
+
     # ---- OpenGL / moderngl drawing ----
     def initializeGL(self) -> None:  # noqa: N802
         if not HAS_MGL or not HAS_QT:
@@ -311,6 +575,29 @@ class ViewportWidget(QOpenGLWidget if HAS_QT else object):  # type: ignore
                     lines.extend(seg[i + 1])
             if lines:
                 self._draw_lines(np.array(lines, dtype=np.float32), (0.3, 0.8, 1.0))
+
+        # Draw selected edges / face boundaries (bright green)
+        data = self._active_mesh_world()
+        if data is not None and self.selection_mode in ("edge", "face"):
+            verts, faces, _ = data
+            lines = []
+            if self.selection_mode == "edge" and self.selected_edge_indices:
+                edges = extract_unique_edges(faces)
+                for ei in self.selected_edge_indices:
+                    if 0 <= ei < len(edges):
+                        i, j = edges[ei]
+                        lines.extend(verts[i])
+                        lines.extend(verts[j])
+            elif self.selection_mode == "face" and self.selected_face_indices:
+                for fi in self.selected_face_indices:
+                    if 0 <= fi < len(faces):
+                        face = faces[fi]
+                        n = len(face)
+                        for k in range(n):
+                            lines.extend(verts[face[k]])
+                            lines.extend(verts[face[(k + 1) % n]])
+            if lines:
+                self._draw_lines(np.array(lines, dtype=np.float32), (0.2, 1.0, 0.3))
 
     def _draw_lines(self, verts: np.ndarray, color: Tuple[float, float, float]) -> None:
         if not self._ctx or not self._prog or verts.size == 0:
