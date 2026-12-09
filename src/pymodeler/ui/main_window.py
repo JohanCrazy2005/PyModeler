@@ -19,7 +19,7 @@ from pymodeler.render.viewport import ViewportWidget
 from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane
 from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
-from pymodeler.ui.feature_tree import FeatureTreeWidget
+from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 
@@ -42,6 +42,18 @@ class MainWindow(QMainWindow):
         dock = QDockWidget("Feature Tree", self)
         dock.setWidget(self.feature_tree)
         self.addDockWidget(1, dock)  # Qt.DockWidgetArea.LeftDockWidgetArea == 1
+
+        # Property panel dock (right side)
+        self.property_panel = PropertyPanel()
+        self.property_panel.set_context(
+            self.current_part.feature_history,
+            getattr(self.current_part, "parameters", None),
+        )
+        self.feature_tree.feature_selected.connect(self.property_panel.show_feature)
+        self.property_panel.properties_changed.connect(self._on_properties_changed)
+        prop_dock = QDockWidget("Properties", self)
+        prop_dock.setWidget(self.property_panel)
+        self.addDockWidget(2, prop_dock)  # Qt.DockWidgetArea.RightDockWidgetArea == 2
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -178,6 +190,15 @@ class MainWindow(QMainWindow):
             "\n".join(lines),
         )
 
+
+
+    def _on_properties_changed(self) -> None:
+        """Refresh feature tree after property panel edits."""
+        self.feature_tree.refresh()
+        # Keep panel in sync with possibly updated objects
+        items = self.feature_tree.selectedItems()
+        if items:
+            self.feature_tree._on_selection()
 
 def run_app() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
