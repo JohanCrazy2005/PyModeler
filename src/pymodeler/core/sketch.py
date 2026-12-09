@@ -353,3 +353,80 @@ def _polygon_area(points: List[tuple]) -> float:
         area += points[i][0] * points[j][1]
         area -= points[j][0] * points[i][1]
     return abs(area) / 2.0
+
+
+def extract_open_polyline(sketch: Sketch) -> List[List[float]]:
+    """Extract an open polyline from sketch line entities, transformed to world coordinates.
+
+    Chains non-construction line segments into a single open path if they form
+    a simple chain (exactly two degree-1 endpoints). Returns list of [x, y, z]
+    points in world space, or empty list if no suitable open profile is found.
+    """
+    import numpy as np
+    from collections import defaultdict
+
+    points_2d = {
+        e["id"]: (float(e["x"]), float(e["y"]))
+        for e in sketch.entities
+        if e.get("type") == "point"
+    }
+    lines = [
+        e for e in sketch.entities
+        if e.get("type") == "line" and not e.get("construction", False)
+    ]
+    if len(lines) < 1 or not points_2d:
+        return []
+
+    # Build undirected adjacency for chaining
+    adj: Dict[str, List[str]] = defaultdict(list)
+    for ln in lines:
+        sp = ln.get("start_point")
+        ep = ln.get("end_point")
+        if sp in points_2d and ep in points_2d and sp != ep:
+            adj[sp].append(ep)
+            adj[ep].append(sp)
+
+    # Find endpoints (degree 1)
+    ends = [p for p, neigh in adj.items() if len(neigh) == 1]
+    if len(ends) != 2:
+        return []
+
+    # Traverse from one endpoint
+    start = ends[0]
+    path_ids = [start]
+    prev = None
+    curr = start
+    visited = set([start])
+    while True:
+        neighbors = [n for n in adj[curr] if n != prev and n not in visited]
+        if not neighbors:
+            break
+        next_p = neighbors[0]
+        path_ids.append(next_p)
+        visited.add(next_p)
+        prev = curr
+        curr = next_p
+
+    if len(path_ids) < 2:
+        return []
+
+    # Transform 2D points to 3D world using sketch plane
+    plane = sketch.plane or {
+        "origin": [0.0, 0.0, 0.0],
+        "x_axis": [1.0, 0.0, 0.0],
+        "y_axis": [0.0, 1.0, 0.0],
+    }
+    origin = np.asarray(plane.get("origin", [0.0, 0.0, 0.0]), dtype=float)
+    x_axis = np.asarray(plane.get("x_axis", [1.0, 0.0, 0.0]), dtype=float)
+    y_axis = np.asarray(plane.get("y_axis", [0.0, 1.0, 0.0]), dtype=float)
+    x_norm = np.linalg.norm(x_axis) or 1.0
+    y_norm = np.linalg.norm(y_axis) or 1.0
+    x_axis = x_axis / x_norm
+    y_axis = y_axis / y_norm
+
+    pts_3d: List[List[float]] = []
+    for pid in path_ids:
+        x, y = points_2d[pid]
+        pt = origin + x * x_axis + y * y_axis
+        pts_3d.append([float(pt[0]), float(pt[1]), float(pt[2])])
+    return pts_3d
