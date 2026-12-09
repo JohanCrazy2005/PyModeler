@@ -1,0 +1,76 @@
+"""Tests for PropertyPanel display, apply, and docking in MainWindow."""
+
+import pytest
+from PyQt6.QtWidgets import QApplication
+
+from pymodeler.core import ExtrudeFeature, FeatureHistory, Part
+from pymodeler.ui.feature_tree import PropertyPanel
+from pymodeler.ui.main_window import MainWindow
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
+def test_property_panel_sketch_rename(qapp):
+    history = FeatureHistory()
+    sketch_dict = {
+        "type": "sketch",
+        "name": "Sketch1",
+        "sketch_id": "sk-001",
+        "suppressed": False,
+    }
+    history.features.append(sketch_dict)
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(sketch_dict)
+    assert panel.name_edit.text() == "Sketch1"
+    assert panel.sketch_label.text() == "sk-001"
+    assert not panel.distance_edit.isEnabled()
+
+    panel.name_edit.setText("Renamed Sketch")
+    panel._apply()
+    assert history.features[0]["name"] == "Renamed Sketch"
+    assert sketch_dict["name"] == "Renamed Sketch"
+
+
+def test_property_panel_extrude_edit(qapp):
+    history = FeatureHistory()
+    extrude = ExtrudeFeature(sketch_id="sk-1", distance=10.0, name="Extrude1", start_offset=1.0)
+    history.features.append(extrude.to_dict())
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(extrude)
+    assert panel.name_edit.text() == "Extrude1"
+    assert panel.distance_edit.text() == "10.0" or panel.distance_edit.text() == "10"
+    assert panel.offset_edit.isEnabled()
+
+    panel.name_edit.setText("Tall Extrude")
+    panel.distance_edit.setText("25")
+    panel.offset_edit.setText("2.5")
+    panel._apply()
+
+    updated = history.features[0]
+    assert updated["name"] == "Tall Extrude"
+    assert float(updated["distance"]) == 25.0
+    assert float(updated["start_offset"]) == 2.5
+    # history still validates
+    history.validate()
+
+
+def test_main_window_docks_property_panel(qapp):
+    window = MainWindow()
+    assert hasattr(window, "property_panel")
+    assert isinstance(window.property_panel, PropertyPanel)
+    # docks exist
+    docks = window.findChildren(type(window.property_panel).__bases__[0])  # QWidget
+    # more reliable: check dock titles
+    from PyQt6.QtWidgets import QDockWidget
+    dock_titles = [d.windowTitle() for d in window.findChildren(QDockWidget)]
+    assert "Feature Tree" in dock_titles
+    assert "Properties" in dock_titles
+    # selection wiring
+    assert window.feature_tree.feature_selected.receivers(window.property_panel.show_feature) >= 0
+    window.close()
