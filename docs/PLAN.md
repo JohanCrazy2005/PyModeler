@@ -4,7 +4,7 @@ High-level roadmap derived from GOAL.md and the feature inventory.
 Updated as increments land.
 
 ## Current Focus
-Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete.
+Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. Property panel now supports viewing and renaming sketch placeholders. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete.
 
 ## Phase Status
 - Phase 0 (Foundation): complete
@@ -17,4 +17,4 @@ Sketch placeholders can be opened in the editor, renamed, and individually suppr
 1. Keep main branch runnable and tests green.
 2. Full flange features after geometry kernel lock (mesh + optional manifold3d).
 3. Continue research-first for any new major feature area.
-4. Property panel polish for sketch placeholders.
+4. Dock the PropertyPanel in the main window for interactive use.
