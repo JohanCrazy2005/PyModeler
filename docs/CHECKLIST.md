@@ -23,7 +23,8 @@ Mark items as they are completed and tested.
 - [x] Fillet / Chamfer / Shell / Hole
 - [x] Pattern features
 - [x] Constraint solver stub
-- [x] Feature tree UI (includes sketch placeholder edit / suppress / rename)
+- [x] Feature tree UI (includes sketch placeholder edit / suppress / rename / open editor)
+
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers
 - [x] Geometry kernel status reporter (UI Help menu + helper)

@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 from typing import Optional
 
-from PyQt6.QtWidgets import QApplication, QMainWindow, QMenuBar, QMessageBox, QWidget
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMenuBar, QMessageBox, QWidget, QDockWidget
 
 from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough_finish_pair
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
@@ -19,6 +19,7 @@ from pymodeler.render.viewport import ViewportWidget
 from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane
 from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
+from pymodeler.ui.feature_tree import FeatureTreeWidget
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 
@@ -33,6 +34,14 @@ class MainWindow(QMainWindow):
         # Active part for sketch persistence
         self.parts: list[Part] = [Part(name="Part 1")]
         self.current_part: Part = self.parts[0]
+
+        # Feature tree dock
+        self.feature_tree = FeatureTreeWidget()
+        self.feature_tree.set_history(self.current_part.feature_history)
+        self.feature_tree.open_sketch_requested.connect(self._on_open_sketch_requested)
+        dock = QDockWidget("Feature Tree", self)
+        dock.setWidget(self.feature_tree)
+        self.addDockWidget(1, dock)  # Qt.DockWidgetArea.LeftDockWidgetArea == 1
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -86,6 +95,16 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
 
+    def _on_open_sketch_requested(self, sketch_id: str) -> None:
+        """Open the sketch editor for a sketch placeholder selected in the feature tree."""
+        sketch = self.current_part.sketches.get(sketch_id)
+        if sketch is None:
+            QMessageBox.warning(self, "Sketch Missing", f"No sketch with id {sketch_id}")
+            return
+        self._open_sketch_editor(sketch)
+        # Refresh tree in case name changed
+        self.feature_tree.refresh()
+
     def _open_sketch_editor(self, sketch: Sketch) -> None:
         """Open a modal dialog containing the sketch editor for the given sketch."""
         dlg = QDialog(self)
@@ -107,6 +126,7 @@ class MainWindow(QMainWindow):
         sketch = create_sketch_on_plane(plane, name="Sketch on XY")
         # Persist into active Part before the modal dialog
         self.current_part.add_sketch(sketch)
+        self.feature_tree.refresh()
         self._open_sketch_editor(sketch)
 
     def create_sketch_on_selected_face(self) -> None:
@@ -135,6 +155,7 @@ class MainWindow(QMainWindow):
         sketch = create_sketch_on_plane(plane, name=f"Sketch on Face {face_idx}")
         # Persist into active Part
         self.current_part.add_sketch(sketch)
+        self.feature_tree.refresh()
         self._open_sketch_editor(sketch)
 
     def show_geometry_kernel_status(self) -> None:
