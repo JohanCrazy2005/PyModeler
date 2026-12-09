@@ -1,17 +1,17 @@
 # Next Steps
 
-Last updated after landing PropertyPanel polish for Sweep, Loft, Pattern, and flange features.
+Last updated after landing UI support for creating Contour Flange features.
 
 ## Just Completed
-- Extended PropertyPanel to display and edit Sweep (distance, twist, path_type), Loft (sections, resample, sketch_ids), Pattern (count, spacing, pattern_type), BaseFlange, EdgeFlange, and ContourFlange parameters
-- Updated FeatureTreeWidget selection to instantiate ContourFlangeFeature
-- Added unit tests covering Sweep and ContourFlange property editing
-- Main branch remains runnable
+- Added ContourFlangeDialog (distance, angle, multi-line polyline points editor) and Create menu action
+- Wired create_contour_flange to instantiate ContourFlangeFeature, add to part feature history, and refresh the tree
+- Extracted pure parse_polyline_points helper for robust point input
+- Main branch remains runnable; contour flange unit tests still green
 
 ## Immediate Next Priorities
 1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 2. Further CAM polish (e.g. lead arc side selection, multi-profile support).
-3. UI support for creating Contour Flange (sketch-derived polyline or interactive point picking).
+3. Sketch-derived polyline extraction for Contour Flange (auto-pull open profile from active sketch).
 4. Better parameter expression support (autocomplete, unit suffixes in property fields).
 
 ## Constraints Reminder
