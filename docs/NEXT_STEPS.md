@@ -1,19 +1,20 @@
 # Next Steps
 
-Last updated after adding PropertyPanel support for sketch placeholders.
+Last updated after docking PropertyPanel for live feature editing.
 
 ## Just Completed
-- PropertyPanel now accepts sketch placeholder dicts (type="sketch")
-- Displays name + sketch_id; other fields disabled
-- Apply renames the placeholder in FeatureHistory and revalidates
-- New unit test covers display and rename
+- Completed PropertyPanel.show_feature for Extrude, Revolve, Hole, Fillet, Chamfer, Shell, and sketch placeholders
+- Implemented _apply that updates feature attributes, replaces the dict in FeatureHistory, revalidates, and emits properties_changed
+- Docked PropertyPanel on the right side of MainWindow
+- Wired feature_tree.feature_selected → property_panel.show_feature and properties_changed → tree refresh
+- New unit tests cover sketch rename, extrude parameter edit, and dock presence
 - Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Full flange / edge-flange features once geometry kernel decision is locked (mesh + optional manifold3d remains the strategy).
+1. Full flange / edge-flange features (mesh + optional manifold3d strategy is locked; start with base flange from sketch profile using existing extrude + sheet-metal rules).
 2. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 3. Further CAM polish (e.g. lead arc side selection, multi-profile support).
-4. Wire PropertyPanel into the main window dock for live editing.
+4. Property panel polish for remaining feature types (Sweep, Loft, Pattern) and better parameter expression support.
 
 ## Constraints Reminder
 - Never break main.
