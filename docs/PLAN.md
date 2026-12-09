@@ -1,0 +1,20 @@
+# PyModeler Plan
+
+High-level roadmap derived from GOAL.md and the feature inventory.
+Updated as increments land.
+
+## Current Focus
+Sketch placeholders can be renamed and individually suppressed from the feature tree. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete.
+
+## Phase Status
+- Phase 0 (Foundation): complete
+- Phase 1 (Parametric Core): largely complete
+- Phase 2 (Parts / Assemblies / Manufacturing): sheet-metal flat patterns done; full flange features deferred until geometry kernel decision; status reporter landed
+- Phase 3 (Viewport polish): edge/face picking wired; camera orbit/pan/zoom polished; transform gizmos with parametric intent; sketch-on-plane workflow
+- Phase 4 (CAM): toolpath generation, preview, multi-setup, rest machining, G-code export with lead arcs (R + IJK, variable sweep) complete
+
+## Immediate Priorities
+1. Keep main branch runnable and tests green.
+2. Full flange features after geometry kernel lock (mesh + optional manifold3d).
+3. Continue research-first for any new major feature area.
+4. Open sketch editor from feature tree placeholder.
