@@ -1,17 +1,17 @@
 # Next Steps
 
-Last updated after docking PropertyPanel for live feature editing.
+Last updated after landing base flange feature.
 
 ## Just Completed
-- Completed PropertyPanel.show_feature for Extrude, Revolve, Hole, Fillet, Chamfer, Shell, and sketch placeholders
-- Implemented _apply that updates feature attributes, replaces the dict in FeatureHistory, revalidates, and emits properties_changed
-- Docked PropertyPanel on the right side of MainWindow
-- Wired feature_tree.feature_selected → property_panel.show_feature and properties_changed → tree refresh
-- New unit tests cover sketch rename, extrude parameter edit, and dock presence
+- Added schemas/flange.schema.json for BaseFlangeFeature
+- Implemented BaseFlangeFeature that extrudes a closed sketch profile by thickness from a SheetMetalRule (or explicit override)
+- Wired flange into FeatureHistory.recompute_meshes, FeatureTreeWidget selection, and PropertyPanel editing
+- Improved extract_simple_profiles to recover closed polygons from line chains (helps rectangles)
+- New unit tests in tests/test_flange.py cover schema round-trip, rule thickness, mesh generation, and Part recompute
 - Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Full flange / edge-flange features (mesh + optional manifold3d strategy is locked; start with base flange from sketch profile using existing extrude + sheet-metal rules).
+1. Edge-flange features (extend an existing edge by distance + angle with automatic bend; mesh core).
 2. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 3. Further CAM polish (e.g. lead arc side selection, multi-profile support).
 4. Property panel polish for remaining feature types (Sweep, Loft, Pattern) and better parameter expression support.
