@@ -1,20 +1,20 @@
 # Next Steps
 
-Last updated after landing base flange feature.
+Last updated after landing Edge Flange feature (mesh core).
 
 ## Just Completed
-- Added schemas/flange.schema.json for BaseFlangeFeature
-- Implemented BaseFlangeFeature that extrudes a closed sketch profile by thickness from a SheetMetalRule (or explicit override)
-- Wired flange into FeatureHistory.recompute_meshes, FeatureTreeWidget selection, and PropertyPanel editing
-- Improved extract_simple_profiles to recover closed polygons from line chains (helps rectangles)
-- New unit tests in tests/test_flange.py cover schema round-trip, rule thickness, mesh generation, and Part recompute
+- Completed BaseFlangeFeature wiring: FeatureHistory.add_flange + recompute_meshes support (tests now green)
+- Added schemas/edge_flange.schema.json
+- Implemented EdgeFlangeFeature: extends a straight edge by distance + angle, producing a thin rectangular solid whose thickness comes from a SheetMetalRule or override
+- Wired edge flange into FeatureHistory (add_edge_flange + recompute_meshes) and FeatureTreeWidget selection
+- New unit tests in tests/test_edge_flange.py cover schema round-trip, mesh generation, Part recompute, and the base-flange wiring fix
 - Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Edge-flange features (extend an existing edge by distance + angle with automatic bend; mesh core).
+1. Contour / multi-edge flange (follow an open profile or multiple edges with automatic bends).
 2. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 3. Further CAM polish (e.g. lead arc side selection, multi-profile support).
-4. Property panel polish for remaining feature types (Sweep, Loft, Pattern) and better parameter expression support.
+4. Property panel polish for remaining feature types (Sweep, Loft, Pattern, flanges) and better parameter expression support.
 
 ## Constraints Reminder
 - Never break main.

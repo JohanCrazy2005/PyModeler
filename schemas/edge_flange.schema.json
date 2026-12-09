@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/edge_flange.schema.json",
+  "title": "EdgeFlangeFeature",
+  "description": "Sheet-metal Edge Flange: extends an existing edge by a distance at an angle, producing a thin solid flange (mesh core).",
+  "type": "object",
+  "required": ["id", "type", "edge_start", "edge_end", "distance"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "edge_flange",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Edge Flange",
+      "description": "Human-readable feature name"
+    },
+    "edge_start": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Start point of the driving edge [x, y, z]"
+    },
+    "edge_end": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "End point of the driving edge [x, y, z]"
+    },
+    "distance": {
+      "description": "Flange length measured from the edge (numeric or parameter name)",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "angle_deg": {
+      "description": "Bend angle in degrees (default 90). Numeric or parameter name.",
+      "oneOf": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 90
+    },
+    "rule_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the SheetMetalRule that supplies thickness"
+    },
+    "thickness": {
+      "description": "Explicit thickness override (numeric or parameter). If absent, taken from rule.",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "join",
+      "description": "Boolean operation intent"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

@@ -36,6 +36,7 @@ from pymodeler.core import (
     ShellFeature,
     SweepFeature,
 )
+from pymodeler.core.flange_feature import BaseFlangeFeature, EdgeFlangeFeature
 
 
 class FeatureTreeWidget(QListWidget):
@@ -99,6 +100,10 @@ class FeatureTreeWidget(QListWidget):
                 feat = LoftFeature.from_dict(fdict)
             elif ftype == "pattern":
                 feat = PatternFeature.from_dict(fdict)
+            elif ftype == "flange":
+                feat = BaseFlangeFeature.from_dict(fdict)
+            elif ftype == "edge_flange":
+                feat = EdgeFlangeFeature.from_dict(fdict)
             elif ftype == "sketch":
                 feat = fdict
             else:
