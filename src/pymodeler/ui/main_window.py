@@ -9,7 +9,7 @@ from __future__ import annotations
 import sys
 from typing import Optional
 
-from PyQt6.QtWidgets import QApplication, QMainWindow, QMenuBar, QMessageBox, QWidget, QDockWidget
+from PyQt6.QtWidgets import QApplication, QMainWindow, QMenuBar, QMessageBox, QWidget, QDockWidget, QDialog, QVBoxLayout, QFormLayout, QDoubleSpinBox, QTextEdit, QPushButton, QHBoxLayout, QLabel
 
 from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough_finish_pair
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
@@ -20,7 +20,68 @@ from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plan
 from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
-from PyQt6.QtWidgets import QDialog, QVBoxLayout
+from pymodeler.core.flange_feature import ContourFlangeFeature
+
+
+def parse_polyline_points(text: str) -> list:
+    """Parse lines of 'x y z' (or comma-separated) into a list of [x, y, z] points."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    points = []
+    for ln in lines:
+        parts = ln.replace(",", " ").split()
+        if len(parts) >= 3:
+            try:
+                points.append([float(parts[0]), float(parts[1]), float(parts[2])])
+            except ValueError:
+                continue
+    return points
+
+
+class ContourFlangeDialog(QDialog):
+    """Dialog to create a Contour Flange from an open polyline of points."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Contour Flange")
+        self.resize(420, 360)
+        layout = QVBoxLayout(self)
+
+        form = QFormLayout()
+        self.distance_spin = QDoubleSpinBox()
+        self.distance_spin.setRange(0.1, 10000.0)
+        self.distance_spin.setValue(10.0)
+        self.distance_spin.setSuffix(" mm")
+        form.addRow("Distance:", self.distance_spin)
+
+        self.angle_spin = QDoubleSpinBox()
+        self.angle_spin.setRange(-180.0, 180.0)
+        self.angle_spin.setValue(90.0)
+        self.angle_spin.setSuffix(" °")
+        form.addRow("Angle:", self.angle_spin)
+        layout.addLayout(form)
+
+        layout.addWidget(QLabel("Polyline points (one per line: x y z):"))
+        self.points_edit = QTextEdit()
+        self.points_edit.setPlainText("0 0 0\n20 0 0\n20 15 0\n10 15 0")
+        layout.addWidget(self.points_edit)
+
+        btns = QHBoxLayout()
+        ok = QPushButton("Create")
+        ok.clicked.connect(self.accept)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        btns.addStretch()
+        btns.addWidget(ok)
+        btns.addWidget(cancel)
+        layout.addLayout(btns)
+
+    def get_values(self) -> dict:
+        points = parse_polyline_points(self.points_edit.toPlainText())
+        return {
+            "distance": self.distance_spin.value(),
+            "angle_deg": self.angle_spin.value(),
+            "points": points,
+        }
 
 
 class MainWindow(QMainWindow):
@@ -63,6 +124,9 @@ class MainWindow(QMainWindow):
         sketch_menu.addAction("Create Sketch on XY Plane", self.create_sketch_xy)
         sketch_menu.addAction("Create Sketch on Selected Face", self.create_sketch_on_selected_face)
 
+        create_menu = menubar.addMenu("&Create")
+        create_menu.addAction("Contour Flange…", self.create_contour_flange)
+
         mfg = menubar.addMenu("&Manufacturing")
         mfg.addAction("Toolpath Preview\u2026", self.show_toolpath_preview)
         mfg.addAction("Multi-Setup Program\u2026", self.show_multi_setup)
@@ -71,6 +135,33 @@ class MainWindow(QMainWindow):
 
         help_menu = menubar.addMenu("&Help")
         help_menu.addAction("Geometry Kernel Status\u2026", self.show_geometry_kernel_status)
+
+    def create_contour_flange(self) -> None:
+        """Open dialog to create a Contour Flange from user-specified polyline points."""
+        dlg = ContourFlangeDialog(self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        vals = dlg.get_values()
+        points = vals.get("points") or []
+        if len(points) < 2:
+            QMessageBox.warning(self, "Contour Flange", "Need at least 2 valid points (x y z per line).")
+            return
+        try:
+            feat = ContourFlangeFeature(
+                points=points,
+                distance=vals["distance"],
+                angle_deg=vals["angle_deg"],
+                name="Contour Flange",
+            )
+            self.current_part.feature_history.add_contour_flange(feat)
+            self.feature_tree.refresh()
+            QMessageBox.information(
+                self,
+                "Contour Flange",
+                f"Added Contour Flange with {len(points)} points, distance {vals['distance']}.",
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Contour Flange Error", str(exc))
 
     def show_toolpath_preview(self) -> None:
         job = ToolpathJob(
