@@ -4,7 +4,7 @@ High-level roadmap derived from GOAL.md and the feature inventory.
 Updated as increments land.
 
 ## Current Focus
-Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. PropertyPanel is docked and supports live editing of feature parameters (including Sweep, Loft, Pattern, flanges) and sketch placeholder names. Contour Flange can now be created from the Create menu via a points dialog. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete. Base flange, edge flange, and contour flange (mesh core) features landed.
+Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. PropertyPanel is docked and supports live editing of feature parameters (including Sweep, Loft, Pattern, flanges) and sketch placeholder names. Contour Flange can now be created from the Create menu via a points dialog or loaded from the latest sketch open polyline. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete. Base flange, edge flange, and contour flange (mesh core) features landed.
 
 ## Phase Status
 - Phase 0 (Foundation): complete
@@ -17,4 +17,4 @@ Sketch placeholders can be opened in the editor, renamed, and individually suppr
 1. Keep main branch runnable and tests green.
 2. B-Rep sheet-metal unfold (optional CadQuery) after the mesh-core contour flange.
 3. Continue research-first for any new major feature area.
-4. Contour flange creation UI landed; next is sketch-derived polyline or B-Rep unfold / CAM polish.
+4. Sketch-derived polyline extraction for Contour Flange landed; next is B-Rep unfold or CAM polish / parameter UX.
