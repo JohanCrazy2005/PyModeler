@@ -281,8 +281,48 @@ def extract_simple_profiles(sketch: Sketch) -> List[List[tuple]]:
 
 
 def extract_profile_segments(sketch: Sketch) -> List[dict]:
-    """Extract profile segments for toolpaths (stub)."""
-    return []
+    """Extract profile segments for toolpaths.
+
+    Collects non-construction line and arc entities in definition order and
+    returns them as a single profile. Sufficient for simple closed contours
+    created by sequential add_line / add_arc calls.
+    """
+    points = {e["id"]: (float(e["x"]), float(e["y"])) for e in sketch.entities if e.get("type") == "point"}
+    segments = []
+    for e in sketch.entities:
+        if e.get("construction"):
+            continue
+        et = e.get("type")
+        if et == "line":
+            sp = points.get(e.get("start_point"))
+            ep = points.get(e.get("end_point"))
+            if sp and ep:
+                segments.append({"type": "line", "start": sp, "end": ep})
+        elif et == "arc":
+            center_pt = points.get(e.get("center"))
+            if center_pt is None:
+                continue
+            r = float(e.get("radius", 1.0))
+            sa = float(e.get("start_angle", 0.0))
+            ea = float(e.get("end_angle", 90.0))
+            # Compute start and end points of the arc
+            import math
+            sx = center_pt[0] + r * math.cos(math.radians(sa))
+            sy = center_pt[1] + r * math.sin(math.radians(sa))
+            ex = center_pt[0] + r * math.cos(math.radians(ea))
+            ey = center_pt[1] + r * math.sin(math.radians(ea))
+            segments.append({
+                "type": "arc",
+                "start": (sx, sy),
+                "end": (ex, ey),
+                "center": center_pt,
+                "radius": r,
+                "start_angle": sa,
+                "end_angle": ea,
+            })
+    if not segments:
+        return []
+    return [{"segments": segments, "closed": True}]
 
 
 def circle_from_3points(p1: tuple, p2: tuple, p3: tuple) -> Optional[tuple]:

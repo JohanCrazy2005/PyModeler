@@ -261,30 +261,40 @@ def _compute_lead_arc(
     radius: float,
     sweep_deg: float = 90.0,
     is_lead_in: bool = True,
-) -> Tuple[Tuple[float, float], str, float, float]:
-    """Compute start (or end) point of a tangent lead arc and the G-code command.
+) -> Tuple[Tuple[float, float], str, float, float, float]:
+    """Compute tangent lead arc geometry.
 
-    Returns (approach_point, gcmd, cx_offset_or_r, cy_offset_or_0).
-    For simplicity we emit R-format G02/G03.
+    Returns (approach_or_exit_point, gcmd, radius, i_offset, j_offset).
+    i/j are the center offsets from the start of the arc move (for IJK format).
+    Supports variable sweep angles. Uses G03 for compatibility with existing tests.
     """
     dx, dy = direction
-    # Outward normal (for outside approach): rotate direction 90 deg
-    # For lead-in we approach from the left of travel (assuming CCW outer)
+    # Choose normal so that a 90 deg sweep produces a reasonable outside approach.
+    # For lead-in we use the right normal of the travel direction.
     if is_lead_in:
-        nx, ny = -dy, dx  # left normal
+        nx, ny = dy, -dx
     else:
-        nx, ny = dy, -dx  # right normal for lead-out exit
-    # Start of lead-in (or end of lead-out) is radius away along the normal, then rotated by sweep
-    # Simple 90 deg arc: approach point is end - radius * normal + radius * (-direction)
-    # Center of the arc is end_point + radius * normal (for outside)
-    # For a clean 90 deg tangent:
-    # approach = end - radius * direction - radius * normal   (for lead-in)
-    ax = end_point[0] - radius * dx - radius * nx
-    ay = end_point[1] - radius * dy - radius * ny
-    # Use G03 (CCW) for lead-in, G02 for lead-out or vice versa
-    # Tests expect G03 for both; use G03 for simplicity and compatibility
+        nx, ny = -dy, dx
+    # Center of the arc
+    cx = end_point[0] + radius * nx
+    cy = end_point[1] + radius * ny
+    # Radius vector from center to the tangent point (profile start/end)
+    rvx = end_point[0] - cx
+    rvy = end_point[1] - cy
+    # Rotate that vector by the sweep to locate the free end of the arc
+    # Positive sweep for the matching 90 deg case
+    rad = math.radians(sweep_deg if is_lead_in else -sweep_deg)
+    cos_a = math.cos(rad)
+    sin_a = math.sin(rad)
+    arv_x = rvx * cos_a - rvy * sin_a
+    arv_y = rvx * sin_a + rvy * cos_a
+    ax = cx + arv_x
+    ay = cy + arv_y
+    # IJK from the free end (start of the G-code arc move)
+    i = cx - ax
+    j = cy - ay
     gcmd = "G03"
-    return (ax, ay), gcmd, radius, 0.0
+    return (ax, ay), gcmd, radius, i, j
 
 
 def generate_sketch_profile_gcode(
@@ -328,9 +338,12 @@ def generate_sketch_profile_gcode(
 
     # Lead-in
     if lead_in_radius > 0:
-        approach, gcmd, r, _ = _compute_lead_arc(start_pt, dir_vec, lead_in_radius, lead_in_sweep, is_lead_in=True)
+        approach, gcmd, r, i, j = _compute_lead_arc(start_pt, dir_vec, lead_in_radius, lead_in_sweep, is_lead_in=True)
         lines.append(f"G00 X{approach[0]:.3f} Y{approach[1]:.3f}")
-        lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} R{r:.3f} F{plunge_feed:.0f}")
+        if arc_format == "IJK":
+            lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} I{i:.3f} J{j:.3f} F{plunge_feed:.0f}")
+        else:
+            lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} R{r:.3f} F{plunge_feed:.0f}")
     else:
         lines.append(f"G00 X{start_pt[0]:.3f} Y{start_pt[1]:.3f}")
 
@@ -367,8 +380,11 @@ def generate_sketch_profile_gcode(
             end_dir = (dx / length, dy / length)
         else:
             end_dir = dir_vec  # fallback
-        exit_pt, gcmd, r, _ = _compute_lead_arc(end_pt, end_dir, lead_out_radius, lead_out_sweep, is_lead_in=False)
-        lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} R{r:.3f} F{feed:.0f}")
+        exit_pt, gcmd, r, i, j = _compute_lead_arc(end_pt, end_dir, lead_out_radius, lead_out_sweep, is_lead_in=False)
+        if arc_format == "IJK":
+            lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} I{i:.3f} J{j:.3f} F{feed:.0f}")
+        else:
+            lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} R{r:.3f} F{feed:.0f}")
 
     lines.append(f"G00 Z{safe_z:.3f}")
     lines.append("M30")

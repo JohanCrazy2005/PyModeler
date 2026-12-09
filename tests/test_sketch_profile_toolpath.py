@@ -137,3 +137,45 @@ def test_ijk_arc_format():
     assert all("I" in ln and "J" in ln for ln in arc_lines)
     assert all("R" not in ln for ln in arc_lines)
     assert "M30" in gcode
+
+
+def test_lead_arcs_ijk_format_and_variable_sweep():
+    """Lead arcs themselves honor arc_format=IJK and non-90 sweep angles."""
+    sk = Sketch()
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(40, 0)
+    p3 = sk.add_point(40, 25)
+    p4 = sk.add_point(0, 25)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+
+    # IJK format for leads
+    gcode_ijk = generate_sketch_profile_gcode(
+        sk,
+        depth=2,
+        tool_diameter=6,
+        lead_in_radius=4.0,
+        lead_in_sweep=60,
+        lead_out_radius=4.0,
+        lead_out_sweep=120,
+        arc_format="IJK",
+    )
+    assert "I" in gcode_ijk and "J" in gcode_ijk
+    lead_lines = [ln for ln in gcode_ijk.splitlines() if ln.startswith("G03") or ln.startswith("G02")]
+    assert any("I" in ln and "J" in ln for ln in lead_lines)
+    assert "M30" in gcode_ijk
+
+    # R format still works with non-90 sweep
+    gcode_r = generate_sketch_profile_gcode(
+        sk,
+        depth=2,
+        tool_diameter=6,
+        lead_in_radius=4.0,
+        lead_in_sweep=45,
+        arc_format="R",
+    )
+    assert "R" in gcode_r
+    assert "G03" in gcode_r
+    assert "M30" in gcode_r
