@@ -21,6 +21,7 @@ from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
 from pymodeler.core.flange_feature import ContourFlangeFeature
+from pymodeler.core.sketch import extract_open_polyline
 
 
 def parse_polyline_points(text: str) -> list:
@@ -40,10 +41,11 @@ def parse_polyline_points(text: str) -> list:
 class ContourFlangeDialog(QDialog):
     """Dialog to create a Contour Flange from an open polyline of points."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, sketches=None):
         super().__init__(parent)
+        self.sketches = sketches or {}
         self.setWindowTitle("Contour Flange")
-        self.resize(420, 360)
+        self.resize(420, 400)
         layout = QVBoxLayout(self)
 
         form = QFormLayout()
@@ -65,6 +67,10 @@ class ContourFlangeDialog(QDialog):
         self.points_edit.setPlainText("0 0 0\n20 0 0\n20 15 0\n10 15 0")
         layout.addWidget(self.points_edit)
 
+        load_btn = QPushButton("Load from latest Sketch")
+        load_btn.clicked.connect(self._load_from_sketch)
+        layout.addWidget(load_btn)
+
         btns = QHBoxLayout()
         ok = QPushButton("Create")
         ok.clicked.connect(self.accept)
@@ -74,6 +80,20 @@ class ContourFlangeDialog(QDialog):
         btns.addWidget(ok)
         btns.addWidget(cancel)
         layout.addLayout(btns)
+
+    def _load_from_sketch(self) -> None:
+        """Populate points from the most recent sketch if it has an open polyline."""
+        if not self.sketches:
+            QMessageBox.information(self, "No Sketch", "No sketches available in the current part.")
+            return
+        # Use the last added sketch (dict preserves insertion order in py3.7+)
+        sketch = list(self.sketches.values())[-1]
+        pts = extract_open_polyline(sketch)
+        if len(pts) < 2:
+            QMessageBox.warning(self, "No Open Profile", "Latest sketch has no extractable open polyline of lines.")
+            return
+        lines = [" ".join(f"{c:.4g}" for c in p) for p in pts]
+        self.points_edit.setPlainText("\n".join(lines))
 
     def get_values(self) -> dict:
         points = parse_polyline_points(self.points_edit.toPlainText())
@@ -138,7 +158,7 @@ class MainWindow(QMainWindow):
 
     def create_contour_flange(self) -> None:
         """Open dialog to create a Contour Flange from user-specified polyline points."""
-        dlg = ContourFlangeDialog(self)
+        dlg = ContourFlangeDialog(self, sketches=self.current_part.sketches)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         vals = dlg.get_values()
