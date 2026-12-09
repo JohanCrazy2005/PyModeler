@@ -40,7 +40,7 @@ Mark items as they are completed and tested.
 - [x] Branched flat-pattern interactive preview dialog
 - [x] Base flange feature (schema + mesh from sketch profile + sheet-metal rule thickness)
 - [x] Edge-flange features (geometry kernel / mesh core: edge + distance + angle)
-- [ ] Contour / multi-edge flange features
+- [x] Contour / multi-edge flange features (mesh core: open polyline + distance + uniform angle)
 - [ ] Sheet metal unfold of true B-Rep bodies
 
 ## Phase 3 – Viewport & Interaction

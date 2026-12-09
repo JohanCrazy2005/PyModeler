@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/contour_flange.schema.json",
+  "title": "ContourFlangeFeature",
+  "description": "Sheet-metal Contour Flange: follows an open polyline (multiple edges) producing a thin solid strip with automatic segment joins (mesh core).",
+  "type": "object",
+  "required": ["id", "type", "points", "distance"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "contour_flange",
+      "description": "Feature type discriminator"
+    },
+    "name": {
+      "type": "string",
+      "default": "Contour Flange",
+      "description": "Human-readable feature name"
+    },
+    "points": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "array",
+        "items": { "type": "number" },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "description": "Ordered polyline points defining the contour [x, y, z] each"
+    },
+    "distance": {
+      "description": "Flange height / width measured from the contour (numeric or parameter name)",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "angle_deg": {
+      "description": "Uniform bend angle in degrees for all segments (default 90). Numeric or parameter name.",
+      "oneOf": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "string", "minLength": 1 }
+      ],
+      "default": 90
+    },
+    "rule_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the SheetMetalRule that supplies thickness"
+    },
+    "thickness": {
+      "description": "Explicit thickness override (numeric or parameter). If absent, taken from rule.",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "join",
+      "description": "Boolean operation intent"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

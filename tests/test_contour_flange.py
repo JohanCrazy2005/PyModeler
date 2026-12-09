@@ -1,0 +1,75 @@
+"""Tests for ContourFlangeFeature (multi-edge / open profile sheet-metal flange)."""
+import pytest
+
+from pymodeler.core.flange_feature import (
+    ContourFlangeFeature,
+    validate_contour_flange_data,
+)
+from pymodeler.core.sheet_metal import create_default_sheet_metal_rules
+from pymodeler.core.features import FeatureHistory
+from pymodeler.core.part import Part
+
+
+def test_contour_flange_schema_and_roundtrip():
+    data = {
+        "id": "cf1",
+        "type": "contour_flange",
+        "points": [[0, 0, 0], [10, 0, 0], [10, 10, 0]],
+        "distance": 12.0,
+        "angle_deg": 90,
+        "rule_name": "Mild Steel 1.5mm",
+        "name": "Corner",
+    }
+    validate_contour_flange_data(data)
+    feat = ContourFlangeFeature.from_dict(data)
+    d = feat.to_dict()
+    assert d["type"] == "contour_flange"
+    assert len(feat.points) == 3
+    assert feat.resolved_distance() == 12.0
+    assert feat.resolved_angle() == 90
+    assert feat.resolved_thickness() == 1.5
+
+
+def test_contour_flange_generates_mesh():
+    store = create_default_sheet_metal_rules()
+    feat = ContourFlangeFeature(
+        points=[[0, 0, 0], [20, 0, 0], [20, 15, 0]],
+        distance=8.0,
+        angle_deg=90.0,
+        rule_name="Aluminum 2.0mm",
+        rule_store=store,
+    )
+    mesh = feat.generate_mesh()
+    assert mesh is not None
+    # Two segments → roughly 16 vertices (8 each) before any merge
+    assert len(mesh.vertices) >= 8
+    assert len(mesh.faces) >= 6
+    # Should span the contour extents in some axes
+    xs = [v[0] for v in mesh.vertices]
+    ys = [v[1] for v in mesh.vertices]
+    assert max(xs) - min(xs) > 15
+    assert max(ys) - min(ys) > 5
+
+
+def test_contour_flange_in_history_and_part():
+    feat = ContourFlangeFeature(
+        points=[[0, 0, 0], [5, 0, 0], [5, 5, 0]],
+        distance=6.0,
+        thickness=1.5,
+        name="LipContour",
+    )
+    hist = FeatureHistory()
+    hist.add_contour_flange(feat)
+    part = Part(feature_history=hist)
+    body = part.recompute()
+    assert body is not None
+    assert len(body.vertices) >= 8
+
+
+def test_contour_flange_single_segment_matches_edge():
+    """A two-point contour should behave like a single edge flange."""
+    pts = [[0, 0, 0], [10, 0, 0]]
+    feat = ContourFlangeFeature(points=pts, distance=5.0, thickness=1.0)
+    mesh = feat.generate_mesh()
+    assert len(mesh.vertices) == 8
+    assert len(mesh.faces) == 6

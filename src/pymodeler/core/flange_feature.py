@@ -322,4 +322,155 @@ class EdgeFlangeFeature:
         return Mesh(vertices=verts, faces=faces, name=self.id)
 
 
-__all__ = ["BaseFlangeFeature", "EdgeFlangeFeature", "validate_flange_data", "validate_edge_flange_data"]
+# Contour flange schema
+with open(_SCHEMA_DIR / "contour_flange.schema.json", encoding="utf-8") as f:
+    CONTOUR_FLANGE_SCHEMA = json.load(f)
+_CONTOUR_FLANGE_VALIDATOR = Draft202012Validator(CONTOUR_FLANGE_SCHEMA)
+
+
+def validate_contour_flange_data(data: dict) -> None:
+    _validate(_CONTOUR_FLANGE_VALIDATOR, data, "ContourFlange")
+
+
+class ContourFlangeFeature:
+    """Sheet-metal contour flange: follows an open polyline with multiple edges.
+
+    Mesh core: produces a thin solid strip by generating an EdgeFlange-style
+    rectangular solid for each consecutive segment and combining them.
+    Thickness comes from a SheetMetalRule or explicit override. Uniform angle.
+    """
+
+    def __init__(
+        self,
+        points: list,
+        distance: float | str,
+        angle_deg: float | str = 90.0,
+        rule_name: Optional[str] = None,
+        thickness: Optional[float | str] = None,
+        name: str = "Contour Flange",
+        operation: str = "join",
+        metadata: Optional[dict] = None,
+        id: Optional[str] = None,
+        rule_store: Optional[SheetMetalRuleStore] = None,
+    ):
+        if len(points) < 2:
+            raise FeatureValidationError("Contour flange requires at least 2 points")
+        self.id = id or _new_id("contour_flange")
+        self.type = "contour_flange"
+        self.name = name
+        self.points = [list(p) for p in points]
+        self.distance = distance
+        self.angle_deg = angle_deg
+        self.rule_name = rule_name
+        self.thickness = thickness
+        self.operation = operation
+        self.metadata = metadata or {}
+        self._rule_store = rule_store or create_default_sheet_metal_rules()
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data: dict[str, Any] = {
+            "id": self.id,
+            "type": self.type,
+            "name": self.name,
+            "points": self.points,
+            "distance": self.distance,
+            "operation": self.operation,
+        }
+        if self.angle_deg != 90.0:
+            data["angle_deg"] = self.angle_deg
+        if self.rule_name:
+            data["rule_name"] = self.rule_name
+        if self.thickness is not None:
+            data["thickness"] = self.thickness
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    def validate(self) -> None:
+        validate_contour_flange_data(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict, rule_store: Optional[SheetMetalRuleStore] = None) -> "ContourFlangeFeature":
+        validate_contour_flange_data(data)
+        return cls(
+            points=data["points"],
+            distance=data["distance"],
+            angle_deg=data.get("angle_deg", 90.0),
+            rule_name=data.get("rule_name"),
+            thickness=data.get("thickness"),
+            name=data.get("name", "Contour Flange"),
+            operation=data.get("operation", "join"),
+            metadata=data.get("metadata"),
+            id=data.get("id"),
+            rule_store=rule_store,
+        )
+
+    def resolved_thickness(self, parameters=None) -> float:
+        if self.thickness is not None:
+            return _resolve_value(self.thickness, parameters, 1.0)
+        if self.rule_name:
+            rule = self._rule_store.get_rule(self.rule_name)
+            if rule:
+                return float(rule["thickness"])
+        return 1.0
+
+    def resolved_distance(self, parameters=None) -> float:
+        return _resolve_value(self.distance, parameters, 10.0)
+
+    def resolved_angle(self, parameters=None) -> float:
+        return _resolve_value(self.angle_deg, parameters, 90.0)
+
+    def generate_mesh(self, parameters=None) -> Mesh:
+        """Generate combined thin strip meshes for each contour segment."""
+        if len(self.points) < 2:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+
+        # Reuse EdgeFlangeFeature for each segment
+        segments = []
+        for i in range(len(self.points) - 1):
+            ef = EdgeFlangeFeature(
+                edge_start=self.points[i],
+                edge_end=self.points[i + 1],
+                distance=self.distance,
+                angle_deg=self.angle_deg,
+                thickness=self.resolved_thickness(parameters),
+                name=f"{self.name}_seg{i}",
+                id=f"{self.id}_seg{i}",
+                rule_store=self._rule_store,
+            )
+            segments.append(ef.generate_mesh(parameters))
+
+        if not segments:
+            from .mesh import create_cube
+            return create_cube(size=1.0, name=self.id)
+        if len(segments) == 1:
+            m = segments[0]
+            m.name = self.id
+            return m
+        return self._combine_meshes(segments)
+
+    def _combine_meshes(self, meshes: list) -> Mesh:
+        """Concatenate multiple meshes into one."""
+        verts = []
+        faces = []
+        offset = 0
+        for m in meshes:
+            for v in m.vertices:
+                verts.append(list(v))
+            for f in m.faces:
+                faces.append([idx + offset for idx in f])
+            offset += len(m.vertices)
+        return Mesh(vertices=verts, faces=faces, name=self.id)
+
+
+__all__ = [
+    "BaseFlangeFeature",
+    "EdgeFlangeFeature",
+    "ContourFlangeFeature",
+    "validate_flange_data",
+    "validate_edge_flange_data",
+    "validate_contour_flange_data",
+]
+

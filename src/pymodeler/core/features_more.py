@@ -1112,6 +1112,9 @@ class FeatureHistory:
     def add_edge_flange(self, feature) -> None:
         self.add(feature)
 
+    def add_contour_flange(self, feature) -> None:
+        self.add(feature)
+
     def get_extrude_features(self) -> list[dict]:
         return [f for f in self.features if f.get("type") == "extrude"]
 
@@ -1178,7 +1181,7 @@ class FeatureHistory:
         Modify features (fillet/chamfer/shell) are skipped here; they are applied later.
         """
         from .features import ExtrudeFeature, RevolveFeature, HoleFeature
-        from .flange_feature import BaseFlangeFeature, EdgeFlangeFeature
+        from .flange_feature import BaseFlangeFeature, EdgeFlangeFeature, ContourFlangeFeature
 
         result: dict[str, Mesh] = {}
         for fdict in self.active_features():
@@ -1220,6 +1223,9 @@ class FeatureHistory:
                         result[fid] = feat.generate_mesh(sketch, parameters)
                 elif ftype == "edge_flange":
                     feat = EdgeFlangeFeature.from_dict(fdict)
+                    result[fid] = feat.generate_mesh(parameters)
+                elif ftype == "contour_flange":
+                    feat = ContourFlangeFeature.from_dict(fdict)
                     result[fid] = feat.generate_mesh(parameters)
             except Exception:
                 # Skip features that fail to generate; keep main green
