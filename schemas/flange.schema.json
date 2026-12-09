@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/flange.schema.json",
+  "title": "BaseFlangeFeature",
+  "description": "Sheet-metal Base Flange: extrudes a closed sketch profile by the sheet thickness from a SheetMetalRule.",
+  "type": "object",
+  "required": ["id", "type", "sketch_id"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique feature identifier"
+    },
+    "type": {
+      "type": "string",
+      "const": "flange",
+      "description": "Feature type discriminator (base flange)"
+    },
+    "name": {
+      "type": "string",
+      "default": "Base Flange",
+      "description": "Human-readable feature name"
+    },
+    "sketch_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID of the driving closed Sketch profile"
+    },
+    "rule_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name of the SheetMetalRule that supplies thickness (and later bend parameters)"
+    },
+    "thickness": {
+      "description": "Explicit thickness override (numeric or parameter). If absent, taken from rule.",
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "direction": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Optional extrusion direction (defaults to sketch plane normal)"
+    },
+    "operation": {
+      "type": "string",
+      "enum": ["new", "join", "cut", "intersect"],
+      "default": "new",
+      "description": "Boolean operation intent"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
