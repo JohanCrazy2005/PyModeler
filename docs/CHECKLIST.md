@@ -49,7 +49,7 @@ Mark items as they are completed and tested.
 - [x] Robust edge / face picking (helpers + mouse wiring, multi-select, box, cycle, highlight)
 - [x] Transform gizmos that respect parametric intent
 - [x] Sketch-on-plane workflow polish
-- [x] Property panel docked and wired for live feature / sketch placeholder editing
+- [x] Property panel docked and wired for live editing of Extrude/Revolve/Hole/Fillet/Chamfer/Shell/Sweep/Loft/Pattern/flange features + sketches
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation

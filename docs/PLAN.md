@@ -4,7 +4,7 @@ High-level roadmap derived from GOAL.md and the feature inventory.
 Updated as increments land.
 
 ## Current Focus
-Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. PropertyPanel is docked and supports live editing of feature parameters and sketch placeholder names. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete. Base flange, edge flange, and contour flange (mesh core) features landed.
+Sketch placeholders can be opened in the editor, renamed, and individually suppressed from the feature tree. PropertyPanel is docked and supports live editing of feature parameters (including Sweep, Loft, Pattern, flanges) and sketch placeholder names. CAM lead arcs support R and IJK with variable sweep. Sketch-on-plane workflow complete. Transform gizmos and camera complete. Base flange, edge flange, and contour flange (mesh core) features landed.
 
 ## Phase Status
 - Phase 0 (Foundation): complete

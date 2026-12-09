@@ -3,7 +3,8 @@
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from pymodeler.core import ExtrudeFeature, FeatureHistory, Part
+from pymodeler.core import ExtrudeFeature, FeatureHistory, Part, SweepFeature, PatternFeature
+from pymodeler.core.flange_feature import BaseFlangeFeature, ContourFlangeFeature
 from pymodeler.ui.feature_tree import PropertyPanel
 from pymodeler.ui.main_window import MainWindow
 
@@ -57,6 +58,55 @@ def test_property_panel_extrude_edit(qapp):
     assert float(updated["distance"]) == 25.0
     assert float(updated["start_offset"]) == 2.5
     # history still validates
+    history.validate()
+
+
+def test_property_panel_sweep_edit(qapp):
+    history = FeatureHistory()
+    sweep = SweepFeature(sketch_id="sk-1", distance=15.0, twist=45.0, path_type="arc", name="Sweep1")
+    history.features.append(sweep.to_dict())
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(sweep)
+    assert panel.name_edit.text() == "Sweep1"
+    assert "15" in panel.distance_edit.text()
+    assert panel.offset_edit.isEnabled()
+
+    panel.distance_edit.setText("20")
+    panel.offset_edit.setText("90")
+    panel.direction_edit.setText("polyline")
+    panel._apply()
+
+    updated = history.features[0]
+    assert float(updated["distance"]) == 20.0
+    assert float(updated["twist"]) == 90.0
+    assert updated["path_type"] == "polyline"
+    history.validate()
+
+
+def test_property_panel_contour_flange_edit(qapp):
+    history = FeatureHistory()
+    cf = ContourFlangeFeature(
+        points=[[0, 0, 0], [10, 0, 0], [10, 10, 0]],
+        distance=5.0,
+        angle_deg=90.0,
+        name="Contour1",
+    )
+    history.features.append(cf.to_dict())
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(cf)
+    assert panel.name_edit.text() == "Contour1"
+    assert panel.distance_edit.isEnabled()
+    assert panel.offset_edit.isEnabled()
+
+    panel.distance_edit.setText("8")
+    panel.offset_edit.setText("60")
+    panel._apply()
+
+    updated = history.features[0]
+    assert float(updated["distance"]) == 8.0
+    assert float(updated["angle_deg"]) == 60.0
     history.validate()
 
 

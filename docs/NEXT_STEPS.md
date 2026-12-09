@@ -1,19 +1,18 @@
 # Next Steps
 
-Last updated after landing Contour Flange feature (mesh core).
+Last updated after landing PropertyPanel polish for Sweep, Loft, Pattern, and flange features.
 
 ## Just Completed
-- Added schemas/contour_flange.schema.json
-- Implemented ContourFlangeFeature: follows an open polyline (multiple edges) by generating and combining EdgeFlange-style thin rectangular solids for each segment; thickness from SheetMetalRule or override; uniform angle
-- Wired contour flange into FeatureHistory (add_contour_flange + recompute_meshes)
-- New unit tests in tests/test_contour_flange.py cover schema round-trip, mesh generation, Part recompute, and single-segment equivalence
+- Extended PropertyPanel to display and edit Sweep (distance, twist, path_type), Loft (sections, resample, sketch_ids), Pattern (count, spacing, pattern_type), BaseFlange, EdgeFlange, and ContourFlange parameters
+- Updated FeatureTreeWidget selection to instantiate ContourFlangeFeature
+- Added unit tests covering Sweep and ContourFlange property editing
 - Main branch remains runnable
 
 ## Immediate Next Priorities
 1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 2. Further CAM polish (e.g. lead arc side selection, multi-profile support).
-3. Property panel polish for remaining feature types (Sweep, Loft, Pattern, flanges) and better parameter expression support.
-4. UI support for creating Contour Flange (sketch-derived polyline or interactive point picking).
+3. UI support for creating Contour Flange (sketch-derived polyline or interactive point picking).
+4. Better parameter expression support (autocomplete, unit suffixes in property fields).
 
 ## Constraints Reminder
 - Never break main.

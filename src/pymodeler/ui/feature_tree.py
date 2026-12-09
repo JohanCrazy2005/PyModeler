@@ -36,7 +36,7 @@ from pymodeler.core import (
     ShellFeature,
     SweepFeature,
 )
-from pymodeler.core.flange_feature import BaseFlangeFeature, EdgeFlangeFeature
+from pymodeler.core.flange_feature import BaseFlangeFeature, ContourFlangeFeature, EdgeFlangeFeature
 
 
 class FeatureTreeWidget(QListWidget):
@@ -104,6 +104,8 @@ class FeatureTreeWidget(QListWidget):
                 feat = BaseFlangeFeature.from_dict(fdict)
             elif ftype == "edge_flange":
                 feat = EdgeFlangeFeature.from_dict(fdict)
+            elif ftype == "contour_flange":
+                feat = ContourFlangeFeature.from_dict(fdict)
             elif ftype == "sketch":
                 feat = fdict
             else:
@@ -231,6 +233,9 @@ class PropertyPanel(QWidget):
                 SweepFeature,
                 LoftFeature,
                 PatternFeature,
+                BaseFlangeFeature,
+                EdgeFlangeFeature,
+                ContourFlangeFeature,
                 dict,
             ]
         ] = None
@@ -258,6 +263,9 @@ class PropertyPanel(QWidget):
                 SweepFeature,
                 LoftFeature,
                 PatternFeature,
+                BaseFlangeFeature,
+                EdgeFlangeFeature,
+                ContourFlangeFeature,
                 dict,
             ]
         ],
@@ -346,6 +354,57 @@ class PropertyPanel(QWidget):
             self.distance_edit.setEnabled(True)
             self.direction_edit.setEnabled(True)
             self.direction_edit.setText(getattr(feature, "direction", "inside") or "inside")
+        elif isinstance(feature, SweepFeature):
+            dist = feature.distance
+            self.distance_edit.setText(str(dist) if not isinstance(dist, str) else dist)
+            self.distance_edit.setEnabled(True)
+            twist = getattr(feature, "twist", 0.0)
+            self.offset_edit.setText(str(twist) if not isinstance(twist, str) else str(twist))
+            self.offset_edit.setEnabled(True)
+            self.offset_edit.setPlaceholderText("twist angle (deg)")
+            self.sketch_label.setText(feature.sketch_id)
+            self.direction_edit.setEnabled(True)
+            self.direction_edit.setText(feature.path_type)
+            self.direction_edit.setPlaceholderText("path_type: polyline/arc/spline")
+        elif isinstance(feature, LoftFeature):
+            self.sketch_label.setText(",".join(feature.sketch_ids))
+            self.distance_edit.setText(str(feature.sections))
+            self.distance_edit.setEnabled(True)
+            self.distance_edit.setPlaceholderText("sections")
+            self.offset_edit.setText(str(feature.resample_count))
+            self.offset_edit.setEnabled(True)
+            self.offset_edit.setPlaceholderText("resample_count")
+        elif isinstance(feature, PatternFeature):
+            self.sketch_label.setText(feature.source_feature_id)
+            self.distance_edit.setText(str(feature.count) if not isinstance(feature.count, str) else feature.count)
+            self.distance_edit.setEnabled(True)
+            self.offset_edit.setText(str(feature.spacing) if not isinstance(feature.spacing, str) else feature.spacing)
+            self.offset_edit.setEnabled(True)
+            self.direction_edit.setEnabled(True)
+            self.direction_edit.setText(feature.pattern_type)
+            self.direction_edit.setPlaceholderText("pattern_type")
+        elif isinstance(feature, BaseFlangeFeature):
+            thick = feature.thickness if feature.thickness is not None else ""
+            self.distance_edit.setText(str(thick) if thick != "" and not isinstance(thick, str) else str(thick))
+            self.distance_edit.setEnabled(True)
+            self.sketch_label.setText(feature.sketch_id)
+            if feature.rule_name:
+                self.direction_edit.setText(feature.rule_name)
+                self.direction_edit.setEnabled(True)
+                self.direction_edit.setPlaceholderText("rule_name")
+        elif isinstance(feature, (EdgeFlangeFeature, ContourFlangeFeature)):
+            dist = feature.distance
+            self.distance_edit.setText(str(dist) if not isinstance(dist, str) else dist)
+            self.distance_edit.setEnabled(True)
+            ang = feature.angle_deg
+            self.offset_edit.setText(str(ang) if not isinstance(ang, str) else str(ang))
+            self.offset_edit.setEnabled(True)
+            self.offset_edit.setPlaceholderText("angle_deg")
+            if feature.rule_name:
+                self.direction_edit.setText(feature.rule_name)
+                self.direction_edit.setEnabled(True)
+            if isinstance(feature, ContourFlangeFeature):
+                self.sketch_label.setText(f"{len(feature.points)} points")
         elif hasattr(feature, "sketch_id"):
             self.sketch_label.setText(getattr(feature, "sketch_id", ""))
 
@@ -430,6 +489,57 @@ class PropertyPanel(QWidget):
             d = self.direction_edit.text().strip()
             if d in ("inside", "outside", "both"):
                 feat.direction = d
+        elif isinstance(feat, SweepFeature) and parsed is not None:
+            feat.distance = parsed
+            twist = self._parse_value(self.offset_edit.text())
+            if twist is not None:
+                feat.twist = twist
+            pt = self.direction_edit.text().strip()
+            if pt in ("polyline", "arc", "spline"):
+                feat.path_type = pt
+        elif isinstance(feat, LoftFeature):
+            secs = self._parse_value(self.distance_edit.text())
+            if secs is not None:
+                try:
+                    feat.sections = max(1, int(secs))
+                except (TypeError, ValueError):
+                    pass
+            resamp = self._parse_value(self.offset_edit.text())
+            if resamp is not None:
+                try:
+                    feat.resample_count = max(0, int(resamp))
+                except (TypeError, ValueError):
+                    pass
+            ids = self.sketch_label.text().strip()
+            if ids:
+                feat.sketch_ids = [s.strip() for s in ids.split(",") if s.strip()]
+        elif isinstance(feat, PatternFeature):
+            cnt = self._parse_value(self.distance_edit.text())
+            if cnt is not None:
+                feat.count = cnt
+            sp = self._parse_value(self.offset_edit.text())
+            if sp is not None:
+                feat.spacing = sp
+            pt = self.direction_edit.text().strip()
+            if pt in ("linear", "circular", "rectangular", "path"):
+                feat.pattern_type = pt
+        elif isinstance(feat, BaseFlangeFeature):
+            thick = self._parse_value(self.distance_edit.text())
+            if thick is not None:
+                feat.thickness = thick
+            rule = self.direction_edit.text().strip()
+            if rule:
+                feat.rule_name = rule
+        elif isinstance(feat, (EdgeFlangeFeature, ContourFlangeFeature)):
+            dist = self._parse_value(self.distance_edit.text())
+            if dist is not None:
+                feat.distance = dist
+            ang = self._parse_value(self.offset_edit.text())
+            if ang is not None:
+                feat.angle_deg = ang
+            rule = self.direction_edit.text().strip()
+            if rule:
+                feat.rule_name = rule
 
         new_dict = feat.to_dict()
         for i, f in enumerate(self.history.features):
