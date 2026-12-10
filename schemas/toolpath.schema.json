@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/toolpath.schema.json",
+  "title": "ToolpathJob",
+  "description": "Early CAM stub: a simple 2D rectangular pocket or contour toolpath that can emit G-code. Schema-validated manufacturing helper.",
+  "type": "object",
+  "required": [
+    "operation",
+    "width",
+    "height",
+    "depth",
+    "tool_diameter"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "default": "Toolpath"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "pocket",
+        "contour"
+      ]
+    },
+    "width": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "depth": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "tool_diameter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "strategy": {
+      "type": "string",
+      "enum": [
+        "concentric",
+        "zigzag",
+        "spiral",
+        "archimedean",
+        "morph",
+        "facing"
+      ],
+      "default": "concentric"
+    },
+    "stepover_fraction": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.95,
+      "default": 0.5
+    },
+    "depth_of_cut": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1.0
+    },
+    "feed": {
+      "type": "number",
+      "minimum": 0,
+      "default": 500
+    },
+    "plunge_feed": {
+      "type": "number",
+      "minimum": 0,
+      "default": 150
+    },
+    "safe_z": {
+      "type": "number",
+      "default": 5.0
+    },
+    "spindle_speed": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 12000
+    },
+    "origin_x": {
+      "type": "number",
+      "default": 0
+    },
+    "origin_y": {
+      "type": "number",
+      "default": 0
+    },
+    "unit": {
+      "type": "string",
+      "default": "mm"
+    },
+    "gcode": {
+      "type": "string"
+    },
+    "estimated_length": {
+      "type": "number",
+      "minimum": 0
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "lead_in_length": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0
+    },
+    "lead_out_length": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0
+    },
+    "corner_radius": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0
+    },
+    "adaptive_stepover": {
+      "type": "boolean",
+      "default": false
+    },
+    "adaptive_outer_factor": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 1.0,
+      "default": 0.45
+    },
+    "compensation": {
+      "type": "string",
+      "enum": [
+        "none",
+        "G41",
+        "G42"
+      ],
+      "default": "none"
+    },
+    "tool_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99,
+      "default": 1
+    },
+    "rest_machining": {
+      "type": "boolean",
+      "default": false
+    },
+    "previous_tool_diameter": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0
+    },
+    "helical_entry": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true and helix_radius > 0, replace the initial straight plunge with a helical (spiral-down) entry arc sequence."
+    },
+    "helix_radius": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0,
+      "description": "Radius of the helical entry circle (mm). Ignored if helical_entry is false or radius is 0."
+    },
+    "helix_pitch": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0,
+      "description": "Vertical drop per full revolution during helical entry (mm). 0 = auto (approximately depth / 2 or tool diameter)."
+    },
+    "lead_arc_cmd": {
+      "type": "string",
+      "enum": [
+        "G02",
+        "G03"
+      ],
+      "default": "G03",
+      "description": "Preferred arc direction (G02 CW / G03 CCW) for lead arcs and corner rounding when arcs are emitted."
+    }
+  }
+}
