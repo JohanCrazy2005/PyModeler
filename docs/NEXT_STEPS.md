@@ -1,18 +1,18 @@
 # Next Steps
 
-Last updated after landing sketch-derived open polyline extraction for Contour Flange.
+Last updated after landing parameter autocomplete in PropertyPanel.
 
 ## Just Completed
-- Added extract_open_polyline(sketch) that chains non-construction lines into a world-space 3D polyline (plane transform included)
-- Contour Flange dialog now has a "Load from latest Sketch" button that populates points from the active part's most recent sketch
-- Unit tests cover simple chains, offset planes, rejection of closed profiles, and single-line cases
-- Main branch remains runnable; new and existing contour flange tests pass
+- PropertyPanel expression fields (distance, offset, direction) now have QCompleter populated with current parameter names, math functions, constants, and common unit suffixes
+- Placeholders updated to mention unit suffixes (e.g. 10 mm, 30 deg)
+- Unit test verifies completer contents include parameters, functions, and units
+- Main branch remains runnable
 
 ## Immediate Next Priorities
 1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
 2. Further CAM polish (e.g. lead arc side selection, multi-profile support).
-3. Better parameter expression support (autocomplete, unit suffixes in property fields).
-4. Contour flange from selected sketch entities or face edges (beyond latest-sketch convenience).
+3. Contour flange from selected sketch entities or face edges (beyond latest-sketch convenience).
+4. Richer expression UX (inline unit parsing feedback, function argument hints).
 
 ## Constraints Reminder
 - Never break main.

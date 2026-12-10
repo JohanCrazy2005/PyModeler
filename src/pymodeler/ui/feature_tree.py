@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from typing import Optional, Union
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal, QStringListModel
 from PyQt6.QtGui import QAction, QColor
 from PyQt6.QtWidgets import (
     QComboBox,
+    QCompleter,
     QFormLayout,
     QLabel,
     QLineEdit,
@@ -188,12 +189,12 @@ class PropertyPanel(QWidget):
         form.addRow("Name:", self.name_edit)
 
         self.distance_edit = QLineEdit()
-        self.distance_edit.setPlaceholderText("number or parameter name")
+        self.distance_edit.setPlaceholderText("number, param, or 10 mm / 30 deg")
         self.distance_edit.editingFinished.connect(self._apply)
         form.addRow("Distance / Angle / Diameter / Radius / Thickness:", self.distance_edit)
 
         self.offset_edit = QLineEdit()
-        self.offset_edit.setPlaceholderText("start offset (extrude), depth (hole), distance2 or angle (chamfer)")
+        self.offset_edit.setPlaceholderText("start offset, depth, distance2, angle, or 2 in")
         self.offset_edit.editingFinished.connect(self._apply)
         form.addRow("Offset / Depth / Secondary:", self.offset_edit)
 
@@ -216,6 +217,14 @@ class PropertyPanel(QWidget):
         form.addRow("Sketch ID:", self.sketch_label)
 
         layout.addLayout(form)
+
+        # Completers for parameter / function / unit suggestions on expression fields
+        self._expr_completer_model = QStringListModel()
+        self._expr_completer = QCompleter(self._expr_completer_model, self)
+        self._expr_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._expr_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        for edit in (self.distance_edit, self.offset_edit, self.direction_edit):
+            edit.setCompleter(self._expr_completer)
 
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.clicked.connect(self._apply)
@@ -249,6 +258,32 @@ class PropertyPanel(QWidget):
     ) -> None:
         self.history = history
         self.parameters = parameters
+        self._refresh_completer()
+
+    def _refresh_completer(self) -> None:
+        """Populate expression completer with parameter names, math funcs, constants, and unit suffixes."""
+        items: list[str] = []
+        if self.parameters is not None:
+            items.extend(self.parameters.names())
+        # Common math functions (from ParameterStore)
+        items.extend([
+            "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+            "sqrt", "abs", "min", "max", "floor", "ceil", "round",
+            "exp", "log", "log10", "hypot", "pow",
+            "sin_rad", "cos_rad", "tan_rad",
+            "in_to_mm", "mm_to_in", "deg_to_rad", "rad_to_deg",
+            "pi", "e",
+        ])
+        # Common unit suffixes for quick insertion
+        items.extend(["mm", "cm", "m", "in", "inch", "ft", "deg", "rad"])
+        # Deduplicate while preserving order
+        seen = set()
+        unique = []
+        for it in items:
+            if it not in seen:
+                seen.add(it)
+                unique.append(it)
+        self._expr_completer_model.setStringList(unique)
 
     def show_feature(
         self,

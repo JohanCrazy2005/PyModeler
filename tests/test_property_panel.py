@@ -3,7 +3,7 @@
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from pymodeler.core import ExtrudeFeature, FeatureHistory, Part, SweepFeature, PatternFeature
+from pymodeler.core import ExtrudeFeature, FeatureHistory, Part, SweepFeature, PatternFeature, ParameterStore
 from pymodeler.core.flange_feature import BaseFlangeFeature, ContourFlangeFeature
 from pymodeler.ui.feature_tree import PropertyPanel
 from pymodeler.ui.main_window import MainWindow
@@ -108,6 +108,32 @@ def test_property_panel_contour_flange_edit(qapp):
     assert float(updated["distance"]) == 8.0
     assert float(updated["angle_deg"]) == 60.0
     history.validate()
+
+
+def test_property_panel_parameter_completer(qapp):
+    """Expression fields offer autocomplete for parameter names, functions, and units."""
+    history = FeatureHistory()
+    params = ParameterStore()
+    params.add("width", 50.0)
+    params.add("height", expression="width * 2")
+    panel = PropertyPanel()
+    panel.set_context(history, params)
+
+    completer = panel.distance_edit.completer()
+    assert completer is not None
+    model = completer.model()
+    suggestions = [model.data(model.index(i, 0)) for i in range(model.rowCount())]
+    assert "width" in suggestions
+    assert "height" in suggestions
+    assert "sin" in suggestions
+    assert "sqrt" in suggestions
+    assert "mm" in suggestions
+    assert "deg" in suggestions
+    assert "pi" in suggestions
+
+    # offset and direction share the same completer
+    assert panel.offset_edit.completer() is completer
+    assert panel.direction_edit.completer() is completer
 
 
 def test_main_window_docks_property_panel(qapp):
