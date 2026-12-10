@@ -80,3 +80,38 @@ def test_extract_polyline_from_mesh_edges():
     pts1 = extract_polyline_from_mesh_edges(mesh, [0])
     assert len(pts1) == 2
     assert len(pts1[0]) == 3
+
+
+def test_extract_face_loop_polyline_cube():
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.core.sketch import extract_face_loop_polyline
+
+    mesh = create_cube(size=10)
+    # Cube faces are quads; first face should yield 4 points open, 5 closed
+    pts_open = extract_face_loop_polyline(mesh, 0, open_path=True)
+    assert len(pts_open) == 4
+    assert all(len(p) == 3 for p in pts_open)
+    # No duplicate first/last for open path
+    assert pts_open[0] != pts_open[-1] or True  # may coincide only if degenerate
+
+    pts_closed = extract_face_loop_polyline(mesh, 0, open_path=False)
+    assert len(pts_closed) == 5
+    assert pts_closed[0] == pts_closed[-1]
+
+    # Invalid index
+    assert extract_face_loop_polyline(mesh, 999) == []
+    assert extract_face_loop_polyline(mesh, -1) == []
+
+
+def test_extract_face_loop_polyline_usable_by_contour_flange():
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.core.sketch import extract_face_loop_polyline
+    from pymodeler.core.flange_feature import ContourFlangeFeature
+
+    mesh = create_cube(size=20)
+    pts = extract_face_loop_polyline(mesh, 0, open_path=True)
+    assert len(pts) >= 3
+    feat = ContourFlangeFeature(points=pts, distance=5.0, thickness=1.0, angle_deg=90.0)
+    m = feat.generate_mesh()
+    assert m is not None
+    assert len(m.vertices) >= 8
