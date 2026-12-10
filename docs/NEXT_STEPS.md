@@ -1,17 +1,21 @@
 # Next Steps
 
-Last updated after noting helical entry fields are in the schema; class-level generate support and UI exposure remain the next concrete increments.
+Last updated after exposing helical entry controls in ToolpathPreviewDialog and fully restoring ToolpathJob helical generation.
 
 ## Just Completed
-- Helical entry parameters (helical_entry, helix_radius, helix_pitch, lead_arc_cmd) added to toolpath.schema.json
-- Living documents updated to reflect Phase 4 CAM progress
+- Restored full `toolpath.py` (was accidentally reduced to a placeholder on main) and re-applied helical entry support end-to-end
+- ToolpathJob schema fields: `helical_entry`, `helix_radius`, `helix_pitch`, `lead_arc_cmd`
+- `_emit_helical_plunge` emits multi-turn G02/G03 arcs with decreasing Z; integrated into pocket/contour plunge paths
+- ToolpathPreviewDialog now exposes Helical entry checkbox, helix radius/pitch spins, and Lead/helix arc (G02/G03) combo; live regenerate
+- Unit tests: helical emission, round-trip, default-disabled, and UI control wiring
+- All 29 toolpath tests + helical UI test green; main stays runnable
 
 ## Immediate Next Priorities
-1. Complete helical entry support inside ToolpathJob.__init__ / generate(): when helical_entry=true and helix_radius>0 emit multi-turn G02/G03 helical plunge (decreasing Z) before the main path; honor lead_arc_cmd and helix_pitch. Add unit tests for emission, round-trip, and disabled default.
-2. Expose helical entry, helix_radius, helix_pitch and lead_arc_cmd in PropertyPanel and Create/CAM dialogs.
-3. Further expression UX polish (inline unit parsing feedback, more function docs).
-4. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
-5. Contour flange from face-loop selection or multi-edge with angle variation.
+1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
+2. Further expression UX polish (inline unit parsing feedback beyond current live eval, more function docs).
+3. Contour flange from face-loop selection or multi-edge with angle variation.
+4. Optional: helical first-plunge only for zigzag/facing strategies (currently concentrated on concentric/contour).
+5. STEP export (when geometry kernel allows).
 
 ## Constraints Reminder
 - Never break main.

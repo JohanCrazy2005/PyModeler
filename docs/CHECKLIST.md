@@ -25,6 +25,7 @@ Mark items as they are completed and tested.
 - [x] Constraint solver stub
 - [x] Feature tree UI (includes sketch placeholder edit / suppress / rename / open editor)
 
+
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers
 - [x] Geometry kernel status reporter (UI Help menu + helper)
 - [x] Part model
@@ -57,9 +58,7 @@ Mark items as they are completed and tested.
 - [x] Multi-setup CAM
 - [x] G-code export stubs (including tangent lead-in/out arcs (G02/G03 choice) for sketch profiles, multi-profile support)
 - [x] Rest machining concepts
-- [x] Helical entry option on ToolpathJob (schema fields)
-- [ ] Helical entry generate logic + tests
-- [ ] Helical entry UI exposure in PropertyPanel / Create dialogs
+- [x] Helical entry option on ToolpathJob (schema + generate + ToolpathPreviewDialog UI)
 - [ ] STEP export (when geometry kernel allows)
 
 ## Quality Gates
