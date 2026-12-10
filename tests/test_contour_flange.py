@@ -66,6 +66,31 @@ def test_contour_flange_in_history_and_part():
     assert len(body.vertices) >= 8
 
 
+def test_contour_flange_per_segment_angles():
+    """Per-segment angles override the uniform angle_deg."""
+    pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0]]
+    feat = ContourFlangeFeature(
+        points=pts,
+        distance=5.0,
+        angle_deg=90.0,
+        angles_deg=[45.0, 120.0],
+        thickness=1.0,
+    )
+    assert feat.resolved_angle_for_segment(0) == 45.0
+    assert feat.resolved_angle_for_segment(1) == 120.0
+    mesh = feat.generate_mesh()
+    assert mesh is not None
+    assert len(mesh.vertices) >= 8
+
+    # Round-trip preserves angles_deg
+    d = feat.to_dict()
+    assert "angles_deg" in d
+    assert d["angles_deg"] == [45.0, 120.0]
+    feat2 = ContourFlangeFeature.from_dict(d)
+    assert feat2.resolved_angle_for_segment(0) == 45.0
+    assert feat2.resolved_angle_for_segment(1) == 120.0
+
+
 def test_contour_flange_single_segment_matches_edge():
     """A two-point contour should behave like a single edge flange."""
     pts = [[0, 0, 0], [10, 0, 0]]

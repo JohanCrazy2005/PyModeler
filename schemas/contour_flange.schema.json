@@ -41,12 +41,23 @@
       ]
     },
     "angle_deg": {
-      "description": "Uniform bend angle in degrees for all segments (default 90). Numeric or parameter name.",
+      "description": "Uniform bend angle in degrees for all segments (default 90). Numeric or parameter name. Ignored if angles_deg is provided.",
       "oneOf": [
         { "type": "number", "minimum": -180, "maximum": 180 },
         { "type": "string", "minLength": 1 }
       ],
       "default": 90
+    },
+    "angles_deg": {
+      "description": "Optional per-segment bend angles in degrees (length must equal number of segments = len(points)-1). Overrides uniform angle_deg. Each entry numeric or parameter name.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "number", "minimum": -180, "maximum": 180 },
+          { "type": "string", "minLength": 1 }
+        ]
+      },
+      "minItems": 1
     },
     "rule_name": {
       "type": "string",

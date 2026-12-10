@@ -40,7 +40,7 @@ Mark items as they are completed and tested.
 - [x] Branched flat-pattern interactive preview dialog
 - [x] Base flange feature (schema + mesh from sketch profile + sheet-metal rule thickness)
 - [x] Edge-flange features (geometry kernel / mesh core: edge + distance + angle)
-- [x] Contour / multi-edge flange features (mesh core: open polyline + distance + uniform angle)
+- [x] Contour / multi-edge flange features (mesh core: open polyline + distance + uniform angle or optional per-segment angles_deg)
 - [x] UI support for creating Contour Flange (dialog + Create menu action)
 - [x] Sketch-derived open polyline extraction for Contour Flange (Load from selected sketch or viewport edges)
 - [ ] Sheet metal unfold of true B-Rep bodies
