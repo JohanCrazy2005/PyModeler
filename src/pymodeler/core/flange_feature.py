@@ -464,6 +464,60 @@ class ContourFlangeFeature:
             return m
         return self._combine_meshes(segments)
 
+    def generate_flat_pattern(
+        self,
+        parameters=None,
+        bend_radius: float | None = None,
+        k_factor: float = 0.33,
+    ) -> dict:
+        """Generate a simple flat-pattern representation of the contour flange strip.
+
+        Returns a dict compatible with existing flat-pattern DXF export helpers:
+        {
+          "polylines": [[(x,y), ...]],   # closed outline of the developed strip
+          "total_length": float,         # developed length along the contour
+          "width": float,                # flange distance (height)
+          "segment_lengths": [float, ...]
+        }
+
+        Currently produces a rectangular strip of length = sum of 3D segment
+        lengths and width = resolved distance. Bend allowances for corner
+        turns can be layered on later using the sheet-metal helpers.
+        """
+        import math
+
+        if len(self.points) < 2:
+            return {"polylines": [], "total_length": 0.0, "width": 0.0, "segment_lengths": []}
+
+        dist = self.resolved_distance(parameters)
+        if dist <= 0:
+            raise FeatureValidationError("Contour flange distance must be positive for flat pattern")
+
+        segs = []
+        for i in range(len(self.points) - 1):
+            p0 = self.points[i]
+            p1 = self.points[i + 1]
+            dx = p1[0] - p0[0]
+            dy = p1[1] - p0[1]
+            dz = p1[2] - p0[2]
+            segs.append(math.sqrt(dx * dx + dy * dy + dz * dz))
+
+        total = sum(segs)
+        # Simple developed rectangle (origin at start of contour)
+        outline = [
+            (0.0, 0.0),
+            (total, 0.0),
+            (total, dist),
+            (0.0, dist),
+            (0.0, 0.0),
+        ]
+        return {
+            "polylines": [outline],
+            "total_length": total,
+            "width": dist,
+            "segment_lengths": segs,
+        }
+
     def _combine_meshes(self, meshes: list) -> Mesh:
         """Concatenate multiple meshes into one."""
         verts = []

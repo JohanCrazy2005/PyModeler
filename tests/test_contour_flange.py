@@ -98,3 +98,25 @@ def test_contour_flange_single_segment_matches_edge():
     mesh = feat.generate_mesh()
     assert len(mesh.vertices) == 8
     assert len(mesh.faces) == 6
+
+
+def test_contour_flange_generate_flat_pattern():
+    """Flat pattern is a rectangle of total segment length by distance."""
+    pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0]]
+    feat = ContourFlangeFeature(points=pts, distance=6.0, thickness=1.5)
+    fp = feat.generate_flat_pattern()
+    assert abs(fp["total_length"] - 20.0) < 1e-6
+    assert abs(fp["width"] - 6.0) < 1e-6
+    assert len(fp["segment_lengths"]) == 2
+    assert abs(fp["segment_lengths"][0] - 10.0) < 1e-6
+    assert abs(fp["segment_lengths"][1] - 10.0) < 1e-6
+    assert len(fp["polylines"]) == 1
+    outline = fp["polylines"][0]
+    assert outline[0] == (0.0, 0.0)
+    assert outline[1] == (20.0, 0.0)
+    assert outline[2] == (20.0, 6.0)
+    assert outline[3] == (0.0, 6.0)
+    assert outline[4] == (0.0, 0.0)
+
+
+# Note: non-positive distance is rejected at construction time by the JSON schema.
