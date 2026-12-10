@@ -218,6 +218,11 @@ class PropertyPanel(QWidget):
 
         layout.addLayout(form)
 
+        self.expr_feedback = QLabel("")
+        self.expr_feedback.setWordWrap(True)
+        self.expr_feedback.setStyleSheet("color: #666; font-size: 11px;")
+        layout.addWidget(self.expr_feedback)
+
         # Completers for parameter / function / unit suggestions on expression fields
         self._expr_completer_model = QStringListModel()
         self._expr_completer = QCompleter(self._expr_completer_model, self)
@@ -225,6 +230,8 @@ class PropertyPanel(QWidget):
         self._expr_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         for edit in (self.distance_edit, self.offset_edit, self.direction_edit):
             edit.setCompleter(self._expr_completer)
+        self.distance_edit.textChanged.connect(lambda: self._update_expr_feedback(self.distance_edit))
+        self.offset_edit.textChanged.connect(lambda: self._update_expr_feedback(self.offset_edit))
 
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.clicked.connect(self._apply)
@@ -284,6 +291,44 @@ class PropertyPanel(QWidget):
                 seen.add(it)
                 unique.append(it)
         self._expr_completer_model.setStringList(unique)
+
+    def _update_expr_feedback(self, edit: QLineEdit) -> None:
+        """Show live evaluation result or error / function hint for expression fields."""
+        text = edit.text().strip()
+        if not text or self.parameters is None:
+            self.expr_feedback.setText("")
+            return
+        # Function argument hints
+        hints = {
+            "sin": "sin(angle) — degrees",
+            "cos": "cos(angle) — degrees",
+            "tan": "tan(angle) — degrees",
+            "asin": "asin(x) — returns degrees",
+            "acos": "acos(x) — returns degrees",
+            "atan": "atan(x) — returns degrees",
+            "atan2": "atan2(y, x) — returns degrees",
+            "sqrt": "sqrt(x)",
+            "abs": "abs(x)",
+            "min": "min(a, b, ...)",
+            "max": "max(a, b, ...)",
+            "in_to_mm": "in_to_mm(inches)",
+            "mm_to_in": "mm_to_in(mm)",
+            "deg_to_rad": "deg_to_rad(degrees)",
+            "rad_to_deg": "rad_to_deg(radians)",
+        }
+        lower = text.lower().rstrip("(")
+        if lower in hints and text.endswith("("):
+            self.expr_feedback.setText(f"Hint: {hints[lower]}")
+            self.expr_feedback.setStyleSheet("color: #06c; font-size: 11px;")
+            return
+        try:
+            val = self.parameters.evaluate_expression(text)
+            self.expr_feedback.setText(f"= {val:.6g}")
+            self.expr_feedback.setStyleSheet("color: #080; font-size: 11px;")
+        except Exception as e:
+            msg = str(e).split("\n")[0][:80]
+            self.expr_feedback.setText(f"Error: {msg}")
+            self.expr_feedback.setStyleSheet("color: #c00; font-size: 11px;")
 
     def show_feature(
         self,
