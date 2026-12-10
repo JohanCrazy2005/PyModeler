@@ -1,18 +1,18 @@
 # Next Steps
 
-Last updated after landing selected-entity and mesh-edge support for Contour Flange.
+Last updated after landing lead-arc G02/G03 choice and live expression feedback in PropertyPanel.
 
 ## Just Completed
-- extract_open_polyline now accepts optional entity_ids to restrict to selected sketch lines
-- extract_polyline_from_mesh_edges chains selected unique mesh edges into an open polyline
-- ContourFlangeDialog has sketch combo + "Load from selected Sketch" and "Load from selected Edges" buttons
-- Unit tests cover selected-entity filtering and single-edge mesh extraction
+- generate_sketch_profile_gcode and _compute_lead_arc now accept lead_arc_cmd ("G02" or "G03"); default remains G03 for compatibility
+- Rotation sign of the free end of the lead arc flips for clockwise (G02) arcs
+- PropertyPanel shows live evaluation result, error, or function argument hint on expression fields (distance/offset)
+- Unit tests cover G02 lead arcs and default G03 behavior
 - Main branch remains runnable
 
 ## Immediate Next Priorities
 1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
-2. Richer expression UX (inline unit parsing feedback, function argument hints).
-3. Further CAM polish (e.g. lead arc direction G02/G03 choice, helical entry).
+2. Further expression UX polish (inline unit parsing feedback beyond current live eval, more function docs).
+3. Further CAM polish (helical entry, lead arc direction exposed in UI/job schema).
 4. Contour flange from face-loop selection or multi-edge with angle variation.
 
 ## Constraints Reminder
