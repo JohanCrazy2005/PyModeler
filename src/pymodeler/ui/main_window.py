@@ -16,7 +16,7 @@ from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
 from pymodeler.render.viewport import ViewportWidget
-from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges
+from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges, extract_face_loop_polyline
 from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
@@ -60,7 +60,6 @@ class ContourFlangeDialog(QDialog):
         self.angle_spin.setSuffix(" °")
         form.addRow("Angle:", self.angle_spin)
 
-        # Sketch selector
         self.sketch_combo = QComboBox()
         self.sketch_combo.addItem("(none)", None)
         for sid, sk in self.sketches.items():
@@ -81,6 +80,10 @@ class ContourFlangeDialog(QDialog):
         load_edges_btn = QPushButton("Load from selected Edges")
         load_edges_btn.clicked.connect(self._load_from_edges)
         btn_row.addWidget(load_edges_btn)
+
+        load_face_btn = QPushButton("Load from selected Face")
+        load_face_btn.clicked.connect(self._load_from_face)
+        btn_row.addWidget(load_face_btn)
         layout.addLayout(btn_row)
 
         btns = QHBoxLayout()
@@ -130,6 +133,34 @@ class ContourFlangeDialog(QDialog):
         lines = [" ".join(f"{c:.4g}" for c in p) for p in pts]
         self.points_edit.setPlainText("\n".join(lines))
 
+    def _load_from_face(self) -> None:
+        """Populate points from the boundary loop of the first selected face."""
+        parent = self.parent()
+        if not parent or not hasattr(parent, "viewport"):
+            QMessageBox.information(self, "No Viewport", "Cannot access viewport selection.")
+            return
+        vp = parent.viewport
+        if not vp.selected_face_indices:
+            QMessageBox.information(
+                self,
+                "No Face",
+                "Select a face in the viewport first (Face selection mode).",
+            )
+            return
+        data = vp._active_mesh_world()
+        if data is None:
+            QMessageBox.warning(self, "No Mesh", "No mesh available for face extraction.")
+            return
+        _, _, obj = data
+        mesh = obj.mesh
+        face_idx = next(iter(vp.selected_face_indices))
+        pts = extract_face_loop_polyline(mesh, face_idx, open_path=True)
+        if len(pts) < 2:
+            QMessageBox.warning(self, "No Loop", "Selected face has no usable boundary loop.")
+            return
+        lines = [" ".join(f"{c:.4g}" for c in p) for p in pts]
+        self.points_edit.setPlainText("\n".join(lines))
+
     def get_values(self) -> dict:
         points = parse_polyline_points(self.points_edit.toPlainText())
         return {
@@ -147,19 +178,16 @@ class MainWindow(QMainWindow):
         self.viewport = ViewportWidget()
         self.setCentralWidget(self.viewport)
 
-        # Active part for sketch persistence
         self.parts: list[Part] = [Part(name="Part 1")]
         self.current_part: Part = self.parts[0]
 
-        # Feature tree dock
         self.feature_tree = FeatureTreeWidget()
         self.feature_tree.set_history(self.current_part.feature_history)
         self.feature_tree.open_sketch_requested.connect(self._on_open_sketch_requested)
         dock = QDockWidget("Feature Tree", self)
         dock.setWidget(self.feature_tree)
-        self.addDockWidget(1, dock)  # Qt.DockWidgetArea.LeftDockWidgetArea == 1
+        self.addDockWidget(1, dock)
 
-        # Property panel dock (right side)
         self.property_panel = PropertyPanel()
         self.property_panel.set_context(
             self.current_part.feature_history,
@@ -169,7 +197,7 @@ class MainWindow(QMainWindow):
         self.property_panel.properties_changed.connect(self._on_properties_changed)
         prop_dock = QDockWidget("Properties", self)
         prop_dock.setWidget(self.property_panel)
-        self.addDockWidget(2, prop_dock)  # Qt.DockWidgetArea.RightDockWidgetArea == 2
+        self.addDockWidget(2, prop_dock)
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -180,7 +208,7 @@ class MainWindow(QMainWindow):
         sketch_menu.addAction("Create Sketch on Selected Face", self.create_sketch_on_selected_face)
 
         create_menu = menubar.addMenu("&Create")
-        create_menu.addAction("Contour Flange…", self.create_contour_flange)
+        create_menu.addAction("Contour Flange\u2026", self.create_contour_flange)
 
         mfg = menubar.addMenu("&Manufacturing")
         mfg.addAction("Toolpath Preview\u2026", self.show_toolpath_preview)
@@ -252,19 +280,15 @@ class MainWindow(QMainWindow):
         dlg = BranchedFlatPatternDialog(self)
         dlg.exec()
 
-
     def _on_open_sketch_requested(self, sketch_id: str) -> None:
-        """Open the sketch editor for a sketch placeholder selected in the feature tree."""
         sketch = self.current_part.sketches.get(sketch_id)
         if sketch is None:
             QMessageBox.warning(self, "Sketch Missing", f"No sketch with id {sketch_id}")
             return
         self._open_sketch_editor(sketch)
-        # Refresh tree in case name changed
         self.feature_tree.refresh()
 
     def _open_sketch_editor(self, sketch: Sketch) -> None:
-        """Open a modal dialog containing the sketch editor for the given sketch."""
         dlg = QDialog(self)
         dlg.setWindowTitle(f"Sketch: {sketch.name}")
         dlg.resize(900, 700)
@@ -275,20 +299,17 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
     def create_sketch_xy(self) -> None:
-        """Create an empty sketch on the world XY plane and open the editor."""
         plane = {
             "origin": [0.0, 0.0, 0.0],
             "x_axis": [1.0, 0.0, 0.0],
             "y_axis": [0.0, 1.0, 0.0],
         }
         sketch = create_sketch_on_plane(plane, name="Sketch on XY")
-        # Persist into active Part before the modal dialog
         self.current_part.add_sketch(sketch)
         self.feature_tree.refresh()
         self._open_sketch_editor(sketch)
 
     def create_sketch_on_selected_face(self) -> None:
-        """Create a sketch on the currently selected face (if any) and open the editor."""
         vp = self.viewport
         if not vp.selected_face_indices:
             QMessageBox.information(
@@ -297,7 +318,6 @@ class MainWindow(QMainWindow):
                 "Select a face in the viewport (Face selection mode) first.",
             )
             return
-        # Use the first selected face
         face_idx = next(iter(vp.selected_face_indices))
         data = vp._active_mesh_world()
         if data is None:
@@ -311,13 +331,11 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Plane Error", f"Could not derive plane: {exc}")
             return
         sketch = create_sketch_on_plane(plane, name=f"Sketch on Face {face_idx}")
-        # Persist into active Part
         self.current_part.add_sketch(sketch)
         self.feature_tree.refresh()
         self._open_sketch_editor(sketch)
 
     def show_geometry_kernel_status(self) -> None:
-        """Display the current geometry kernel / Boolean backend status."""
         from pymodeler.core.boolean import get_geometry_kernel_status
         status = get_geometry_kernel_status()
         lines = [
@@ -336,15 +354,12 @@ class MainWindow(QMainWindow):
             "\n".join(lines),
         )
 
-
-
     def _on_properties_changed(self) -> None:
-        """Refresh feature tree after property panel edits."""
         self.feature_tree.refresh()
-        # Keep panel in sync with possibly updated objects
         items = self.feature_tree.selectedItems()
         if items:
             self.feature_tree._on_selection()
+
 
 def run_app() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
