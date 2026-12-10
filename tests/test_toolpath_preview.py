@@ -197,3 +197,37 @@ def test_toolpath_preview_parameter_controls():
     assert job.adaptive_stepover is True
 
     dlg.close()
+
+
+def test_toolpath_preview_helical_controls():
+    """Helical entry and lead_arc_cmd controls exist and regenerate the job."""
+    app = _try_qt()
+    from pymodeler.ui.toolpath_preview import ToolpathPreviewDialog
+
+    job = ToolpathJob(
+        operation="pocket",
+        width=50,
+        height=30,
+        depth=5,
+        tool_diameter=6,
+        strategy="concentric",
+        name="HelixUI",
+    )
+    dlg = ToolpathPreviewDialog(job)
+    assert hasattr(dlg, "helical_check")
+    assert hasattr(dlg, "helix_radius_spin")
+    assert hasattr(dlg, "helix_pitch_spin")
+    assert hasattr(dlg, "lead_arc_combo")
+    assert dlg.helical_check.isChecked() is False
+    dlg.helical_check.setChecked(True)
+    dlg.helix_radius_spin.setValue(4.0)
+    dlg.helix_pitch_spin.setValue(1.5)
+    dlg.lead_arc_combo.setCurrentText("G03")
+    assert job.helical_entry is True
+    assert job.helix_radius == 4.0
+    assert job.helix_pitch == 1.5
+    assert job.lead_arc_cmd == "G03"
+    assert job.gcode
+    assert "Helical entry" in job.gcode
+    assert "G03" in job.gcode
+    dlg.close()
