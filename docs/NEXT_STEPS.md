@@ -1,19 +1,17 @@
 # Next Steps
 
-Last updated after landing helical entry support in ToolpathJob (schema + generate).
+Last updated after noting helical entry fields are in the schema; class-level generate support and UI exposure remain the next concrete increments.
 
 ## Just Completed
-- ToolpathJob schema and class now accept helical_entry, helix_radius, helix_pitch, and lead_arc_cmd
-- When helical_entry is true and helix_radius > 0, generate() emits a multi-turn circular helical plunge (G02/G03 arcs with decreasing Z) before the main path
-- lead_arc_cmd selects the arc direction for the helix (default G03)
-- Unit tests cover helical emission, round-trip, and default-disabled behavior
-- Main branch remains runnable; all existing toolpath tests pass
+- Helical entry parameters (helical_entry, helix_radius, helix_pitch, lead_arc_cmd) added to toolpath.schema.json
+- Living documents updated to reflect Phase 4 CAM progress
 
 ## Immediate Next Priorities
-1. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
-2. Further expression UX polish (inline unit parsing feedback beyond current live eval, more function docs).
-3. Expose helical entry and lead_arc_cmd in PropertyPanel / Create dialogs for CAM jobs.
-4. Contour flange from face-loop selection or multi-edge with angle variation.
+1. Complete helical entry support inside ToolpathJob.__init__ / generate(): when helical_entry=true and helix_radius>0 emit multi-turn G02/G03 helical plunge (decreasing Z) before the main path; honor lead_arc_cmd and helix_pitch. Add unit tests for emission, round-trip, and disabled default.
+2. Expose helical entry, helix_radius, helix_pitch and lead_arc_cmd in PropertyPanel and Create/CAM dialogs.
+3. Further expression UX polish (inline unit parsing feedback, more function docs).
+4. Sheet-metal unfold of true B-Rep bodies (long-term, optional CadQuery bridge).
+5. Contour flange from face-loop selection or multi-edge with angle variation.
 
 ## Constraints Reminder
 - Never break main.
