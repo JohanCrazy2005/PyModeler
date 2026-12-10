@@ -170,6 +170,39 @@ class ToolpathPreviewDialog(QDialog):
         self.adaptive_check.toggled.connect(self._on_adaptive)
         form.addRow(self.adaptive_check)
 
+        self.helical_check = QCheckBox("Helical entry")
+        self.helical_check.setChecked(bool(getattr(job, "helical_entry", False)))
+        self.helical_check.toggled.connect(self._on_helical)
+        form.addRow(self.helical_check)
+
+        self.helix_radius_spin = QDoubleSpinBox()
+        self.helix_radius_spin.setRange(0.0, 100.0)
+        self.helix_radius_spin.setSingleStep(0.5)
+        self.helix_radius_spin.setDecimals(3)
+        self.helix_radius_spin.setValue(float(getattr(job, "helix_radius", 0.0)))
+        self.helix_radius_spin.setSuffix(" mm")
+        self.helix_radius_spin.valueChanged.connect(self._on_helix_radius)
+        form.addRow("Helix radius:", self.helix_radius_spin)
+
+        self.helix_pitch_spin = QDoubleSpinBox()
+        self.helix_pitch_spin.setRange(0.0, 50.0)
+        self.helix_pitch_spin.setSingleStep(0.25)
+        self.helix_pitch_spin.setDecimals(3)
+        self.helix_pitch_spin.setValue(float(getattr(job, "helix_pitch", 0.0)))
+        self.helix_pitch_spin.setSuffix(" mm")
+        self.helix_pitch_spin.setToolTip("0 = auto (≈ depth/2 or tool diameter)")
+        self.helix_pitch_spin.valueChanged.connect(self._on_helix_pitch)
+        form.addRow("Helix pitch:", self.helix_pitch_spin)
+
+        self.lead_arc_combo = QComboBox()
+        self.lead_arc_combo.addItems(["G03", "G02"])
+        arc = str(getattr(job, "lead_arc_cmd", "G03") or "G03")
+        idx = self.lead_arc_combo.findText(arc)
+        if idx >= 0:
+            self.lead_arc_combo.setCurrentIndex(idx)
+        self.lead_arc_combo.currentTextChanged.connect(self._on_lead_arc)
+        form.addRow("Lead/helix arc:", self.lead_arc_combo)
+
         self.length_label = QLabel()
         form.addRow("Est. length:", self.length_label)
 
@@ -218,6 +251,22 @@ class ToolpathPreviewDialog(QDialog):
 
     def _on_adaptive(self, checked: bool) -> None:
         self.job.adaptive_stepover = checked
+        self._regenerate()
+
+    def _on_helical(self, checked: bool) -> None:
+        self.job.helical_entry = checked
+        self._regenerate()
+
+    def _on_helix_radius(self, value: float) -> None:
+        self.job.helix_radius = value
+        self._regenerate()
+
+    def _on_helix_pitch(self, value: float) -> None:
+        self.job.helix_pitch = value
+        self._regenerate()
+
+    def _on_lead_arc(self, text: str) -> None:
+        self.job.lead_arc_cmd = text
         self._regenerate()
 
     def _push_to_viewport(self) -> None:
