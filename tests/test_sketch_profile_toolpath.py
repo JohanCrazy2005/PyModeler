@@ -211,3 +211,52 @@ def test_multi_profile_support():
     assert "M30" in gcode
     # Should contain coordinates from both squares
     assert "X30" in gcode or "X30.0" in gcode or "X30.000" in gcode
+
+
+def test_lead_arc_g02_choice():
+    """lead_arc_cmd='G02' emits clockwise lead arcs instead of default G03."""
+    sk = Sketch()
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(30, 0)
+    p3 = sk.add_point(30, 20)
+    p4 = sk.add_point(0, 20)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    gcode = generate_sketch_profile_gcode(
+        sk,
+        depth=2,
+        tool_diameter=6,
+        lead_in_radius=5.0,
+        lead_in_sweep=90,
+        lead_out_radius=5.0,
+        lead_out_sweep=90,
+        lead_arc_cmd="G02",
+    )
+    assert "G02" in gcode
+    # Default profile arcs remain G03; leads should be G02
+    lines = gcode.splitlines()
+    g02_count = sum(1 for ln in lines if ln.startswith("G02"))
+    g03_count = sum(1 for ln in lines if ln.startswith("G03"))
+    assert g02_count >= 2  # lead-in + lead-out
+    assert "M30" in gcode
+    assert "X0" in gcode or "X0.0" in gcode or "X0.000" in gcode
+
+
+def test_lead_arc_default_still_g03():
+    """Omitting lead_arc_cmd keeps the historical G03 behavior."""
+    sk = Sketch()
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(20, 0)
+    p3 = sk.add_point(20, 15)
+    p4 = sk.add_point(0, 15)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    gcode = generate_sketch_profile_gcode(
+        sk, depth=1, tool_diameter=4, lead_in_radius=3.0
+    )
+    assert "G03" in gcode
+    assert "G02" not in gcode
