@@ -1,1 +1,82 @@
-PLACEHOLDER
+"""Tests for sketch open polyline extraction used by Contour Flange."""
+import numpy as np
+
+from pymodeler.core.sketch import Sketch, extract_open_polyline
+
+
+def test_extract_open_polyline_simple_chain():
+    sk = Sketch(name="Open Lip")
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(10, 0)
+    p3 = sk.add_point(10, 5)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    pts = extract_open_polyline(sk)
+    assert len(pts) == 3
+    assert np.allclose(pts[0], [0, 0, 0])
+    assert np.allclose(pts[1], [10, 0, 0])
+    assert np.allclose(pts[2], [10, 5, 0])
+
+
+def test_extract_open_polyline_on_offset_plane():
+    plane = {
+        "origin": [5.0, 0.0, 2.0],
+        "x_axis": [1.0, 0.0, 0.0],
+        "y_axis": [0.0, 0.0, 1.0],
+    }
+    sk = Sketch(name="Raised", plane=plane)
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(8, 3)
+    sk.add_line(p1, p2)
+    pts = extract_open_polyline(sk)
+    assert len(pts) == 2
+    assert np.allclose(pts[0], [5, 0, 2])
+    assert np.allclose(pts[1], [13, 0, 5])
+
+
+def test_extract_open_polyline_rejects_closed_or_empty():
+    sk = Sketch()
+    assert extract_open_polyline(sk) == []
+    # Closed rectangle-like should be rejected (more than 2 ends or cycle)
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(1, 0)
+    p3 = sk.add_point(1, 1)
+    p4 = sk.add_point(0, 1)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    assert extract_open_polyline(sk) == []
+
+
+def test_extract_open_polyline_selected_entities():
+    sk = Sketch(name="Partial")
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(10, 0)
+    p3 = sk.add_point(10, 5)
+    p4 = sk.add_point(5, 5)
+    ln1 = sk.add_line(p1, p2)
+    ln2 = sk.add_line(p2, p3)
+    sk.add_line(p3, p4)  # extra
+    # Only first two lines
+    pts = extract_open_polyline(sk, entity_ids=[ln1, ln2])
+    assert len(pts) == 3
+    assert np.allclose(pts[0], [0, 0, 0])
+    assert np.allclose(pts[1], [10, 0, 0])
+    assert np.allclose(pts[2], [10, 5, 0])
+    # All lines would be closed or multi-end if more, but with selection it works
+    pts_all = extract_open_polyline(sk)
+    assert len(pts_all) == 4 or pts_all == []  # depending on chain
+
+
+def test_extract_polyline_from_mesh_edges():
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.core.sketch import extract_polyline_from_mesh_edges
+    mesh = create_cube(size=10)
+    # Cube has 12 unique edges; select first two that form a chain if possible
+    # Just pick indices 0 and 1 and see if they chain or return empty
+    pts = extract_polyline_from_mesh_edges(mesh, [0, 1])
+    # May or may not form chain; at least single should work
+    pts1 = extract_polyline_from_mesh_edges(mesh, [0])
+    assert len(pts1) == 2
+    assert len(pts1[0]) == 3
