@@ -21,3 +21,4 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 - 2026-12-10: Helical entry fully restored and exposed in ToolpathPreviewDialog (checkbox + radius/pitch + G02/G03).
 - 2026-12-10: Extended helical first-plunge only to zigzag/facing strategies with multi-depth pass support in generate().
 - 2026-12-10: ContourFlangeFeature gains optional per-segment angles_deg for non-uniform bend angles.
+- 2026-12-10: Contour Flange dialog loads polyline from selected face boundary via extract_face_loop_polyline.
