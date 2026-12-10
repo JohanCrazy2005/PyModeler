@@ -56,7 +56,7 @@ Mark items as they are completed and tested.
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
 - [x] Multi-setup CAM
-- [x] G-code export stubs (including tangent lead-in/out arcs for sketch profiles)
+- [x] G-code export stubs (including tangent lead-in/out arcs for sketch profiles, multi-profile support)
 - [x] Rest machining concepts
 - [ ] STEP export (when geometry kernel allows)
 

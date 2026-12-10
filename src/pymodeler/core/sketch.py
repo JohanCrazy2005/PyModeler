@@ -322,7 +322,37 @@ def extract_profile_segments(sketch: Sketch) -> List[dict]:
             })
     if not segments:
         return []
-    return [{"segments": segments, "closed": True}]
+    # Group into connected components for multi-profile support
+    from collections import defaultdict
+    def _key(pt):
+        return (round(pt[0], 6), round(pt[1], 6))
+    adj = defaultdict(list)
+    for i, seg in enumerate(segments):
+        adj[_key(seg["start"])].append(i)
+        adj[_key(seg["end"])].append(i)
+    visited = set()
+    profiles = []
+    for start_idx in range(len(segments)):
+        if start_idx in visited:
+            continue
+        # BFS / DFS to collect connected segment indices
+        stack = [start_idx]
+        component = []
+        while stack:
+            idx = stack.pop()
+            if idx in visited:
+                continue
+            visited.add(idx)
+            component.append(idx)
+            seg = segments[idx]
+            for k in (_key(seg["start"]), _key(seg["end"])):
+                for nei in adj[k]:
+                    if nei not in visited:
+                        stack.append(nei)
+        if component:
+            ordered = [segments[i] for i in sorted(component)]  # preserve definition order within component
+            profiles.append({"segments": ordered, "closed": True})
+    return profiles if profiles else [{"segments": segments, "closed": True}]
 
 
 def circle_from_3points(p1: tuple, p2: tuple, p3: tuple) -> Optional[tuple]:

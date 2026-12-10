@@ -179,3 +179,35 @@ def test_lead_arcs_ijk_format_and_variable_sweep():
     assert "R" in gcode_r
     assert "G03" in gcode_r
     assert "M30" in gcode_r
+
+
+def test_multi_profile_support():
+    """Two disconnected rectangles produce separate plunges and retracts."""
+    sk = Sketch()
+    # First square
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(10, 0)
+    p3 = sk.add_point(10, 10)
+    p4 = sk.add_point(0, 10)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    # Second square offset
+    q1 = sk.add_point(30, 0)
+    q2 = sk.add_point(40, 0)
+    q3 = sk.add_point(40, 10)
+    q4 = sk.add_point(30, 10)
+    sk.add_line(q1, q2)
+    sk.add_line(q2, q3)
+    sk.add_line(q3, q4)
+    sk.add_line(q4, q1)
+
+    profiles = extract_profile_segments(sk)
+    assert len(profiles) == 2
+
+    gcode = generate_sketch_profile_gcode(sk, depth=2, tool_diameter=4)
+    assert gcode.count("G01 Z-") >= 2  # two plunges
+    assert "M30" in gcode
+    # Should contain coordinates from both squares
+    assert "X30" in gcode or "X30.0" in gcode or "X30.000" in gcode

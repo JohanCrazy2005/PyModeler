@@ -261,20 +261,25 @@ def _compute_lead_arc(
     radius: float,
     sweep_deg: float = 90.0,
     is_lead_in: bool = True,
+    side: str = "right",
 ) -> Tuple[Tuple[float, float], str, float, float, float]:
     """Compute tangent lead arc geometry.
 
     Returns (approach_or_exit_point, gcmd, radius, i_offset, j_offset).
     i/j are the center offsets from the start of the arc move (for IJK format).
     Supports variable sweep angles. Uses G03 for compatibility with existing tests.
+    side selects left or right of the travel direction.
     """
     dx, dy = direction
-    # Choose normal so that a 90 deg sweep produces a reasonable outside approach.
-    # For lead-in we use the right normal of the travel direction.
-    if is_lead_in:
-        nx, ny = dy, -dx
+    # Right normal of travel direction is (dy, -dx); left is (-dy, dx)
+    if side == "left":
+        base_nx, base_ny = -dy, dx
     else:
-        nx, ny = -dy, dx
+        base_nx, base_ny = dy, -dx
+    if is_lead_in:
+        nx, ny = base_nx, base_ny
+    else:
+        nx, ny = -base_nx, -base_ny
     # Center of the arc
     cx = end_point[0] + radius * nx
     cy = end_point[1] + radius * ny
@@ -310,25 +315,18 @@ def generate_sketch_profile_gcode(
     feed: float = 500.0,
     plunge_feed: float = 150.0,
     safe_z: float = 5.0,
+    lead_side: str = "right",
 ) -> str:
-    """Generate simple contour G-code from a Sketch profile (lines + arcs).
+    """Generate contour G-code from all Sketch profiles (lines + arcs).
 
-    Lead-in / lead-out are true tangent arcs when radius > 0.
+    Supports multiple disconnected profiles. Lead-in / lead-out are true
+    tangent arcs when radius > 0. Retracts to safe_z between profiles.
+    lead_side selects the approach side ("left" or "right" of travel direction).
     """
     from .sketch import extract_profile_segments
     profiles = extract_profile_segments(sketch)
     if not profiles:
         return "(no profile)\nM30\n"
-    segs = profiles[0]["segments"]
-    if offset:
-        segs = offset_profile_segments(segs, offset)
-
-    if not segs:
-        return "(empty profile)\nM30\n"
-
-    first = segs[0]
-    start_pt = first.get("start", (0.0, 0.0))
-    dir_vec = _segment_start_direction(first)
 
     lines = [
         "G21",
@@ -336,55 +334,75 @@ def generate_sketch_profile_gcode(
         "G00 Z{:.3f}".format(safe_z),
     ]
 
-    # Lead-in
-    if lead_in_radius > 0:
-        approach, gcmd, r, i, j = _compute_lead_arc(start_pt, dir_vec, lead_in_radius, lead_in_sweep, is_lead_in=True)
-        lines.append(f"G00 X{approach[0]:.3f} Y{approach[1]:.3f}")
-        if arc_format == "IJK":
-            lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} I{i:.3f} J{j:.3f} F{plunge_feed:.0f}")
-        else:
-            lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} R{r:.3f} F{plunge_feed:.0f}")
-    else:
-        lines.append(f"G00 X{start_pt[0]:.3f} Y{start_pt[1]:.3f}")
+    for prof_idx, profile in enumerate(profiles):
+        segs = profile["segments"]
+        if offset:
+            segs = offset_profile_segments(segs, offset)
+        if not segs:
+            continue
 
-    # Plunge
-    lines.append(f"G01 Z-{depth:.3f} F{plunge_feed:.0f}")
+        first = segs[0]
+        start_pt = first.get("start", (0.0, 0.0))
+        dir_vec = _segment_start_direction(first)
 
-    # Profile
-    for seg in segs:
-        if seg["type"] == "line":
-            x, y = seg["end"]
-            lines.append(f"G01 X{x:.3f} Y{y:.3f} F{feed:.0f}")
-        elif seg["type"] == "arc":
-            end = seg.get("end", (0, 0))
-            center = seg.get("center", (0, 0))
-            start = seg.get("start", (0, 0))
+        # Lead-in
+        if lead_in_radius > 0:
+            approach, gcmd, r, i, j = _compute_lead_arc(
+                start_pt, dir_vec, lead_in_radius, lead_in_sweep,
+                is_lead_in=True, side=lead_side,
+            )
+            lines.append(f"G00 X{approach[0]:.3f} Y{approach[1]:.3f}")
             if arc_format == "IJK":
-                i = center[0] - start[0]
-                j = center[1] - start[1]
-                lines.append(f"G03 X{end[0]:.3f} Y{end[1]:.3f} I{i:.3f} J{j:.3f} F{feed:.0f}")
+                lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} I{i:.3f} J{j:.3f} F{plunge_feed:.0f}")
             else:
-                r = seg.get("radius", 1.0)
-                lines.append(f"G03 X{end[0]:.3f} Y{end[1]:.3f} R{r:.3f} F{feed:.0f}")
+                lines.append(f"{gcmd} X{start_pt[0]:.3f} Y{start_pt[1]:.3f} R{r:.3f} F{plunge_feed:.0f}")
+        else:
+            lines.append(f"G00 X{start_pt[0]:.3f} Y{start_pt[1]:.3f}")
 
-    # Lead-out
-    if lead_out_radius > 0 and segs:
-        last = segs[-1]
-        end_pt = last.get("end", start_pt)
-        # direction at end of last segment
-        if last["type"] == "line":
-            sx, sy = last["start"]
-            ex, ey = last["end"]
-            dx, dy = ex - sx, ey - sy
-            length = math.hypot(dx, dy) or 1.0
-            end_dir = (dx / length, dy / length)
-        else:
-            end_dir = dir_vec  # fallback
-        exit_pt, gcmd, r, i, j = _compute_lead_arc(end_pt, end_dir, lead_out_radius, lead_out_sweep, is_lead_in=False)
-        if arc_format == "IJK":
-            lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} I{i:.3f} J{j:.3f} F{feed:.0f}")
-        else:
-            lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} R{r:.3f} F{feed:.0f}")
+        # Plunge
+        lines.append(f"G01 Z-{depth:.3f} F{plunge_feed:.0f}")
+
+        # Profile
+        for seg in segs:
+            if seg["type"] == "line":
+                x, y = seg["end"]
+                lines.append(f"G01 X{x:.3f} Y{y:.3f} F{feed:.0f}")
+            elif seg["type"] == "arc":
+                end = seg.get("end", (0, 0))
+                center = seg.get("center", (0, 0))
+                start = seg.get("start", (0, 0))
+                if arc_format == "IJK":
+                    i = center[0] - start[0]
+                    j = center[1] - start[1]
+                    lines.append(f"G03 X{end[0]:.3f} Y{end[1]:.3f} I{i:.3f} J{j:.3f} F{feed:.0f}")
+                else:
+                    r = seg.get("radius", 1.0)
+                    lines.append(f"G03 X{end[0]:.3f} Y{end[1]:.3f} R{r:.3f} F{feed:.0f}")
+
+        # Lead-out
+        if lead_out_radius > 0 and segs:
+            last = segs[-1]
+            end_pt = last.get("end", start_pt)
+            if last["type"] == "line":
+                sx, sy = last["start"]
+                ex, ey = last["end"]
+                dx, dy = ex - sx, ey - sy
+                length = math.hypot(dx, dy) or 1.0
+                end_dir = (dx / length, dy / length)
+            else:
+                end_dir = dir_vec
+            exit_pt, gcmd, r, i, j = _compute_lead_arc(
+                end_pt, end_dir, lead_out_radius, lead_out_sweep,
+                is_lead_in=False, side=lead_side,
+            )
+            if arc_format == "IJK":
+                lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} I{i:.3f} J{j:.3f} F{feed:.0f}")
+            else:
+                lines.append(f"{gcmd} X{exit_pt[0]:.3f} Y{exit_pt[1]:.3f} R{r:.3f} F{feed:.0f}")
+
+        # Retract before next profile
+        if prof_idx < len(profiles) - 1:
+            lines.append(f"G00 Z{safe_z:.3f}")
 
     lines.append(f"G00 Z{safe_z:.3f}")
     lines.append("M30")
