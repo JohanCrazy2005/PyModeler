@@ -1,3 +1,4 @@
+- 2026-12-11: Added true constant-thickness path + sweep folded solid (radiusArc + rect profile + sweep) when CadQuery available.
 # PyModeler Plan
 - 2026-12-11: Added folded solid approximation (successive flange boxes) + documented CadQuery API surface needed for true sweep.
 
@@ -14,7 +15,7 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 
 ## Near-term sequence
 1. Keep helical entry and lead-arc UI polished; ensure ToolpathJob stays schema-validatable and tests green.
-2. B-Rep sheet-metal unfold (optional CadQuery: flat length + flat plate + flange-box folded approx; true path+sweep next).
+2. B-Rep sheet-metal unfold (optional CadQuery: flat length + flat plate + flange-box folded approx; true path+sweep basic landed; refinement next).
 3. Continue research-first for any new major feature area.
 4. Helical first-plunge for zigzag/facing landed; richer continuous strategies (spiral/morph) or contour flange face-loop next.
 5. Contour flange flat-pattern preview dialog landed (Manufacturing menu).
