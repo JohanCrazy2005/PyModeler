@@ -361,6 +361,7 @@ class MainWindow(QMainWindow):
             f"trimesh: {'available' if status.get('trimesh') else 'missing'}",
             f"manifold3d: {'available' if status.get('manifold3d') else 'missing'}",
             f"trueform: {'available' if status.get('trueform') else 'missing'}",
+            f"cadquery (B-Rep): {'available' if status.get('cadquery') else 'missing'}",
             "",
             f"Recommended: {status.get('recommended_action', '')}",
             "",
