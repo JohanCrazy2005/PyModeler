@@ -110,3 +110,9 @@ Last updated: 2026-12-07 (optional rectangular relief notches)
 - Tests cover round, tear, none, and square.
 - Research sources: Fusion 360 Sheet Metal Rules (Round / Straight / Tear bend relief; Round / Square / Tear / Trim-to-bend / Linear-weld / Arc-weld 2-bend corner relief), Onshape Corner Break (fillet/chamfer), SendCutSend bend vs corner relief guidance.
 Last updated: 2026-12-07 (additional corner relief types: round, tear, none, square)
+
+## Optional CadQuery bridge (2026-12-11)
+- New module `core/sheet_metal_brep.py` provides `get_cadquery_status()` and `unfold_simple_plate_stub()`.
+- When CadQuery is installed it builds a trivial plate solid and reports volume; otherwise returns a clear fallback to the pure-Python mesh helpers.
+- Geometry kernel status reporter and Help menu now surface CadQuery availability.
+- Full multi-bend B-Rep unfold remains future work.
