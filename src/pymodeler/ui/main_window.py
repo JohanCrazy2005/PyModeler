@@ -15,6 +15,7 @@ from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
+from pymodeler.ui.contour_flange_flat_pattern_dialog import ContourFlangeFlatPatternDialog
 from pymodeler.render.viewport import ViewportWidget
 from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges, extract_face_loop_polyline
 from pymodeler.core.part import Part
@@ -215,6 +216,7 @@ class MainWindow(QMainWindow):
         mfg.addAction("Multi-Setup Program\u2026", self.show_multi_setup)
         mfg.addAction("Rough + Finish Pair\u2026", self.show_rough_finish)
         mfg.addAction("Branched Flat Pattern\u2026", self.show_branched_flat_pattern)
+        mfg.addAction("Contour Flange Flat Pattern\u2026", self.show_contour_flange_flat_pattern)
 
         help_menu = menubar.addMenu("&Help")
         help_menu.addAction("Geometry Kernel Status\u2026", self.show_geometry_kernel_status)
@@ -278,6 +280,22 @@ class MainWindow(QMainWindow):
 
     def show_branched_flat_pattern(self) -> None:
         dlg = BranchedFlatPatternDialog(self)
+        dlg.exec()
+
+    def show_contour_flange_flat_pattern(self) -> None:
+        """Open the contour-flange flat-pattern preview.
+
+        Prefers the most recent ContourFlangeFeature in the current part;
+        otherwise the dialog loads a sample L-contour.
+        """
+        feat = None
+        hist = getattr(self.current_part, "feature_history", None)
+        if hist and hasattr(hist, "features"):
+            for f in reversed(hist.features):
+                if getattr(f, "type", None) == "contour_flange":
+                    feat = f
+                    break
+        dlg = ContourFlangeFlatPatternDialog(self, feature=feat)
         dlg.exec()
 
     def _on_open_sketch_requested(self, sketch_id: str) -> None:

@@ -16,8 +16,9 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 2. B-Rep sheet-metal unfold (optional CadQuery) after the mesh-core contour flange.
 3. Continue research-first for any new major feature area.
 4. Helical first-plunge for zigzag/facing landed; richer continuous strategies (spiral/morph) or contour flange face-loop next.
-5. Contour flange now supports per-segment angle variation via optional angles_deg array, face-loop loading, and a simple rectangular flat-pattern strip.
+5. Contour flange flat-pattern preview dialog landed (Manufacturing menu).
 
+- 2026-12-11: Contour flange flat-pattern interactive preview dialog added (Manufacturing menu; zoom/pan canvas, reliefs, sample + latest-feature load).
 - 2026-12-10: Helical entry fully restored and exposed in ToolpathPreviewDialog (checkbox + radius/pitch + G02/G03).
 - 2026-12-10: Extended helical first-plunge only to zigzag/facing strategies with multi-depth pass support in generate().
 - 2026-12-10: ContourFlangeFeature gains optional per-segment angles_deg for non-uniform bend angles.

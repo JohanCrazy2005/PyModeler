@@ -469,31 +469,50 @@ class ContourFlangeFeature:
         parameters=None,
         bend_radius: float | None = None,
         k_factor: float = 0.33,
+        include_reliefs: bool = False,
+        relief_width: float = 2.0,
+        relief_depth: float = 1.5,
     ) -> dict:
-        """Generate a simple flat-pattern representation of the contour flange strip.
+        """Generate a developed flat-pattern strip for the contour flange.
 
-        Returns a dict compatible with existing flat-pattern DXF export helpers:
+        Straight segment lengths are summed. For each interior corner the
+        turning angle is computed and a bend allowance is added using the
+        standard formula (BA = (π/180) * |angle| * (R + K * T)).
+
+        Returns a dict compatible with existing flat-pattern DXF helpers:
         {
-          "polylines": [[(x,y), ...]],   # closed outline of the developed strip
-          "total_length": float,         # developed length along the contour
-          "width": float,                # flange distance (height)
-          "segment_lengths": [float, ...]
+          "polylines": [[(x, y), ...], ...],   # outline + optional notches
+          "total_length": float,               # developed length
+          "width": float,                      # flange distance
+          "segment_lengths": [float, ...],
+          "corner_angles_deg": [float, ...],
+          "bend_allowances": [float, ...],
+          "notches": [[(x, y), ...], ...]      # only when include_reliefs
         }
-
-        Currently produces a rectangular strip of length = sum of 3D segment
-        lengths and width = resolved distance. Bend allowances for corner
-        turns can be layered on later using the sheet-metal helpers.
         """
         import math
+        from .sheet_metal import bend_allowance
 
         if len(self.points) < 2:
-            return {"polylines": [], "total_length": 0.0, "width": 0.0, "segment_lengths": []}
+            return {
+                "polylines": [],
+                "total_length": 0.0,
+                "width": 0.0,
+                "segment_lengths": [],
+                "corner_angles_deg": [],
+                "bend_allowances": [],
+                "notches": [],
+            }
 
         dist = self.resolved_distance(parameters)
         if dist <= 0:
             raise FeatureValidationError("Contour flange distance must be positive for flat pattern")
 
-        segs = []
+        thick = self.resolved_thickness(parameters)
+        radius = bend_radius if bend_radius is not None else thick  # default R ≈ T
+
+        # Segment lengths
+        segs: list[float] = []
         for i in range(len(self.points) - 1):
             p0 = self.points[i]
             p1 = self.points[i + 1]
@@ -502,8 +521,32 @@ class ContourFlangeFeature:
             dz = p1[2] - p0[2]
             segs.append(math.sqrt(dx * dx + dy * dy + dz * dz))
 
-        total = sum(segs)
-        # Simple developed rectangle (origin at start of contour)
+        # Interior corner turn angles (in the plane of the polyline)
+        corner_angles: list[float] = []
+        bend_allowances: list[float] = []
+        for i in range(1, len(self.points) - 1):
+            a = self.points[i - 1]
+            b = self.points[i]
+            c = self.points[i + 1]
+            v1 = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+            v2 = (c[0] - b[0], c[1] - b[1], c[2] - b[2])
+            len1 = math.sqrt(sum(x * x for x in v1)) or 1.0
+            len2 = math.sqrt(sum(x * x for x in v2)) or 1.0
+            u1 = (v1[0] / len1, v1[1] / len1, v1[2] / len1)
+            u2 = (v2[0] / len2, v2[1] / len2, v2[2] / len2)
+            dot = max(-1.0, min(1.0, sum(u1[j] * u2[j] for j in range(3))))
+            ang = math.degrees(math.acos(dot))
+            # Prefer exterior / turn angle for sheet-metal (0 = straight)
+            turn = 180.0 - ang if ang < 180 else ang - 180.0
+            # For typical open polylines we treat the smaller turn as the bend
+            turn = min(turn, 180.0 - turn) if False else (180.0 - ang)
+            corner_angles.append(turn)
+            ba = bend_allowance(thick, radius, turn, k_factor)
+            bend_allowances.append(ba)
+
+        total = sum(segs) + sum(bend_allowances)
+
+        # Developed rectangle
         outline = [
             (0.0, 0.0),
             (total, 0.0),
@@ -511,11 +554,36 @@ class ContourFlangeFeature:
             (0.0, dist),
             (0.0, 0.0),
         ]
+        polylines = [outline]
+        notches: list = []
+
+        if include_reliefs and corner_angles:
+            # Place a rectangular notch at each developed corner position
+            # Cumulative developed position of each corner
+            cum = 0.0
+            for i, (seg, ba) in enumerate(zip(segs[:-1], bend_allowances)):
+                cum += seg + ba / 2.0  # notch roughly at the middle of the bend zone
+                # Simple closed rectangular notch centered on the outer edge (y=dist)
+                half_w = relief_width / 2.0
+                notch = [
+                    (cum - half_w, dist),
+                    (cum + half_w, dist),
+                    (cum + half_w, dist - relief_depth),
+                    (cum - half_w, dist - relief_depth),
+                    (cum - half_w, dist),
+                ]
+                notches.append(notch)
+                polylines.append(notch)
+                cum += ba / 2.0  # finish the bend zone
+
         return {
-            "polylines": [outline],
+            "polylines": polylines,
             "total_length": total,
             "width": dist,
             "segment_lengths": segs,
+            "corner_angles_deg": corner_angles,
+            "bend_allowances": bend_allowances,
+            "notches": notches,
         }
 
     def _combine_meshes(self, meshes: list) -> Mesh:
