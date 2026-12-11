@@ -47,7 +47,7 @@ Mark items as they are completed and tested.
 - [x] Sketch-derived open polyline extraction for Contour Flange (Load from selected sketch, viewport edges, or selected face loop)
 - [x] Contour flange flat-pattern interactive preview dialog (Manufacturing menu; uses latest feature or sample)
 - [x] PropertyPanel Preview Contour Flat Pattern button (opens dialog for selected contour flange with latest parameters)
-- [ ] Sheet metal unfold of true B-Rep bodies (optional CadQuery bridge expanded: linear-chain flat length + optional flat plate solid; true folded multi-bend solid pending)
+- [ ] Sheet metal unfold of true B-Rep bodies (optional CadQuery bridge: linear-chain flat length + flat plate + simple folded flange-box approximation; true swept constant-thickness with rounded bends pending)
 
 ## Phase 3 – Viewport & Interaction
 - [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing
