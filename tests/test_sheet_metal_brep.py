@@ -56,3 +56,34 @@ def test_unfold_linear_chain_flat_length():
     else:
         assert result.get("volume") is None
         assert "CadQuery" in result.get("note", "") or "flat length" in result.get("note", "").lower()
+
+
+def test_build_folded_linear_chain_approximation():
+    from pymodeler.core.sheet_metal_brep import build_folded_linear_chain_approximation
+
+    flanges = [50.0, 40.0]
+    angles = [90.0]
+    thickness = 1.5
+    radius = 1.5
+    k = 0.33
+    expected = compute_flat_length(flanges, angles, thickness, radius, k)
+
+    result = build_folded_linear_chain_approximation(
+        flange_lengths=flanges,
+        bend_angles_deg=angles,
+        thickness=thickness,
+        radius=radius,
+        k_factor=k,
+        width=25.0,
+    )
+    assert isinstance(result, dict)
+    assert result.get("success") is True
+    assert result.get("flat_length") is not None
+    assert abs(result["flat_length"] - expected) < 1e-6
+    assert result.get("approximation") is True
+    assert "api_needed" in result
+    if result.get("available"):
+        assert result.get("volume", 0) > 0
+    else:
+        assert result.get("volume") is None
+        assert "CadQuery" in result.get("note", "")
