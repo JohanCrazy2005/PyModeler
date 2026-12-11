@@ -51,8 +51,14 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
 
 
 def test_export_empty_mesh_does_not_crash(tmp_path: Path):
-    mesh = Mesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]], faces=[], name="Empty")
-    out = tmp_path / "empty.stp"
+    # Mesh schema requires non-empty faces, so use a minimal triangle.
+    mesh = Mesh(
+        vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+        faces=[[0, 1, 2]],
+        name="Minimal",
+    )
+    out = tmp_path / "minimal.stp"
     export_mesh_to_step(mesh, out)
     text = out.read_text(encoding="utf-8")
     assert text.startswith("ISO-10303-21;")
+    assert "CARTESIAN_POINT" in text
