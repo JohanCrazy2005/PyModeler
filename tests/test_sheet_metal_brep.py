@@ -1,6 +1,11 @@
 """Tests for the optional CadQuery sheet-metal B-Rep bridge stub."""
 
-from pymodeler.core.sheet_metal_brep import get_cadquery_status, unfold_simple_plate_stub
+from pymodeler.core.sheet_metal_brep import (
+    get_cadquery_status,
+    unfold_simple_plate_stub,
+    unfold_linear_chain,
+)
+from pymodeler.core.sheet_metal import compute_flat_length
 
 
 def test_get_cadquery_status_returns_dict():
@@ -23,3 +28,31 @@ def test_unfold_stub_never_raises():
     else:
         # If somehow present, volume should be positive
         assert result.get("volume", 0) > 0
+
+
+def test_unfold_linear_chain_flat_length():
+    flanges = [50.0, 40.0, 30.0]
+    angles = [90.0, 45.0]
+    thickness = 1.5
+    radius = 1.5
+    k = 0.33
+    expected = compute_flat_length(flanges, angles, thickness, radius, k)
+
+    result = unfold_linear_chain(
+        flange_lengths=flanges,
+        bend_angles_deg=angles,
+        thickness=thickness,
+        radius=radius,
+        k_factor=k,
+        width=25.0,
+    )
+    assert isinstance(result, dict)
+    assert result.get("success") is True
+    assert result.get("flat_length") is not None
+    assert abs(result["flat_length"] - expected) < 1e-6
+    # Volume only when CadQuery is present
+    if result.get("available"):
+        assert result.get("volume", 0) > 0
+    else:
+        assert result.get("volume") is None
+        assert "CadQuery" in result.get("note", "") or "flat length" in result.get("note", "").lower()

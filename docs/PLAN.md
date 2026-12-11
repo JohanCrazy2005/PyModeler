@@ -13,11 +13,12 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 
 ## Near-term sequence
 1. Keep helical entry and lead-arc UI polished; ensure ToolpathJob stays schema-validatable and tests green.
-2. B-Rep sheet-metal unfold (optional CadQuery bridge stub is in place; expand to real multi-bend next).
+2. B-Rep sheet-metal unfold (optional CadQuery bridge expanded to linear-chain flat length + optional solid; true folded multi-bend next).
 3. Continue research-first for any new major feature area.
 4. Helical first-plunge for zigzag/facing landed; richer continuous strategies (spiral/morph) or contour flange face-loop next.
 5. Contour flange flat-pattern preview dialog landed (Manufacturing menu).
 
+- 2026-12-11: Expanded CadQuery bridge with unfold_linear_chain (real flat length via bend allowance + optional flat plate solid).
 - 2026-12-11: Optional CadQuery B-Rep sheet-metal unfold stub + status reporting.
 - 2026-12-11: File menu exposes faceted STEP export (active mesh or sample cube) via pure-Python writer.
 - 2026-12-11: Contour flange flat-pattern dialog from PropertyPanel is non-modal and auto-refreshes on property apply.

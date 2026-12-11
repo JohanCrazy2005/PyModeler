@@ -11,7 +11,9 @@ Research: docs/research/geometry-kernel.md and docs/research/sheet-metal.md.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Sequence
+
+from .sheet_metal import compute_flat_length
 
 
 def get_cadquery_status() -> Dict[str, Any]:
@@ -87,4 +89,86 @@ def unfold_simple_plate_stub(
             "volume": None,
             "flat_length": None,
             "fallback": "use mesh-based flat pattern helpers",
+        }
+
+
+def unfold_linear_chain(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float = 1.5,
+    radius: float = 1.5,
+    k_factor: float = 0.33,
+    width: float = 30.0,
+) -> Dict[str, Any]:
+    """Optional CadQuery bridge for a linear multi-bend chain.
+
+    Always computes the correct flat length via pure-Python bend allowance
+    (compute_flat_length). When CadQuery is available it also builds a simple
+    flat plate solid of that developed length × width × thickness and reports
+    its volume. Never raises on missing dependency.
+
+    This is a concrete step toward multi-bend B-Rep unfold: the length is real;
+    the solid is still a flat plate (true folded B-Rep with bends is future work).
+    """
+    try:
+        flat_length = float(
+            compute_flat_length(
+                flange_lengths, bend_angles_deg, thickness, radius, k_factor
+            )
+        )
+    except Exception as exc:
+        return {
+            "available": get_cadquery_status()["available"],
+            "success": False,
+            "flat_length": None,
+            "volume": None,
+            "note": f"Flat-length calculation failed: {exc}",
+            "fallback": "check flange_lengths / bend_angles_deg inputs",
+        }
+
+    status = get_cadquery_status()
+    if not status["available"]:
+        return {
+            **status,
+            "success": True,  # length is valid even without CadQuery
+            "flat_length": flat_length,
+            "volume": None,
+            "note": (
+                f"Flat length computed: {flat_length:.4f}. "
+                "CadQuery not installed; solid plate not built. "
+                + status.get("note", "")
+            ),
+            "fallback": "pure-Python flat length available; install cadquery for solid",
+        }
+
+    try:
+        import cadquery as cq
+
+        plate = cq.Workplane("XY").box(flat_length, width, thickness)
+        vol = float(plate.val().Volume()) if plate.val() else 0.0
+        return {
+            "available": True,
+            "success": True,
+            "backend": "cadquery",
+            "flat_length": flat_length,
+            "volume": vol,
+            "width": width,
+            "thickness": thickness,
+            "note": (
+                f"CadQuery bridge active. Flat length {flat_length:.4f} "
+                f"(sum of flanges + bend allowances). "
+                f"Created flat plate solid of volume {vol:.4f}. "
+                "True folded multi-bend B-Rep solid is a future increment."
+            ),
+            "fallback": None,
+        }
+    except Exception as exc:  # pragma: no cover
+        return {
+            "available": True,
+            "success": False,
+            "backend": "cadquery",
+            "flat_length": flat_length,
+            "volume": None,
+            "note": f"CadQuery present but solid creation failed: {exc}",
+            "fallback": "flat length still valid; use mesh helpers for geometry",
         }

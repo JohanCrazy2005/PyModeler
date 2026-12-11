@@ -116,3 +116,10 @@ Last updated: 2026-12-07 (additional corner relief types: round, tear, none, squ
 - When CadQuery is installed it builds a trivial plate solid and reports volume; otherwise returns a clear fallback to the pure-Python mesh helpers.
 - Geometry kernel status reporter and Help menu now surface CadQuery availability.
 - Full multi-bend B-Rep unfold remains future work.
+
+## Optional CadQuery linear-chain bridge (2026-12-11)
+- `unfold_linear_chain(flange_lengths, bend_angles_deg, ...)` always returns the correct flat length via pure-Python `compute_flat_length`.
+- When CadQuery is installed it also builds a flat plate solid of that developed length × width × thickness and reports volume.
+- Never raises on missing dependency; length is usable even without CadQuery.
+- Concrete step toward multi-bend B-Rep: length is real; solid is still flat (true folded bends remain future work).
+

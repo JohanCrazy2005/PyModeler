@@ -1,16 +1,16 @@
 # Next Steps
 
-Last updated after adding optional CadQuery B-Rep sheet-metal unfold stub.
+Last updated after expanding CadQuery bridge with linear-chain flat-length + optional solid plate.
 
 ## Just Completed
-- Optional CadQuery bridge (`sheet_metal_brep.py`) with status reporter and simple plate stub
-- Geometry kernel status now reports CadQuery availability
-- Help → Geometry Kernel Status shows the new backend
-- Unit tests cover the stub (never raises; clear fallback when missing)
+- Expanded optional CadQuery bridge (`sheet_metal_brep.py`) with `unfold_linear_chain`
+- Always computes real flat length via pure-Python bend allowance (multi-bend linear chain)
+- When CadQuery is present, builds a flat plate solid of the developed length and reports volume
+- Unit tests cover correct flat length (independent of CadQuery) and never-raise behavior
 - Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Expand the CadQuery bridge toward a real multi-bend unfold (or document the exact API surface needed).
+1. Document the exact CadQuery API surface still needed for true folded multi-bend B-Rep solids (or implement a simple bent solid approximation).
 2. Further expression UX polish (inline unit parsing feedback beyond current live eval, more function docs).
 3. Optional: richer strategy implementations (spiral, archimedean, morph) that match the full test suite expectations for continuous paths and limited rapids.
 4. Optional: allow Contour Flange to start from a closed face loop and auto-open at a user-chosen edge / break point.
