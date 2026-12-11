@@ -275,6 +275,7 @@ def get_geometry_kernel_status() -> dict:
         "trimesh": False,
         "manifold3d": False,
         "trueform": False,
+        "cadquery": False,
         "recommended_action": "pip install manifold3d  # for robust mesh Booleans",
         "notes": "Pure-Python mesh + optional trueform/manifold3d is the current strategy. trueform preferred when installed. Full B-Rep (CadQuery/build123d) is optional later if analytic fidelity is required.",
     }
@@ -292,6 +293,12 @@ def get_geometry_kernel_status() -> dict:
     try:
         import trueform  # noqa: F401
         status["trueform"] = True
+    except ImportError:
+        pass
+    try:
+        import cadquery  # noqa: F401
+        status["cadquery"] = True
+        status["notes"] += " CadQuery is available for optional B-Rep sheet-metal unfold bridge."
     except ImportError:
         pass
     return status

@@ -9,11 +9,14 @@ def test_status_returns_dict():
     assert status["core"] == "mesh"
     assert "trimesh" in status
     assert "manifold3d" in status
+    assert "trueform" in status
+    assert "cadquery" in status
     assert "recommended_action" in status
     assert "notes" in status
     # At least the keys exist; presence of optional libs depends on environment
     assert isinstance(status["trimesh"], bool)
     assert isinstance(status["manifold3d"], bool)
+    assert isinstance(status["cadquery"], bool)
 
 
 def test_status_notes_mention_strategy():
