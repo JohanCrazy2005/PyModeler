@@ -46,6 +46,7 @@ Mark items as they are completed and tested.
 - [x] UI support for creating Contour Flange (dialog + Create menu action)
 - [x] Sketch-derived open polyline extraction for Contour Flange (Load from selected sketch, viewport edges, or selected face loop)
 - [x] Contour flange flat-pattern interactive preview dialog (Manufacturing menu; uses latest feature or sample)
+- [x] PropertyPanel Preview Contour Flat Pattern button (opens dialog for selected contour flange with latest parameters)
 - [ ] Sheet metal unfold of true B-Rep bodies
 
 ## Phase 3 – Viewport & Interaction

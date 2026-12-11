@@ -18,6 +18,7 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 4. Helical first-plunge for zigzag/facing landed; richer continuous strategies (spiral/morph) or contour flange face-loop next.
 5. Contour flange flat-pattern preview dialog landed (Manufacturing menu).
 
+- 2026-12-11: PropertyPanel gains Preview Contour Flat Pattern button that opens the dialog with the selected contour flange (applies live parameters first).
 - 2026-12-11: Contour flange flat-pattern interactive preview dialog added (Manufacturing menu; zoom/pan canvas, reliefs, sample + latest-feature load).
 - 2026-12-10: Helical entry fully restored and exposed in ToolpathPreviewDialog (checkbox + radius/pitch + G02/G03).
 - 2026-12-10: Extended helical first-plunge only to zigzag/facing strategies with multi-depth pass support in generate().

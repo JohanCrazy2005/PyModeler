@@ -1,11 +1,11 @@
 # Next Steps
 
-Last updated after exposing ContourFlangeFeature.generate_flat_pattern in a dedicated interactive preview dialog.
+Last updated after wiring ContourFlangeFlatPatternDialog into PropertyPanel via a dedicated preview button.
 
 ## Just Completed
-- ContourFlangeFeature.generate_flat_pattern fully implements corner turn-angle bend allowances (via bend_allowance) and optional rectangular relief notches
-- New ContourFlangeFlatPatternDialog (Manufacturing → Contour Flange Flat Pattern…) with zoom/pan canvas, K-factor / relief controls, sample loader, and auto-load of the latest contour flange from the active part
-- Unit tests for the enriched flat pattern continue to pass
+- PropertyPanel now shows a "Preview Contour Flat Pattern…" button when a ContourFlangeFeature is selected
+- Button applies current panel values then opens ContourFlangeFlatPatternDialog with the live feature
+- Unit test added for button visibility
 - Main branch remains runnable
 
 ## Immediate Next Priorities
@@ -14,7 +14,7 @@ Last updated after exposing ContourFlangeFeature.generate_flat_pattern in a dedi
 3. Optional: richer strategy implementations (spiral, archimedean, morph) that match the full test suite expectations for continuous paths and limited rapids.
 4. STEP export (when geometry kernel allows).
 5. Optional: allow Contour Flange to start from a closed face loop and auto-open at a user-chosen edge / break point.
-6. Wire the flat-pattern dialog more tightly into PropertyPanel for a selected contour flange (live regenerate on parameter change).
+6. Make the flat-pattern dialog non-modal and auto-refresh when PropertyPanel properties change while it is open.
 
 ## Constraints Reminder
 - Never break main.

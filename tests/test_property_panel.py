@@ -150,3 +150,25 @@ def test_main_window_docks_property_panel(qapp):
     # selection wiring
     assert window.feature_tree.feature_selected.receivers(window.property_panel.show_feature) >= 0
     window.close()
+
+
+def test_property_panel_contour_flat_pattern_button(qapp):
+    """Contour flange selection exposes the flat-pattern preview button."""
+    history = FeatureHistory()
+    cf = ContourFlangeFeature(
+        points=[[0, 0, 0], [20, 0, 0], [20, 10, 0]],
+        distance=8.0,
+        angle_deg=90.0,
+        name="Test Contour",
+    )
+    history.features.append(cf.to_dict())
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(cf)
+    assert panel.flat_pattern_btn.isVisible()
+    assert panel.flat_pattern_btn.text().startswith("Preview Contour")
+
+    # Non-contour hides it
+    extrude = ExtrudeFeature(sketch_id="sk", distance=5.0)
+    panel.show_feature(extrude)
+    assert not panel.flat_pattern_btn.isVisible()

@@ -236,6 +236,11 @@ class PropertyPanel(QWidget):
         self.apply_btn = QPushButton("Apply")
         self.apply_btn.clicked.connect(self._apply)
         layout.addWidget(self.apply_btn)
+
+        self.flat_pattern_btn = QPushButton("Preview Contour Flat Pattern…")
+        self.flat_pattern_btn.setVisible(False)
+        self.flat_pattern_btn.clicked.connect(self._preview_contour_flat_pattern)
+        layout.addWidget(self.flat_pattern_btn)
         layout.addStretch()
 
         self.current_feature: Optional[
@@ -360,9 +365,11 @@ class PropertyPanel(QWidget):
             self.sketch_label.clear()
             self.mode_combo.setEnabled(False)
             self.selection_edit.setEnabled(False)
+            self.flat_pattern_btn.setVisible(False)
             self.setEnabled(False)
             return
         self.setEnabled(True)
+        self.flat_pattern_btn.setVisible(isinstance(feature, ContourFlangeFeature))
         if isinstance(feature, dict) and feature.get("type") == "sketch":
             self.name_edit.setText(feature.get("name", "Sketch"))
             self.sketch_label.setText(feature.get("sketch_id", ""))
@@ -487,6 +494,17 @@ class PropertyPanel(QWidget):
                 self.sketch_label.setText(f"{len(feature.points)} points")
         elif hasattr(feature, "sketch_id"):
             self.sketch_label.setText(getattr(feature, "sketch_id", ""))
+
+    def _preview_contour_flat_pattern(self) -> None:
+        """Open the ContourFlangeFlatPatternDialog for the currently selected contour flange."""
+        from pymodeler.ui.contour_flange_flat_pattern_dialog import ContourFlangeFlatPatternDialog
+        feat = self.current_feature
+        if not isinstance(feat, ContourFlangeFeature):
+            return
+        # Ensure latest values are applied
+        self._apply()
+        dlg = ContourFlangeFlatPatternDialog(self, feature=feat)
+        dlg.exec()
 
     def _parse_value(self, text: str):
         text = text.strip()
