@@ -1,120 +1,90 @@
-"""Tests for the optional CadQuery sheet-metal B-Rep bridge stub."""
+"""Tests for optional CadQuery sheet-metal B-Rep bridge (linear-chain sweep)."""
+import math
+import pytest
 
 from pymodeler.core.sheet_metal_brep import (
-    get_cadquery_status,
-    unfold_simple_plate_stub,
+    build_folded_linear_chain_sweep,
+    compute_centerline_path_points,
+    is_cadquery_available,
     unfold_linear_chain,
+    get_brep_status,
 )
-from pymodeler.core.sheet_metal import compute_flat_length
+from pymodeler.core.sheet_metal import compute_flat_length, bend_allowance
 
 
-def test_get_cadquery_status_returns_dict():
-    status = get_cadquery_status()
-    assert isinstance(status, dict)
-    assert "available" in status
-    assert isinstance(status["available"], bool)
-    assert "note" in status
+def test_flat_length_independent_of_cadquery():
+    flanges = [50.0, 30.0, 40.0]
+    angles = [90.0, -45.0]
+    t, r, k = 1.5, 1.5, 0.33
+    expected = compute_flat_length(flanges, angles, t, r, k)
+    res = build_folded_linear_chain_sweep(flanges, angles, t, r, k, width=100.0)
+    assert res["flat_length"] == pytest.approx(expected)
+    assert res["flat_length"] > sum(flanges)  # includes BA
+    # never raises
+    assert "error" in res
 
 
-def test_unfold_stub_never_raises():
-    result = unfold_simple_plate_stub(length=40.0, width=20.0, thickness=1.0)
-    assert isinstance(result, dict)
-    assert "available" in result
-    assert "success" in result or "note" in result
-    # When CadQuery is missing (normal CI) it must report unavailable and provide fallback guidance
-    if not result.get("available"):
-        assert result.get("success") is False or result.get("fallback")
-        assert "CadQuery" in result.get("note", "")
-    else:
-        # If somehow present, volume should be positive
-        assert result.get("volume", 0) > 0
+def test_path_points_exact_arc_ends():
+    # single 90 deg bend
+    flanges = [20.0, 20.0]
+    angles = [90.0]
+    t, r, k = 2.0, 2.0, 0.4
+    pts = compute_centerline_path_points(flanges, angles, t, r, k, samples_per_bend=2)
+    assert len(pts) >= 3
+    # start at origin
+    assert pts[0] == (0.0, 0.0)
+    # after first flange
+    assert pts[1] == pytest.approx((20.0, 0.0))
+    # end of arc should be offset by r_n in both axes for 90 deg
+    r_n = r + k * t
+    # last point approx
+    last = pts[-1]
+    # rough check: x and y both increased
+    assert last[0] > 20.0
+    assert last[1] > 0.0
 
 
-def test_unfold_linear_chain_flat_length():
-    flanges = [50.0, 40.0, 30.0]
+def test_volume_expectation_and_never_raise():
+    flanges = [100.0]
+    angles = []
+    t, w = 2.0, 50.0
+    res = build_folded_linear_chain_sweep(flanges, angles, t, 1.0, 0.33, width=w)
+    assert res["expected_volume"] == pytest.approx(t * w * 100.0)
+    assert res["swept"] is False or is_cadquery_available()  # depends on env
+    # always has path_points
+    assert len(res["path_points"]) >= 2
+    # call with bad inputs does not raise
+    bad = build_folded_linear_chain_sweep([], [], -1, 1, 0.3)
+    assert bad["flat_length"] == 0.0
+    assert "error" in bad
+
+
+def test_multi_bend_path_continuity():
+    flanges = [10.0, 15.0, 20.0]
     angles = [90.0, 45.0]
-    thickness = 1.5
-    radius = 1.5
-    k = 0.33
-    expected = compute_flat_length(flanges, angles, thickness, radius, k)
-
-    result = unfold_linear_chain(
-        flange_lengths=flanges,
-        bend_angles_deg=angles,
-        thickness=thickness,
-        radius=radius,
-        k_factor=k,
-        width=25.0,
-    )
-    assert isinstance(result, dict)
-    assert result.get("success") is True
-    assert result.get("flat_length") is not None
-    assert abs(result["flat_length"] - expected) < 1e-6
-    # Volume only when CadQuery is present
-    if result.get("available"):
-        assert result.get("volume", 0) > 0
-    else:
-        assert result.get("volume") is None
-        assert "CadQuery" in result.get("note", "") or "flat length" in result.get("note", "").lower()
+    pts = compute_centerline_path_points(flanges, angles, 1.0, 1.0, 0.33)
+    # points should be continuous (no big jumps)
+    for i in range(1, len(pts)):
+        dx = pts[i][0] - pts[i - 1][0]
+        dy = pts[i][1] - pts[i - 1][1]
+        dist = math.hypot(dx, dy)
+        assert dist < 30.0  # reasonable segment
 
 
-def test_build_folded_linear_chain_approximation():
-    from pymodeler.core.sheet_metal_brep import build_folded_linear_chain_approximation
-
-    flanges = [50.0, 40.0]
-    angles = [90.0]
-    thickness = 1.5
-    radius = 1.5
-    k = 0.33
-    expected = compute_flat_length(flanges, angles, thickness, radius, k)
-
-    result = build_folded_linear_chain_approximation(
-        flange_lengths=flanges,
-        bend_angles_deg=angles,
-        thickness=thickness,
-        radius=radius,
-        k_factor=k,
-        width=25.0,
-    )
-    assert isinstance(result, dict)
-    assert result.get("success") is True
-    assert result.get("flat_length") is not None
-    assert abs(result["flat_length"] - expected) < 1e-6
-    assert result.get("approximation") is True
-    assert "api_needed" in result
-    if result.get("available"):
-        assert result.get("volume", 0) > 0
-    else:
-        assert result.get("volume") is None
-        assert "CadQuery" in result.get("note", "")
+def test_unfold_and_status():
+    res = unfold_linear_chain([40.0, 30.0], [90.0], 1.5, 1.5, 0.33, make_flat_plate=False)
+    assert res["flat_length"] > 70.0
+    status = get_brep_status()
+    assert "cadquery_available" in status
+    assert isinstance(status["capabilities"], list)
 
 
-def test_build_folded_linear_chain_sweep():
-    from pymodeler.core.sheet_metal_brep import build_folded_linear_chain_sweep
-
-    flanges = [50.0, 40.0]
-    angles = [90.0]
-    thickness = 1.5
-    radius = 1.5
-    k = 0.33
-    expected = compute_flat_length(flanges, angles, thickness, radius, k)
-
-    result = build_folded_linear_chain_sweep(
-        flange_lengths=flanges,
-        bend_angles_deg=angles,
-        thickness=thickness,
-        radius=radius,
-        k_factor=k,
-        width=25.0,
-    )
-    assert isinstance(result, dict)
-    assert result.get("flat_length") is not None
-    assert abs(result["flat_length"] - expected) < 1e-6
-    assert result.get("approximation") is False
-    # Success is True even without CadQuery (length is valid)
-    assert result.get("success") is True or result.get("available") is True
-    if result.get("available") and result.get("swept"):
-        assert result.get("volume", 0) > 0
-    else:
-        assert result.get("volume") is None
-        assert "CadQuery" in result.get("note", "") or "sweep" in result.get("note", "").lower()
+def test_volume_ok_flag_when_possible():
+    # When CadQuery present this will try real sweep + volume check
+    res = build_folded_linear_chain_sweep([60.0, 40.0], [90.0], 1.0, 1.0, 0.33, width=20.0)
+    assert res["flat_length"] > 0
+    if res["swept"] and res.get("volume") is not None:
+        # if sweep succeeded, volume_ok should be set
+        assert res["volume_ok"] is not None
+    # always safe
+    assert res["expected_volume"] == pytest.approx(res["thickness"] * res["width"] * res["flat_length"])

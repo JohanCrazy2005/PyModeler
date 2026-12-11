@@ -1,1 +1,230 @@
-PLACEHOLDER_WILL_BE_REPLACED
+"""Optional CadQuery B-Rep bridge for sheet-metal linear-chain unfold and folded solids.
+
+Pure-Python flat length and path construction always available.
+When CadQuery is installed, attempts true constant-thickness swept solid
+using centerline path (lineTo + radiusArc) + rectangular profile.
+Graceful fallback if CadQuery missing or sweep fails.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+try:
+    import cadquery as cq
+    _CADQUERY_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    cq = None  # type: ignore
+    _CADQUERY_AVAILABLE = False
+
+from .sheet_metal import bend_allowance, compute_flat_length
+
+
+def is_cadquery_available() -> bool:
+    return _CADQUERY_AVAILABLE
+
+
+def _neutral_radius(bend_radius: float, thickness: float, k_factor: float) -> float:
+    return bend_radius + k_factor * thickness
+
+
+def compute_centerline_path_points(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float = 0.33,
+    samples_per_bend: int = 4,
+) -> List[Tuple[float, float]]:
+    """Build accurate 2D centerline points for a linear chain (for path or visualization).
+
+    Arc endpoints use exact polar math: r_n * (sin θ, 1 - cos θ) rotated by current heading.
+    This improves multi-bend accuracy over simple chord approximations.
+    """
+    pts: List[Tuple[float, float]] = [(0.0, 0.0)]
+    x, y = 0.0, 0.0
+    heading = 0.0  # degrees
+    r_n = _neutral_radius(bend_radius, thickness, k_factor)
+    n_bends = len(bend_angles_deg)
+
+    for i, fl in enumerate(flange_lengths):
+        # straight flange along current heading
+        rad = math.radians(heading)
+        x += fl * math.cos(rad)
+        y += fl * math.sin(rad)
+        pts.append((x, y))
+
+        if i < n_bends:
+            ang = bend_angles_deg[i]
+            # sample the arc for smoother path if needed, but always exact end
+            steps = max(samples_per_bend, 2)
+            for s in range(1, steps + 1):
+                frac = s / steps
+                local_ang = ang * frac
+                end_ang = math.radians(local_ang)
+                # local arc offset (neutral axis, assuming bend in plane)
+                arc_x = r_n * math.sin(end_ang)
+                arc_y = r_n * (1.0 - math.cos(end_ang))
+                # rotate by current heading
+                rx = arc_x * math.cos(rad) - arc_y * math.sin(rad)
+                ry = arc_x * math.sin(rad) + arc_y * math.cos(rad)
+                pts.append((x + rx, y + ry))
+            # exact end point (already included by last sample, but ensure)
+            end_ang = math.radians(ang)
+            end_ax = r_n * math.sin(end_ang)
+            end_ay = r_n * (1.0 - math.cos(end_ang))
+            rx = end_ax * math.cos(rad) - end_ay * math.sin(rad)
+            ry = end_ax * math.sin(rad) + end_ay * math.cos(rad)
+            x += rx
+            y += ry
+            heading += ang
+            # update rad for next
+            rad = math.radians(heading)
+            if pts[-1] != (x, y):
+                pts.append((x, y))
+
+    return pts
+
+
+def unfold_linear_chain(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float = 0.33,
+    width: float = 50.0,
+    make_flat_plate: bool = False,
+) -> Dict[str, Any]:
+    """Always-correct flat length via bend allowance. Optional flat plate solid if CadQuery present."""
+    flat_len = compute_flat_length(flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor)
+    result: Dict[str, Any] = {
+        "flat_length": flat_len,
+        "thickness": thickness,
+        "width": width,
+        "cadquery_available": _CADQUERY_AVAILABLE,
+        "flat_plate": None,
+        "error": None,
+    }
+    if _CADQUERY_AVAILABLE and make_flat_plate and flat_len > 0 and width > 0 and thickness > 0:
+        try:
+            plate = cq.Workplane("XY").rect(flat_len, width).extrude(thickness)
+            result["flat_plate"] = plate
+            result["volume"] = plate.val().Volume() if hasattr(plate, "val") else None
+        except Exception as e:  # pragma: no cover
+            result["error"] = f"flat plate failed: {e}"
+    return result
+
+
+def build_folded_linear_chain_sweep(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float = 0.33,
+    width: float = 50.0,
+    verify_volume: bool = True,
+    volume_tol: float = 0.05,
+) -> Dict[str, Any]:
+    """Construct centerline path + sweep rectangular profile for constant-thickness folded solid.
+
+    Always returns correct flat_length (independent of CadQuery).
+    When CadQuery available: builds path with refined arc end-points, sweeps rect(thickness, width)
+    with isFrenet=True. Attempts volume verification against thickness * width * flat_length.
+    Never raises; returns status dict.
+    """
+    flat_len = compute_flat_length(flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor)
+    expected_vol = thickness * width * flat_len if thickness > 0 and width > 0 and flat_len > 0 else 0.0
+
+    result: Dict[str, Any] = {
+        "flat_length": flat_len,
+        "expected_volume": expected_vol,
+        "thickness": thickness,
+        "width": width,
+        "cadquery_available": _CADQUERY_AVAILABLE,
+        "swept": False,
+        "solid": None,
+        "volume": None,
+        "volume_ok": None,
+        "path_points": compute_centerline_path_points(
+            flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor
+        ),
+        "error": None,
+    }
+
+    if not _CADQUERY_AVAILABLE or flat_len <= 0 or thickness <= 0 or width <= 0:
+        return result
+
+    try:
+        # Build path in XZ plane (typical for sheet metal upright)
+        r_n = _neutral_radius(bend_radius, thickness, k_factor)
+        path = cq.Workplane("XZ")
+        x, z = 0.0, 0.0
+        heading = 0.0
+        path = path.moveTo(x, z)
+
+        n_bends = len(bend_angles_deg)
+        for i, fl in enumerate(flange_lengths):
+            rad = math.radians(heading)
+            dx = fl * math.cos(rad)
+            dz = fl * math.sin(rad)
+            x += dx
+            z += dz
+            path = path.lineTo(x, z)
+
+            if i < n_bends:
+                ang = bend_angles_deg[i]
+                # Compute exact arc end point
+                end_ang = math.radians(ang)
+                arc_dx = r_n * math.sin(end_ang)
+                arc_dz = r_n * (1.0 - math.cos(end_ang))
+                # Rotate by current heading
+                rx = arc_dx * math.cos(rad) - arc_dz * math.sin(rad)
+                rz = arc_dx * math.sin(rad) + arc_dz * math.cos(rad)
+                end_x = x + rx
+                end_z = z + rz
+                # radiusArc: sign of radius controls direction (positive = CCW for positive ang)
+                rad_sign = r_n if ang >= 0 else -r_n
+                path = path.radiusArc((end_x, end_z), rad_sign)
+                x, z = end_x, end_z
+                heading += ang
+
+        # Profile: rect(thickness, width) centered, swept with Frenet
+        profile = cq.Workplane("XY").rect(thickness, width)
+        # Position profile at start
+        solid = profile.sweep(path, isFrenet=True, makeSolid=True)
+        result["solid"] = solid
+        result["swept"] = True
+
+        # Volume verification
+        if verify_volume and expected_vol > 0:
+            try:
+                vol = solid.val().Volume()
+                result["volume"] = vol
+                rel_err = abs(vol - expected_vol) / expected_vol
+                result["volume_ok"] = rel_err <= volume_tol
+                if not result["volume_ok"]:
+                    result["error"] = f"volume mismatch: got {vol:.4f}, expected {expected_vol:.4f} (rel {rel_err:.3f})"
+            except Exception as ve:  # pragma: no cover
+                result["error"] = f"volume check failed: {ve}"
+                result["volume_ok"] = False
+
+    except Exception as e:
+        result["error"] = f"sweep failed: {e}"
+        result["swept"] = False
+        # still keep path_points and flat_length
+
+    return result
+
+
+def get_brep_status() -> Dict[str, Any]:
+    """Status helper for UI / Help menu."""
+    return {
+        "cadquery_available": _CADQUERY_AVAILABLE,
+        "capabilities": [
+            "linear-chain flat length (always)",
+            "centerline path points with exact arc ends",
+            "optional swept constant-thickness solid (CadQuery)",
+            "volume verification vs thickness*width*flat_length",
+        ],
+    }
