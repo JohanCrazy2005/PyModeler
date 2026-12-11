@@ -172,3 +172,41 @@ def test_property_panel_contour_flat_pattern_button(qapp):
     extrude = ExtrudeFeature(sketch_id="sk", distance=5.0)
     panel.show_feature(extrude)
     assert not panel.flat_pattern_btn.isVisible()
+
+
+def test_property_panel_contour_flat_pattern_nonmodal_refresh(qapp):
+    """Preview button opens non-modal dialog that refreshes when properties are applied."""
+    from PyQt6.QtCore import Qt
+    history = FeatureHistory()
+    cf = ContourFlangeFeature(
+        points=[[0, 0, 0], [20, 0, 0], [20, 10, 0]],
+        distance=8.0,
+        angle_deg=90.0,
+        name="Live Contour",
+    )
+    history.features.append(cf.to_dict())
+    panel = PropertyPanel()
+    panel.set_context(history, None)
+    panel.show_feature(cf)
+
+    # Open via the button handler
+    panel._preview_contour_flat_pattern()
+    dlg = panel._contour_flat_dialog
+    assert dlg is not None
+    assert dlg.isVisible()
+    assert dlg.windowModality() == Qt.WindowModality.NonModal
+    assert dlg.feature is cf or dlg.feature.distance == 8.0
+
+    # Change a property and apply; dialog should refresh
+    panel.distance_edit.setText("12")
+    panel._apply()
+    assert dlg.feature is not None
+    assert float(dlg.feature.distance) == 12.0 or abs(dlg.feature.resolved_distance() - 12.0) < 1e-6
+    # Pattern should have been regenerated
+    assert dlg.pattern is not None
+    assert abs(dlg.pattern.get("width", 0) - 12.0) < 1e-4
+
+    # Closing clears the reference
+    dlg.close()
+    qapp.processEvents()
+    assert panel._contour_flat_dialog is None

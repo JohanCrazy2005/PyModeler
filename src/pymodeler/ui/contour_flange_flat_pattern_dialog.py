@@ -268,6 +268,11 @@ class ContourFlangeFlatPatternDialog(QDialog):
             self.pattern = None
             self.canvas.set_pattern(None)
 
+    def update_feature(self, feature: ContourFlangeFeature) -> None:
+        """Replace the current feature and regenerate the preview (for live PropertyPanel updates)."""
+        self.feature = feature
+        self._generate()
+
     def get_pattern(self) -> Optional[dict]:
         return self.pattern
 

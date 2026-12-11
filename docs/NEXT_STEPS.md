@@ -1,11 +1,11 @@
 # Next Steps
 
-Last updated after wiring ContourFlangeFlatPatternDialog into PropertyPanel via a dedicated preview button.
+Last updated after making ContourFlangeFlatPatternDialog non-modal with live auto-refresh from PropertyPanel.
 
 ## Just Completed
-- PropertyPanel now shows a "Preview Contour Flat Pattern…" button when a ContourFlangeFeature is selected
-- Button applies current panel values then opens ContourFlangeFlatPatternDialog with the live feature
-- Unit test added for button visibility
+- ContourFlangeFlatPatternDialog opened from PropertyPanel is now non-modal
+- Property changes (Apply / editingFinished) automatically regenerate the open flat-pattern preview
+- Unit test covers non-modal modality, visibility, and refresh-on-apply
 - Main branch remains runnable
 
 ## Immediate Next Priorities
@@ -14,7 +14,7 @@ Last updated after wiring ContourFlangeFlatPatternDialog into PropertyPanel via 
 3. Optional: richer strategy implementations (spiral, archimedean, morph) that match the full test suite expectations for continuous paths and limited rapids.
 4. STEP export (when geometry kernel allows).
 5. Optional: allow Contour Flange to start from a closed face loop and auto-open at a user-chosen edge / break point.
-6. Make the flat-pattern dialog non-modal and auto-refresh when PropertyPanel properties change while it is open.
+6. Optional: persist open non-modal dialogs across feature selection changes or offer a "pin" option.
 
 ## Constraints Reminder
 - Never break main.

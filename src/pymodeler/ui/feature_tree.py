@@ -243,6 +243,9 @@ class PropertyPanel(QWidget):
         layout.addWidget(self.flat_pattern_btn)
         layout.addStretch()
 
+        self._contour_flat_dialog = None
+        self.properties_changed.connect(self._refresh_open_flat_dialog)
+
         self.current_feature: Optional[
             Union[
                 ExtrudeFeature,
@@ -496,15 +499,35 @@ class PropertyPanel(QWidget):
             self.sketch_label.setText(getattr(feature, "sketch_id", ""))
 
     def _preview_contour_flat_pattern(self) -> None:
-        """Open the ContourFlangeFlatPatternDialog for the currently selected contour flange."""
+        """Open a non-modal ContourFlangeFlatPatternDialog for the currently selected contour flange.
+        Subsequent PropertyPanel applies auto-refresh the open dialog.
+        """
         from pymodeler.ui.contour_flange_flat_pattern_dialog import ContourFlangeFlatPatternDialog
         feat = self.current_feature
         if not isinstance(feat, ContourFlangeFeature):
             return
         # Ensure latest values are applied
         self._apply()
-        dlg = ContourFlangeFlatPatternDialog(self, feature=feat)
-        dlg.exec()
+        if self._contour_flat_dialog is None or not self._contour_flat_dialog.isVisible():
+            self._contour_flat_dialog = ContourFlangeFlatPatternDialog(self, feature=feat)
+            self._contour_flat_dialog.setWindowModality(Qt.WindowModality.NonModal)
+            self._contour_flat_dialog.finished.connect(self._on_flat_dialog_finished)
+            self._contour_flat_dialog.show()
+        else:
+            self._contour_flat_dialog.update_feature(feat)
+            self._contour_flat_dialog.raise_()
+            self._contour_flat_dialog.activateWindow()
+
+    def _on_flat_dialog_finished(self) -> None:
+        self._contour_flat_dialog = None
+
+    def _refresh_open_flat_dialog(self) -> None:
+        """If the non-modal flat-pattern dialog is open for the current contour flange, regenerate it."""
+        dlg = self._contour_flat_dialog
+        if dlg is None or not dlg.isVisible():
+            return
+        if isinstance(self.current_feature, ContourFlangeFeature):
+            dlg.update_feature(self.current_feature)
 
     def _parse_value(self, text: str):
         text = text.strip()
