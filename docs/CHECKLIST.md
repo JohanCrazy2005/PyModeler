@@ -64,7 +64,7 @@ Mark items as they are completed and tested.
 - [x] Rest machining concepts
 - [x] Helical entry option on ToolpathJob (schema + generate + ToolpathPreviewDialog UI)
 - [x] Helical first-plunge only for zigzag/facing strategies + multi-depth pass generation
-- [ ] STEP export (when geometry kernel allows)
+- [x] STEP export (faceted pure-Python stub; File menu action exports active mesh or sample cube)
 
 ## Quality Gates
 - [x] All major modules validate against JSON schemas
