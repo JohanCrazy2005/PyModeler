@@ -123,3 +123,14 @@ Last updated: 2026-12-07 (additional corner relief types: round, tear, none, squ
 - Never raises on missing dependency; length is usable even without CadQuery.
 - Concrete step toward multi-bend B-Rep: length is real; solid is still flat (true folded bends remain future work).
 
+## Folded solid approximation + CadQuery API surface (2026-12-11)
+- New function `build_folded_linear_chain_approximation` in `sheet_metal_brep.py`.
+- Always returns correct flat length (pure-Python).
+- When CadQuery is present, builds an approximate folded solid by unioning successive rectangular flange boxes positioned/rotated according to bend angles (sharp corners; bend radius only in length).
+- Documents the exact CadQuery API surface still needed for a true constant-thickness swept solid with rounded bends:
+  - Workplane.moveTo / lineTo / radiusArc / threePointArc to build a centerline path wire (neutral axis arcs).
+  - Workplane.rect(thickness, width) for the constant profile.
+  - .sweep(path, isFrenet=True) to generate the solid.
+  - Optional cylindrical bend booleans or fillet for higher fidelity.
+- Never raises; volume only when CadQuery is available.
+- Next step: implement the path + sweep version when CadQuery is present.
