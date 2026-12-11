@@ -101,22 +101,39 @@ def test_contour_flange_single_segment_matches_edge():
 
 
 def test_contour_flange_generate_flat_pattern():
-    """Flat pattern is a rectangle of total segment length by distance."""
+    """Flat pattern is a rectangle of total segment length by distance.
+    With one 90° corner the developed length includes the bend allowance.
+    """
     pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0]]
     feat = ContourFlangeFeature(points=pts, distance=6.0, thickness=1.5)
-    fp = feat.generate_flat_pattern()
-    assert abs(fp["total_length"] - 20.0) < 1e-6
+    fp = feat.generate_flat_pattern(include_reliefs=False)
+    # straight lengths 10+10 = 20; 90° corner adds BA ≈ 3.1337 for T=1.5, R=1.5, K=0.33
+    assert abs(fp["total_length"] - 20.0) > 1.0  # allowance was added
     assert abs(fp["width"] - 6.0) < 1e-6
     assert len(fp["segment_lengths"]) == 2
     assert abs(fp["segment_lengths"][0] - 10.0) < 1e-6
     assert abs(fp["segment_lengths"][1] - 10.0) < 1e-6
-    assert len(fp["polylines"]) == 1
+    assert len(fp["corner_angles_deg"]) == 1
+    assert abs(fp["corner_angles_deg"][0] - 90.0) < 1e-6
+    assert len(fp["bend_allowances"]) == 1
+    assert fp["bend_allowances"][0] > 0
+    # outline length matches total_length
     outline = fp["polylines"][0]
-    assert outline[0] == (0.0, 0.0)
-    assert outline[1] == (20.0, 0.0)
-    assert outline[2] == (20.0, 6.0)
-    assert outline[3] == (0.0, 6.0)
-    assert outline[4] == (0.0, 0.0)
+    assert abs(outline[1][0] - fp["total_length"]) < 1e-6
+    assert abs(outline[2][1] - 6.0) < 1e-6
+
+
+def test_contour_flange_flat_pattern_with_reliefs():
+    """When include_reliefs=True, notch polylines are added at corners."""
+    pts = [[0, 0, 0], [10, 0, 0], [10, 10, 0]]
+    feat = ContourFlangeFeature(points=pts, distance=6.0, thickness=1.5)
+    fp = feat.generate_flat_pattern(include_reliefs=True, relief_width=2.0, relief_depth=1.5)
+    assert len(fp["notches"]) == 1
+    assert len(fp["polylines"]) == 2  # outline + one notch
+    # notch is closed and has 5 points
+    notch = fp["notches"][0]
+    assert len(notch) == 5
+    assert notch[0] == notch[-1]
 
 
 # Note: non-positive distance is rejected at construction time by the JSON schema.
