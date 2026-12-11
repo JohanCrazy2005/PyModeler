@@ -172,3 +172,152 @@ def unfold_linear_chain(
             "note": f"CadQuery present but solid creation failed: {exc}",
             "fallback": "flat length still valid; use mesh helpers for geometry",
         }
+
+
+def build_folded_linear_chain_approximation(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float = 1.5,
+    radius: float = 1.5,
+    k_factor: float = 0.33,
+    width: float = 30.0,
+) -> Dict[str, Any]:
+    """Build a simple folded solid approximation of a linear multi-bend chain.
+
+    Always computes the correct flat length via pure-Python bend allowance.
+    When CadQuery is available, builds an approximate folded solid by unioning
+    successive rectangular flange boxes positioned and rotated according to the
+    bend angles (bend radius is accounted for in length but the solid itself
+    uses sharp box flanges for simplicity).
+
+    CadQuery API surface still needed for a true constant-thickness swept solid
+    with rounded bends (future increment):
+    - Workplane.moveTo / lineTo / radiusArc / threePointArc to construct a
+      centerline path wire that includes circular bend arcs (neutral axis).
+    - Workplane.rect(thickness, width) to define the constant cross-section profile.
+    - .sweep(path, isFrenet=True) (or profile.sweep) to generate the solid along
+      the path with consistent orientation.
+    - Optional boolean union of cylindrical bend solids or .fillet for higher
+      fidelity at corners.
+    - Resulting Solid.Volume() for verification.
+
+    The current approximation uses only Workplane.box + translate + rotate + union.
+    Never raises on missing dependency.
+    """
+    try:
+        flat_length = float(
+            compute_flat_length(
+                flange_lengths, bend_angles_deg, thickness, radius, k_factor
+            )
+        )
+    except Exception as exc:
+        return {
+            "available": get_cadquery_status()["available"],
+            "success": False,
+            "flat_length": None,
+            "volume": None,
+            "note": f"Flat-length calculation failed: {exc}",
+            "fallback": "check flange_lengths / bend_angles_deg inputs",
+            "approximation": True,
+        }
+
+    status = get_cadquery_status()
+    if not status["available"]:
+        return {
+            **status,
+            "success": True,
+            "flat_length": flat_length,
+            "volume": None,
+            "note": (
+                f"Flat length computed: {flat_length:.4f}. "
+                "CadQuery not installed; folded solid approximation not built. "
+                + status.get("note", "")
+            ),
+            "fallback": "pure-Python flat length available; install cadquery for solid approximation",
+            "approximation": True,
+            "api_needed": [
+                "Workplane.radiusArc / threePointArc for centerline path",
+                "Workplane.rect(thickness, width) profile",
+                "Workplane.sweep(path) for constant-thickness solid",
+            ],
+        }
+
+    try:
+        import cadquery as cq
+        import math
+
+        # Build successive flange boxes and union them
+        # Simple positioning: accumulate translation and rotation about Y (width axis)
+        solids = []
+        x, z = 0.0, 0.0
+        angle = 0.0  # degrees, rotation about Y
+
+        for i, fl in enumerate(flange_lengths):
+            # Create box centered, then move to current position and rotate
+            box = cq.Workplane("XY").box(fl, width, thickness)
+            # Translate so the flange starts at the current origin
+            # CadQuery box is centered; shift by half length along local X
+            box = box.translate((fl / 2.0, 0, 0))
+            # Apply current rotation about Y axis at origin, then translate to position
+            if abs(angle) > 1e-6:
+                box = box.rotate((0, 0, 0), (0, 1, 0), angle)
+            box = box.translate((x, 0, z))
+            solids.append(box)
+
+            # Advance position by flange length in current direction
+            rad = math.radians(angle)
+            x += fl * math.cos(rad)
+            z += fl * math.sin(rad)
+
+            # Apply bend if present
+            if i < len(bend_angles_deg):
+                ang = bend_angles_deg[i]
+                # Approximate advance by bend allowance arc (simple chord)
+                ba = (math.pi / 180.0) * abs(ang) * (radius + k_factor * thickness)
+                mid_rad = math.radians(angle + ang / 2.0)
+                x += ba * math.cos(mid_rad)
+                z += ba * math.sin(mid_rad)
+                angle += ang
+
+        if not solids:
+            raise ValueError("no flanges")
+
+        result_solid = solids[0]
+        for s in solids[1:]:
+            result_solid = result_solid.union(s)
+
+        vol = float(result_solid.val().Volume()) if result_solid.val() else 0.0
+        return {
+            "available": True,
+            "success": True,
+            "backend": "cadquery",
+            "flat_length": flat_length,
+            "volume": vol,
+            "width": width,
+            "thickness": thickness,
+            "note": (
+                f"CadQuery bridge active. Flat length {flat_length:.4f}. "
+                f"Created approximate folded solid (successive flange boxes) "
+                f"of volume {vol:.4f}. "
+                "True constant-thickness sweep with rounded bends still needs "
+                "radiusArc + sweep API (see docstring)."
+            ),
+            "fallback": None,
+            "approximation": True,
+            "api_needed": [
+                "Workplane.radiusArc / threePointArc for centerline path",
+                "Workplane.rect(thickness, width) profile",
+                "Workplane.sweep(path) for constant-thickness solid",
+            ],
+        }
+    except Exception as exc:  # pragma: no cover
+        return {
+            "available": True,
+            "success": False,
+            "backend": "cadquery",
+            "flat_length": flat_length,
+            "volume": None,
+            "note": f"CadQuery present but folded solid creation failed: {exc}",
+            "fallback": "flat length still valid; use mesh helpers for geometry",
+            "approximation": True,
+        }
