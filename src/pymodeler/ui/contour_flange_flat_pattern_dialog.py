@@ -183,6 +183,14 @@ class ContourFlangeFlatPatternDialog(QDialog):
         self.include_reliefs.setChecked(True)
         form.addRow(self.include_reliefs)
 
+        self.pin_check = QCheckBox("Pin dialog (keep current feature on selection change)")
+        self.pin_check.setChecked(False)
+        self.pin_check.setToolTip(
+            "When pinned, the dialog stays on the current Contour Flange even if you select a different feature. "
+            "Unpinned dialogs auto-update when another Contour Flange is selected."
+        )
+        form.addRow(self.pin_check)
+
         self.relief_width = QDoubleSpinBox()
         self.relief_width.setRange(0.1, 20.0)
         self.relief_width.setValue(2.0)
@@ -267,6 +275,10 @@ class ContourFlangeFlatPatternDialog(QDialog):
             self.summary.setPlainText(f"Error: {e}")
             self.pattern = None
             self.canvas.set_pattern(None)
+
+    def is_pinned(self) -> bool:
+        """Return True if the user has pinned this dialog to its current feature."""
+        return getattr(self, "pin_check", None) is not None and self.pin_check.isChecked()
 
     def update_feature(self, feature: ContourFlangeFeature) -> None:
         """Replace the current feature and regenerate the preview (for live PropertyPanel updates)."""
