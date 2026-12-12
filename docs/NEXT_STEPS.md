@@ -1,19 +1,18 @@
 # Next Steps
 
-Last updated after adding a Pin option to the Contour Flange Flat Pattern dialog and fixing non-modal refresh across selection changes.
+Last updated after adding expression field hover documentation and red-border error highlighting in PropertyPanel.
 
 ## Just Completed
-- ContourFlangeFlatPatternDialog gains a "Pin dialog" checkbox. When pinned, the open non-modal preview stays on its current feature even if the user selects a different feature.
-- PropertyPanel now calls update_feature (instead of the non-existent refresh) and respects the pin state.
-- Open flat-pattern dialog auto-updates when a Contour Flange is selected (if unpinned) and on property apply.
-- Syntax verified; core tests remain green. Main branch stays runnable.
+- PropertyPanel expression fields (distance/offset) now have detailed tooltips listing supported functions, constants, unit suffixes, and live-preview behavior.
+- Invalid expressions draw a red border on the field; valid or empty input clears it. Feedback label already showed errors.
+- New test covers tooltips and error-highlight styleSheet. Syntax verified. Main branch stays runnable.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
 2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
-3. Optional: further expression polish (hover docs, unit preference display, error highlighting).
-4. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
-5. Optional: more manufacturing helpers (joinery rules, shop drawing stubs).
+3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
+4. Optional: more manufacturing helpers (joinery rules, shop drawing stubs).
+5. Optional: unit preference display (mm vs in toggle) that affects expression feedback.
 
 ## Constraints Reminder
 - Never break main.
