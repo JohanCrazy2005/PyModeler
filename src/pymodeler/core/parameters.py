@@ -168,6 +168,14 @@ def _expand_unit_suffixes(expression: str) -> str:
     return _UNIT_SUFFIX_RE.sub(repl, expression)
 
 
+def expand_unit_suffixes(expression: str) -> str:
+    """Public helper: expand numeric unit suffixes to base units (mm / degrees).
+
+    Useful for UI feedback that wants to show the converted expression.
+    """
+    return _expand_unit_suffixes(expression)
+
+
 def _eval_node(node: ast.AST, names: Dict[str, float]) -> float:
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
         return float(node.value)
