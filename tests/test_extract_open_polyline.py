@@ -144,3 +144,44 @@ def test_extract_face_loop_polyline_break_edge():
     closed = extract_face_loop_polyline(mesh, 0, open_path=False, break_edge=1)
     assert len(closed) == 5
     assert closed[0] == closed[-1]
+
+
+def test_find_face_edge_index():
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.core.sketch import find_face_edge_index
+    from pymodeler.render.viewport import extract_unique_edges
+
+    mesh = create_cube(size=10)
+    face = mesh.faces[0]
+    assert len(face) == 4
+    unique = extract_unique_edges(mesh.faces)
+    # Find the unique index of the first sequential edge of face 0
+    a, b = face[0], face[1]
+    target = (min(a, b), max(a, b))
+    ui = unique.index(target)
+    mapped = find_face_edge_index(mesh, 0, ui)
+    assert mapped == 0
+
+    # Second sequential edge
+    a, b = face[1], face[2]
+    target = (min(a, b), max(a, b))
+    ui = unique.index(target)
+    mapped = find_face_edge_index(mesh, 0, ui)
+    assert mapped == 1
+
+    # Edge not on this face
+    # Pick an edge from another face that doesn't share
+    other_face = mesh.faces[1]
+    # Find an edge unique to other face if possible
+    for i in range(len(other_face)):
+        aa, bb = other_face[i], other_face[(i + 1) % len(other_face)]
+        tgt = (min(aa, bb), max(aa, bb))
+        if tgt not in [(min(face[j], face[(j+1)%4]), max(face[j], face[(j+1)%4])) for j in range(4)]:
+            ui = unique.index(tgt)
+            assert find_face_edge_index(mesh, 0, ui) is None
+            break
+
+    # Invalid indices
+    assert find_face_edge_index(mesh, 999, 0) is None
+    assert find_face_edge_index(mesh, 0, 999) is None
+    assert find_face_edge_index(None, 0, 0) is None
