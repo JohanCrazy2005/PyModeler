@@ -210,3 +210,41 @@ def test_property_panel_contour_flat_pattern_nonmodal_refresh(qapp):
     dlg.close()
     qapp.processEvents()
     assert panel._contour_flat_dialog is None
+
+
+def test_property_panel_expression_unit_feedback(qapp):
+    """Live expression feedback shows unit-converted note when suffixes are present."""
+    history = FeatureHistory()
+    params = ParameterStore()
+    params.add("w", value=10.0)
+    panel = PropertyPanel()
+    panel.set_context(history, params)
+
+    # Plain number
+    panel.distance_edit.setText("25")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert fb.startswith("= 25")
+    assert "units converted" not in fb
+
+    # Unit suffix
+    panel.distance_edit.setText("2 in")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert "50.8" in fb
+    assert "units converted" in fb
+    assert "base mm/deg" in fb
+
+    # Expression with param + unit
+    panel.distance_edit.setText("w * 2 + 5 mm")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert "25" in fb or "25.0" in fb
+    assert "units converted" in fb
+
+    # Function hint still works
+    panel.distance_edit.setText("sin(")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert fb.startswith("Hint:")
+    assert "sin" in fb.lower()
