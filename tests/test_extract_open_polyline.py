@@ -115,3 +115,32 @@ def test_extract_face_loop_polyline_usable_by_contour_flange():
     m = feat.generate_mesh()
     assert m is not None
     assert len(m.vertices) >= 8
+
+
+def test_extract_face_loop_polyline_break_edge():
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.core.sketch import extract_face_loop_polyline
+
+    mesh = create_cube(size=10)
+    base = extract_face_loop_polyline(mesh, 0, open_path=True)
+    assert len(base) == 4
+
+    # Break at edge 0: start should be the former second vertex
+    rotated = extract_face_loop_polyline(mesh, 0, open_path=True, break_edge=0)
+    assert len(rotated) == 4
+    assert rotated[0] == base[1]
+    assert rotated[-1] == base[0]
+
+    # Break at last edge
+    rotated2 = extract_face_loop_polyline(mesh, 0, open_path=True, break_edge=3)
+    assert rotated2[0] == base[0]  # (3+1)%4 == 0
+    assert rotated2[-1] == base[3]
+
+    # Out of range ignored
+    same = extract_face_loop_polyline(mesh, 0, open_path=True, break_edge=99)
+    assert same == base
+
+    # Closed path ignores break
+    closed = extract_face_loop_polyline(mesh, 0, open_path=False, break_edge=1)
+    assert len(closed) == 5
+    assert closed[0] == closed[-1]
