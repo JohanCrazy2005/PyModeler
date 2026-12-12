@@ -1,3 +1,4 @@
+- 2026-12-12: Contour Flange face-loop extraction gains optional break_edge so a closed face can be opened at a user-chosen edge.
 - 2026-12-12: Implemented create_toolpath_from_part (material / bbox / margin) + completed continuous CAM strategies, residual helpers, and MultiSetup tool changes. Toolpath suite green.
 - 2026-12-12: Continuous richer CAM strategies (spiral / archimedean / morph) + contour outer offset + MultiSetup tool-change + rough/finish pair. All toolpath tests green.
 - 2026-12-12: Expression UX polish — PropertyPanel shows unit-conversion feedback (mm/deg base) + expanded function hints.
