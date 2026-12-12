@@ -17,7 +17,7 @@ from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
 from pymodeler.ui.contour_flange_flat_pattern_dialog import ContourFlangeFlatPatternDialog
 from pymodeler.render.viewport import ViewportWidget
-from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges, extract_face_loop_polyline
+from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges, extract_face_loop_polyline, find_face_edge_index
 from pymodeler.core.part import Part
 from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
@@ -67,7 +67,9 @@ class ContourFlangeDialog(QDialog):
         self.break_edge_spin.setDecimals(0)
         self.break_edge_spin.setToolTip(
             "Optional 0-based edge index on the face to break/open at when loading from a closed face loop. "
-            "-1 = use original vertex order."
+            "-1 = use original vertex order. "
+            "If an edge belonging to the selected face is already selected in the viewport, "
+            "it will be mapped and this value set automatically."
         )
         form.addRow("Break edge (face load):", self.break_edge_spin)
 
@@ -165,6 +167,16 @@ class ContourFlangeDialog(QDialog):
         _, _, obj = data
         mesh = obj.mesh
         face_idx = next(iter(vp.selected_face_indices))
+        # Auto-map a selected viewport edge to the face-edge index when possible
+        auto_break = None
+        if vp.selected_edge_indices:
+            for ei in sorted(vp.selected_edge_indices):
+                mapped = find_face_edge_index(mesh, face_idx, ei)
+                if mapped is not None:
+                    auto_break = mapped
+                    break
+        if auto_break is not None:
+            self.break_edge_spin.setValue(auto_break)
         break_at = int(self.break_edge_spin.value())
         break_edge = break_at if break_at >= 0 else None
         pts = extract_face_loop_polyline(mesh, face_idx, open_path=True, break_edge=break_edge)
