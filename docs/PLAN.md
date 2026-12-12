@@ -1,3 +1,4 @@
+- 2026-12-12: Expression UX polish — PropertyPanel shows unit-conversion feedback (mm/deg base) + expanded function hints.
 - 2026-12-11: Refined multi-bend sweep path (exact arc end-points via polar math) + volume verification in optional CadQuery bridge.
 # PyModeler Plan
 - 2026-12-11: Added true constant-thickness path + sweep folded solid (radiusArc + rect profile + sweep) when CadQuery available.
