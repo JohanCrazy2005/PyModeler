@@ -191,11 +191,24 @@ class PropertyPanel(QWidget):
 
         self.distance_edit = QLineEdit()
         self.distance_edit.setPlaceholderText("number, param, or 10 mm / 30 deg")
+        # Detailed hover docs for expression fields
+        expr_help = (
+            "Supported expressions:\n"
+            "• Numbers, parameters, + - * / ** ( )\n"
+            "• Functions (trig in degrees): sin cos tan asin acos atan atan2 sqrt abs min max floor ceil round exp log log10 hypot pow\n"
+            "• Radians variants: sin_rad cos_rad tan_rad\n"
+            "• Unit helpers: in_to_mm mm_to_in deg_to_rad rad_to_deg\n"
+            "• Constants: pi e\n"
+            "• Unit suffixes: 10 mm, 2 in, 30 deg, 0.5 rad (converted to base mm/deg)\n"
+            "Live preview appears below; invalid expressions show a red border."
+        )
+        self.distance_edit.setToolTip(expr_help)
         self.distance_edit.editingFinished.connect(self._apply)
         form.addRow("Distance / Angle / Diameter / Radius / Thickness:", self.distance_edit)
 
         self.offset_edit = QLineEdit()
         self.offset_edit.setPlaceholderText("start offset, depth, distance2, angle, or 2 in")
+        self.offset_edit.setToolTip(expr_help)
         self.offset_edit.editingFinished.connect(self._apply)
         form.addRow("Offset / Depth / Secondary:", self.offset_edit)
 
@@ -306,6 +319,7 @@ class PropertyPanel(QWidget):
         text = edit.text().strip()
         if not text or self.parameters is None:
             self.expr_feedback.setText("")
+            edit.setStyleSheet("")
             return
         # Function argument hints
         hints = {
@@ -342,6 +356,7 @@ class PropertyPanel(QWidget):
         if lower in hints and text.endswith("("):
             self.expr_feedback.setText(f"Hint: {hints[lower]}")
             self.expr_feedback.setStyleSheet("color: #06c; font-size: 11px;")
+            edit.setStyleSheet("")
             return
         try:
             expanded = expand_unit_suffixes(text)
@@ -354,10 +369,12 @@ class PropertyPanel(QWidget):
             else:
                 self.expr_feedback.setText(f"= {val:.6g}")
             self.expr_feedback.setStyleSheet("color: #080; font-size: 11px;")
+            edit.setStyleSheet("")  # clear error highlight
         except Exception as e:
             msg = str(e).split("\n")[0][:80]
             self.expr_feedback.setText(f"Error: {msg}")
             self.expr_feedback.setStyleSheet("color: #c00; font-size: 11px;")
+            edit.setStyleSheet("border: 1px solid #c00;")  # error highlight
 
     def show_feature(
         self,
