@@ -1,3 +1,4 @@
+- 2026-12-12: PropertyPanel display unit preference (mm/in) now persists across sessions via QSettings.
 - 2026-12-12: PropertyPanel gains mm/in display unit preference toggle; expression feedback shows inch equivalent when selected.
 - 2026-12-12: PropertyPanel expression fields gain detailed hover tooltips and red-border error highlighting for invalid expressions.
 - 2026-12-12: Contour Flange face load now auto-maps a selected viewport edge to the break_edge index via find_face_edge_index.

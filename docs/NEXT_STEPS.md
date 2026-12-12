@@ -1,19 +1,20 @@
 # Next Steps
 
-Last updated after adding mm/in display unit preference toggle to PropertyPanel expression feedback.
+Last updated after persisting PropertyPanel display unit preference across sessions via QSettings.
 
 ## Just Completed
-- PropertyPanel now has a Display units combo (mm base / in display).
-- When "in" is selected, live expression feedback appends an approximate inch equivalent (value / 25.4).
-- Base units remain millimeters; unit-suffix conversion and error highlighting are unchanged.
-- New test covers the toggle and feedback text. Syntax verified. Main branch stays runnable.
+- PropertyPanel Display units combo (mm/in) preference is now saved and restored using QSettings ("PyModeler"/"PyModeler", key "display_unit").
+- New panel instances load the last selected preference automatically.
+- Existing live expression feedback (inch equivalent when "in" selected) and unit-suffix conversion remain unchanged.
+- Added test_property_panel_display_unit_persists covering save/load across instances.
+- Main branch stays runnable.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
 2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: more manufacturing helpers (joinery rules, shop drawing stubs).
-5. Optional: persist unit preference across sessions or apply it more broadly (status bar, dimensions).
+5. Optional: apply display unit preference more broadly (status bar, dimension labels, property spinboxes).
 
 ## Constraints Reminder
 - Never break main.

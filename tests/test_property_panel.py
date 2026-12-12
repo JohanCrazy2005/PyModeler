@@ -321,3 +321,35 @@ def test_property_panel_display_unit_preference(qapp):
     fb = panel.expr_feedback.text()
     assert "in" not in fb.split("≈")[-1] if "≈" in fb else True  # no display note
     assert "units converted" in fb
+
+
+def test_property_panel_display_unit_persists(qapp):
+    """Display unit preference is saved and restored across panel instances via QSettings."""
+    from PyQt6.QtCore import QSettings
+
+    settings = QSettings("PyModeler", "PyModeler")
+    settings.remove("display_unit")  # start clean
+
+    # First panel: default mm
+    panel1 = PropertyPanel()
+    assert panel1.display_unit == "mm"
+    assert panel1.unit_combo.currentIndex() == 0
+
+    # Switch to in and confirm persist
+    panel1.unit_combo.setCurrentIndex(1)
+    assert panel1.display_unit == "in"
+    assert settings.value("display_unit") == "in"
+
+    # New panel should load the saved preference
+    panel2 = PropertyPanel()
+    assert panel2.display_unit == "in"
+    assert panel2.unit_combo.currentIndex() == 1
+
+    # Switch back and verify new instance gets mm
+    panel2.unit_combo.setCurrentIndex(0)
+    assert settings.value("display_unit") == "mm"
+    panel3 = PropertyPanel()
+    assert panel3.display_unit == "mm"
+    assert panel3.unit_combo.currentIndex() == 0
+
+    settings.remove("display_unit")  # cleanup

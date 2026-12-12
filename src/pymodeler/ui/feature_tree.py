@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Optional, Union
 
-from PyQt6.QtCore import Qt, pyqtSignal, QStringListModel
+from PyQt6.QtCore import Qt, pyqtSignal, QStringListModel, QSettings
 from PyQt6.QtGui import QAction, QColor
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -237,8 +237,18 @@ class PropertyPanel(QWidget):
         self.unit_combo.addItems(["mm (base)", "in (display)"])
         self.unit_combo.setToolTip(
             "Display preference for live expression feedback.\n"
-            "Base unit remains millimeters; 'in' also shows the equivalent in inches."
+            "Base unit remains millimeters; 'in' also shows the equivalent in inches.\n"
+            "Preference is persisted across sessions."
         )
+        # Load persisted preference
+        settings = QSettings("PyModeler", "PyModeler")
+        saved_unit = settings.value("display_unit", "mm")
+        if saved_unit == "in":
+            self.unit_combo.setCurrentIndex(1)
+            self.display_unit = "in"
+        else:
+            self.unit_combo.setCurrentIndex(0)
+            self.display_unit = "mm"
         self.unit_combo.currentIndexChanged.connect(self._on_display_unit_changed)
         form.addRow("Display units:", self.unit_combo)
 
@@ -327,8 +337,10 @@ class PropertyPanel(QWidget):
         self._expr_completer_model.setStringList(unique)
 
     def _on_display_unit_changed(self, index: int) -> None:
-        """Switch display unit preference and refresh current feedback."""
+        """Switch display unit preference, persist it, and refresh current feedback."""
         self.display_unit = "in" if index == 1 else "mm"
+        settings = QSettings("PyModeler", "PyModeler")
+        settings.setValue("display_unit", self.display_unit)
         # Refresh feedback for the focused or last-edited expression field
         focused = self.focusWidget()
         if isinstance(focused, QLineEdit) and focused in (self.distance_edit, self.offset_edit):
