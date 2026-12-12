@@ -353,3 +353,29 @@ def test_property_panel_display_unit_persists(qapp):
     assert panel3.unit_combo.currentIndex() == 0
 
     settings.remove("display_unit")  # cleanup
+
+
+def test_main_window_status_bar_shows_display_unit(qapp):
+    """MainWindow status bar reflects the persisted display unit preference and updates on change."""
+    from PyQt6.QtCore import QSettings
+
+    settings = QSettings("PyModeler", "PyModeler")
+    settings.remove("display_unit")
+
+    win = MainWindow()
+    # Default mm
+    msg = win.statusBar().currentMessage()
+    assert "millimeters" in msg or "mm" in msg
+
+    # Change via property panel
+    win.property_panel.unit_combo.setCurrentIndex(1)
+    msg = win.statusBar().currentMessage()
+    assert "inches" in msg or "in" in msg
+    assert settings.value("display_unit") == "in"
+
+    # New window should load in
+    win2 = MainWindow()
+    msg2 = win2.statusBar().currentMessage()
+    assert "inches" in msg2 or "in" in msg2
+
+    settings.remove("display_unit")
