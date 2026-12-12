@@ -1,3 +1,4 @@
+- 2026-12-12: Contour Flange Flat Pattern dialog gains Pin option; non-modal refresh fixed (update_feature + auto-update on selection).
 - 2026-12-12: Contour Flange face load now auto-maps a selected viewport edge to the break_edge index via find_face_edge_index.
 - 2026-12-12: Contour Flange face-loop extraction gains optional break_edge so a closed face can be opened at a user-chosen edge.
 - 2026-12-12: Implemented create_toolpath_from_part (material / bbox / margin) + completed continuous CAM strategies, residual helpers, and MultiSetup tool changes. Toolpath suite green.
