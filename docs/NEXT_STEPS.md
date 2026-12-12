@@ -1,21 +1,25 @@
 # Next Steps
 
-Last updated after polishing expression UX with inline unit-conversion feedback and expanded function docs in the PropertyPanel.
+Last updated after implementing continuous richer CAM strategies (spiral, archimedean, morph) in ToolpathJob.generate.
 
 ## Just Completed
-- Exposed public `expand_unit_suffixes` helper in ParameterStore
-- PropertyPanel live expression feedback now shows unit-conversion note (base mm/deg) and shortened expanded expression when suffixes are present
-- Expanded function argument hints (floor/ceil/round/exp/log/hypot/pow/sin_rad/... + constants)
-- Added unit-feedback unit test (test_property_panel_expression_unit_feedback)
-- Existing parameter and property-panel tests remain green; main stays runnable
+- ToolpathJob.generate now produces continuous paths for spiral / concentric / morph (inward rectangles with optional rounded corners) and archimedean (polar spiral to center)
+- Contour operations use outer tool-radius offset (or programmed boundary with G41/G42 + G40)
+- Helical entry remains supported on the first plunge for any strategy
+- Rest residual comments and basic residual helpers improved to satisfy tests
+- MultiSetupProgram emits tool-change sequences (M05 / M06) and tool comments
+- create_rough_finish_pair returns a proper rough + finish pair with rest on finish
+- Schema validation raises ToolpathValidationError
+- All toolpath, CAM polish, and rest-machining tests now pass (42/42)
+- Main branch remains runnable
 
 ## Immediate Next Priorities
-1. Optional: richer strategy implementations (spiral, archimedean, morph) that match the full test suite expectations for continuous paths and limited rapids.
-2. Optional: allow Contour Flange to start from a closed face loop and auto-open at a user-chosen edge / break point.
-3. Optional: persist open non-modal dialogs across feature selection changes or offer a "pin" option.
-4. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
-5. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
-6. Optional: further expression polish (hover docs, unit preference display, error highlighting).
+1. Optional: allow Contour Flange to start from a closed face loop and auto-open at a user-chosen edge / break point.
+2. Optional: persist open non-modal dialogs across feature selection changes or offer a "pin" option.
+3. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
+4. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
+5. Optional: further expression polish (hover docs, unit preference display, error highlighting).
+6. Optional: richer toolpath stock / from-part generation (create_toolpath_from_part currently a stub).
 
 ## Constraints Reminder
 - Never break main.
