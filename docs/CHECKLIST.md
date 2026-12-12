@@ -62,6 +62,7 @@ Mark items as they are completed and tested.
 - [x] Multi-setup CAM
 - [x] G-code export stubs (including tangent lead-in/out arcs (G02/G03 choice) for sketch profiles, multi-profile support)
 - [x] Rest machining concepts
+- [x] Stock-driven toolpath from Part (bbox / material / margin via create_toolpath_from_part)
 - [x] Helical entry option on ToolpathJob (schema + generate + ToolpathPreviewDialog UI)
 - [x] Helical first-plunge only for zigzag/facing strategies + multi-depth pass generation
 - [x] Continuous richer strategies (spiral, archimedean, morph) with limited rapids and corner-radius arcs
