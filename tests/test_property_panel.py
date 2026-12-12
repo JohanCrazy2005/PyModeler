@@ -282,3 +282,42 @@ def test_property_panel_expression_tooltips_and_error_highlight(qapp):
     panel._update_expr_feedback(panel.distance_edit)
     assert panel.distance_edit.styleSheet() == ""
     assert panel.expr_feedback.text() == ""
+
+
+def test_property_panel_display_unit_preference(qapp):
+    """Display unit toggle (mm/in) adds inch equivalent to expression feedback."""
+    history = FeatureHistory()
+    params = ParameterStore()
+    panel = PropertyPanel()
+    panel.set_context(history, params)
+
+    # Default is mm — no inch note
+    panel.distance_edit.setText("25.4")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert fb.startswith("= 25.4")
+    assert "in" not in fb
+
+    # Switch to inches
+    panel.unit_combo.setCurrentIndex(1)
+    assert panel.display_unit == "in"
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert "25.4" in fb
+    assert "1 in" in fb or "≈ 1 in" in fb or "≈ 1.0 in" in fb
+
+    # Unit suffix still works with display conversion
+    panel.distance_edit.setText("1 in")
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert "25.4" in fb
+    assert "in" in fb
+    assert "units converted" in fb
+
+    # Switch back
+    panel.unit_combo.setCurrentIndex(0)
+    assert panel.display_unit == "mm"
+    panel._update_expr_feedback(panel.distance_edit)
+    fb = panel.expr_feedback.text()
+    assert "in" not in fb.split("≈")[-1] if "≈" in fb else True  # no display note
+    assert "units converted" in fb
