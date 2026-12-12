@@ -44,7 +44,7 @@ Mark items as they are completed and tested.
 - [x] Contour flange simple flat-pattern strip generation (length × distance rectangle)
 - [x] Contour flange flat pattern enriched with corner bend allowances + optional relief notches
 - [x] UI support for creating Contour Flange (dialog + Create menu action)
-- [x] Sketch-derived open polyline extraction for Contour Flange (Load from selected sketch, viewport edges, or selected face loop)
+- [x] Sketch-derived open polyline extraction for Contour Flange (Load from selected sketch, viewport edges, or selected face loop with optional break_edge)
 - [x] Contour flange flat-pattern interactive preview dialog (Manufacturing menu; uses latest feature or sample)
 - [x] PropertyPanel Preview Contour Flat Pattern button (opens dialog for selected contour flange with latest parameters)
 - [x] Sheet metal unfold of true B-Rep bodies (optional CadQuery bridge: linear-chain flat length + flat plate + simple folded flange-box approximation + true swept constant-thickness with refined multi-bend radiusArc + sweep + volume verification)
