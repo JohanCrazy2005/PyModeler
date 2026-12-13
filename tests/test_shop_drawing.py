@@ -18,6 +18,7 @@ def test_shop_drawing_summary_empty_part():
     assert summary["part_name"] == "Empty"
     assert summary["views"] == ["top", "front", "right"]
     assert summary["has_body"] is False
+    assert summary["has_title_block"] is True
     # default box
     assert summary["dimensions"]["width"] == 100.0
 
@@ -51,3 +52,21 @@ def test_export_part_shop_drawing_creates_dxf():
         assert "ENTITIES" in text
         # Dimension or view entities present
         assert "LWPOLYLINE" in text or "POLYLINE" in text or "DIMENSION" in text
+        # Title block content
+        assert "TITLEBLOCK" in text
+        assert "PART:" in text
+        assert "DATE:" in text
+        assert "SCALE:" in text
+        assert "PyModeler" in text
+
+
+def test_export_part_shop_drawing_without_title_block():
+    part = Part(name="NoTB")
+    cube = create_cube(size=20.0)
+    part._body = cube
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "drawing_notb.dxf"
+        export_part_shop_drawing(part, path, include_title_block=False)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "TITLEBLOCK" not in text
