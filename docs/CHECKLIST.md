@@ -72,7 +72,8 @@ Mark items as they are completed and tested.
 - [x] Helical first-plunge only for zigzag/facing strategies + multi-depth pass generation
 - [x] Continuous richer strategies (spiral, archimedean, morph) with limited rapids and corner-radius arcs
 - [x] STEP export (faceted pure-Python stub; File menu action exports active mesh or sample cube)
-- [x] Shop-drawing stub (orthographic three-view DXF with overall dimensions from Part AABB + basic title block)
+- [x] Shop-drawing stub (orthographic three-view DXF with overall dimensions from Part AABB)
+- [x] Shop-drawing optional ANSI-style title block (layer TITLEBLOCK, custom fields, toggleable)
 
 ## Quality Gates
 - [x] All major modules validate against JSON schemas

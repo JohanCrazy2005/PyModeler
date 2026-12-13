@@ -1,17 +1,17 @@
 """Shop-drawing stubs: dimensioned orthographic 2D views from a Part.
 
 Generates a simple multi-view DXF (top / front / right) with overall
-bounding-box dimensions and a basic title block. Useful manufacturing
-hand-off stub until full projected-edge drawings exist.
+bounding-box dimensions. Useful manufacturing hand-off stub until full
+projected-edge drawings exist.
 
 Uses ezdxf (already a project dependency).
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
@@ -30,12 +30,152 @@ def _mesh_bbox(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     return max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
 
 
+def _add_title_block(
+    msp: Any,
+    *,
+    origin: tuple[float, float],
+    width: float,
+    height: float,
+    part_name: str,
+    sheet_info: Optional[dict[str, str]] = None,
+) -> None:
+    """Draw a simple ANSI-style title block in the lower-right of the sheet.
+
+    Layers used: TITLEBLOCK (border + fields), TEXT (labels).
+    """
+    ox, oy = origin
+    info = {
+        "title": part_name,
+        "drawn_by": "PyModeler",
+        "date": date.today().isoformat(),
+        "scale": "1:1",
+        "sheet": "1/1",
+        "revision": "A",
+        "material": "",
+        "notes": "Shop drawing stub – overall dimensions only",
+    }
+    if sheet_info:
+        info.update({k: str(v) for k, v in sheet_info.items() if v is not None})
+
+    # Outer border
+    msp.add_lwpolyline(
+        [
+            (ox, oy),
+            (ox + width, oy),
+            (ox + width, oy + height),
+            (ox, oy + height),
+        ],
+        close=True,
+        dxfattribs={"layer": "TITLEBLOCK", "lineweight": 50},
+    )
+
+    # Horizontal divider lines (simple 3-row layout)
+    row_h = height / 3.0
+    for i in (1, 2):
+        y = oy + i * row_h
+        msp.add_line(
+            (ox, y),
+            (ox + width, y),
+            dxfattribs={"layer": "TITLEBLOCK"},
+        )
+
+    # Vertical split for left/right columns in middle and bottom rows
+    mid_x = ox + width * 0.55
+    msp.add_line(
+        (mid_x, oy),
+        (mid_x, oy + 2 * row_h),
+        dxfattribs={"layer": "TITLEBLOCK"},
+    )
+
+    # Labels / values (TEXT layer)
+    text_h = min(3.5, row_h * 0.35)
+    pad = 2.0
+
+    # Top row: title (spans full width)
+    msp.add_text(
+        info["title"],
+        dxfattribs={"layer": "TEXT", "height": text_h * 1.3},
+    ).set_placement(
+        (ox + pad, oy + 2 * row_h + pad),
+        align=TextEntityAlignment.LEFT,
+    )
+    msp.add_text(
+        "TITLE",
+        dxfattribs={"layer": "TEXT", "height": text_h * 0.7},
+    ).set_placement(
+        (ox + pad, oy + height - pad - text_h * 0.7),
+        align=TextEntityAlignment.LEFT,
+    )
+
+    # Middle row left: drawn by / date
+    msp.add_text(
+        f"Drawn: {info['drawn_by']}",
+        dxfattribs={"layer": "TEXT", "height": text_h},
+    ).set_placement(
+        (ox + pad, oy + row_h + pad),
+        align=TextEntityAlignment.LEFT,
+    )
+    msp.add_text(
+        f"Date: {info['date']}",
+        dxfattribs={"layer": "TEXT", "height": text_h},
+    ).set_placement(
+        (ox + pad, oy + row_h + pad + text_h * 1.4),
+        align=TextEntityAlignment.LEFT,
+    )
+
+    # Middle row right: scale / sheet
+    msp.add_text(
+        f"Scale: {info['scale']}",
+        dxfattribs={"layer": "TEXT", "height": text_h},
+    ).set_placement(
+        (mid_x + pad, oy + row_h + pad),
+        align=TextEntityAlignment.LEFT,
+    )
+    msp.add_text(
+        f"Sheet: {info['sheet']}",
+        dxfattribs={"layer": "TEXT", "height": text_h,
+    ).set_placement(
+        (mid_x + pad, oy + row_h + pad + text_h * 1.4),
+        align=TextEntityAlignment.LEFT,
+    )
+
+    # Bottom row left: revision / material
+    msp.add_text(
+        f"Rev: {info['revision']}",
+        dxfattribs={"layer": "TEXT", "height": text_h},
+    ).set_placement(
+        (ox + pad, oy + pad),
+        align=TextEntityAlignment.LEFT,
+    )
+    if info.get("material"):
+        msp.add_text(
+            f"Mat: {info['material']}",
+            dxfattribs={"layer": "TEXT", "height": text_h},
+        ).set_placement(
+            (ox + pad, oy + pad + text_h * 1.4),
+            align=TextEntityAlignment.LEFT,
+        )
+
+    # Bottom row right: notes (truncated if long)
+    notes = info.get("notes") or ""
+    if len(notes) > 48:
+        notes = notes[:45] + "..."
+    msp.add_text(
+        notes,
+        dxfattribs={"layer": "TEXT", "height": text_h * 0.9},
+    ).set_placement(
+        (mid_x + pad, oy + pad),
+        align=TextEntityAlignment.LEFT,
+    )
+
+
 def export_part_shop_drawing(
     part: Part,
     path: str | Path,
     *,
     include_dimensions: bool = True,
     include_title_block: bool = True,
+    title_block_info: Optional[dict[str, str]] = None,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
 
@@ -45,7 +185,8 @@ def export_part_shop_drawing(
       - Right view (YZ) at x = width + depth + 2*gap
 
     Overall dimensions are added as linear DIMENSION entities when requested.
-    A simple title block is placed below the views when requested.
+    An optional ANSI-style title block is drawn below the views when
+    ``include_title_block`` is True.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -64,7 +205,7 @@ def export_part_shop_drawing(
     if include_title_block:
         doc.layers.add("TITLEBLOCK", color=5)
 
-    # Title
+    # Title (always present as a simple header; title block is richer)
     msp.add_text(
         f"{part.name} – Shop Drawing (stub)",
         dxfattribs={"layer": "TEXT", "height": 5.0},
@@ -143,52 +284,17 @@ def export_part_shop_drawing(
         dim.render()
 
     if include_title_block:
-        # Place title block below the views (starting at y = -40)
-        tb_y = -50.0
-        tb_w = x2 + d + 20.0
-        tb_h = 35.0
-        # Outer rectangle
-        msp.add_lwpolyline(
-            [
-                (0, tb_y),
-                (tb_w, tb_y),
-                (tb_w, tb_y - tb_h),
-                (0, tb_y - tb_h),
-            ],
-            close=True,
-            dxfattribs={"layer": "TITLEBLOCK"},
-        )
-        # Vertical dividers
-        msp.add_line((tb_w * 0.55, tb_y), (tb_w * 0.55, tb_y - tb_h), dxfattribs={"layer": "TITLEBLOCK"})
-        msp.add_line((tb_w * 0.75, tb_y), (tb_w * 0.75, tb_y - tb_h), dxfattribs={"layer": "TITLEBLOCK"})
-
-        # Labels and values
-        msp.add_text("PART:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
-            (5, tb_y - 8), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text(part.name, dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
-            (40, tb_y - 8), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("DATE:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
-            (5, tb_y - 18), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text(datetime.now().strftime("%Y-%m-%d"), dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
-            (40, tb_y - 18), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("SCALE:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
-            (tb_w * 0.55 + 5, tb_y - 8), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("1:1", dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
-            (tb_w * 0.55 + 40, tb_y - 8), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("DRAWN:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
-            (tb_w * 0.55 + 5, tb_y - 18), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("PyModeler", dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
-            (tb_w * 0.55 + 40, tb_y - 18), align=TextEntityAlignment.LEFT
-        )
-        msp.add_text("UNITS: mm", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
-            (tb_w * 0.75 + 5, tb_y - 12), align=TextEntityAlignment.LEFT
+        # Place title block below and to the right of the views
+        tb_width = max(180.0, (x2 + d) * 0.45)
+        tb_height = 45.0
+        tb_origin = (max(0.0, x2 + d - tb_width), y0 - 15 - tb_height - 25)
+        _add_title_block(
+            msp,
+            origin=tb_origin,
+            width=tb_width,
+            height=tb_height,
+            part_name=part.name,
+            sheet_info=title_block_info,
         )
 
     doc.saveas(path)
@@ -203,5 +309,4 @@ def shop_drawing_summary(part: Part) -> dict:
         "views": ["top", "front", "right"],
         "dimensions": {"width": w, "depth": d, "height": h},
         "has_body": body is not None,
-        "has_title_block": True,
     }
