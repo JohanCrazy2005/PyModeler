@@ -1,86 +1,99 @@
-"""Tests for joinery rules (schema validation, store, suggestion helper)."""
+"""Tests for JoineryRules manufacturing helper."""
+
+from __future__ import annotations
 
 import pytest
 
-from pymodeler.core import (
-    Part,
-    MaterialStore,
-    create_default_library,
-    JoineryRuleStore,
-    JoineryRuleValidationError,
+from pymodeler.core.joinery import (
+    JoineryRules,
+    JoineryValidationError,
     create_default_joinery_rules,
-    suggest_joinery,
-    validate_joinery_rule_data,
+    validate_joinery_data,
 )
 
 
 def test_default_rules_validate():
     store = create_default_joinery_rules()
-    assert len(store) >= 4
     data = store.to_dict()
-    validate_joinery_rule_data(data)
-    assert "Standard Dado 6mm" in store.names()
-    dado = store.get("Standard Dado 6mm")
-    assert dado["type"] == "dado"
-    assert dado["depth"] == 6.0
+    validate_joinery_data(data)
+    assert len(store.rules) >= 6
+    assert store.name == "Default Joinery Rules"
+    # every rule has required fields
+    for r in store.rules:
+        assert r["name"]
+        assert r["joint_type"]
+        assert r["id"]
 
 
 def test_add_and_remove_rule():
-    store = JoineryRuleStore()
-    store.add("Custom Rabbet", type="rabbet", depth=9.0, width_or_diameter=12.0)
-    assert len(store) == 1
-    assert store.get("Custom Rabbet")["depth"] == 9.0
-    assert store.remove("Custom Rabbet")
-    assert len(store) == 0
-    assert not store.remove("missing")
+    store = JoineryRules()
+    rule = store.add_rule(
+        {
+            "name": "Test Screw",
+            "joint_type": "screw",
+            "preferred_materials": ["metal"],
+            "strength_rating": 2,
+        }
+    )
+    assert rule["id"]
+    assert store.get_rule(rule["id"]) is not None
+    assert store.get_rule_by_name("Test Screw") is not None
+
+    assert store.remove_rule(rule["id"]) is True
+    assert store.get_rule(rule["id"]) is None
+    assert store.remove_rule("nonexistent") is False
 
 
 def test_duplicate_name_raises():
-    store = JoineryRuleStore()
-    store.add("Unique", type="dowel")
-    with pytest.raises(JoineryRuleValidationError):
-        store.add("Unique", type="screw")
+    store = JoineryRules()
+    store.add_rule({"name": "Dup", "joint_type": "dowel"})
+    with pytest.raises(JoineryValidationError, match="already exists"):
+        store.add_rule({"name": "Dup", "joint_type": "dado"})
 
 
 def test_from_dict_roundtrip():
     original = create_default_joinery_rules()
     data = original.to_dict()
-    restored = JoineryRuleStore.from_dict(data)
-    assert restored.names() == original.names()
-    assert len(restored) == len(original)
+    restored = JoineryRules.from_dict(data)
+    assert restored.name == original.name
+    assert len(restored.rules) == len(original.rules)
+    assert restored.to_dict()["rules"][0]["name"] == data["rules"][0]["name"]
 
 
 def test_suggest_joinery_by_material():
-    mats = create_default_library()
-    # Baltic Birch is wood
-    part_a = Part(name="Shelf")
-    part_a.material = "Baltic Birch 18mm"
-    part_b = Part(name="Side")
-    part_b.material = "Baltic Birch 18mm"
+    store = create_default_joinery_rules()
 
-    suggestions = suggest_joinery(part_a, part_b, material_store=mats)
-    types = {s["type"] for s in suggestions}
-    assert "dado" in types
-    assert "dowel" in types
-    assert "screw" in types
+    # 18 mm wood should prefer the 18 mm dowel and confirmat-style rules
+    suggestions = store.suggest(material_category="wood", thickness=18.0)
+    assert len(suggestions) > 0
+    names = [s["name"] for s in suggestions]
+    assert any("18mm" in n or "Confirmat" in n or "Cam" in n for n in names)
 
-    # Metal part should still get some (or all if no preferred, but our defaults prefer wood)
-    metal = Part(name="Bracket")
-    metal.material = "Aluminum 6061"
-    metal_sugs = suggest_joinery(part_a, metal, material_store=mats)
-    # Rules without material_categories or overlapping will match; our defaults have categories
-    # so metal-only pair should return fewer or empty if no overlap
-    metal_only = suggest_joinery(metal, metal, material_store=mats)
-    assert len(metal_only) == 0 or all(
-        not s.get("material_categories") or "metal" in s.get("material_categories", [])
-        for s in metal_only
+    # thin panel
+    thin = store.suggest(material_category="wood", thickness=12.0)
+    assert all(
+        (s.get("min_thickness") is None or s["min_thickness"] <= 12.0)
+        and (s.get("max_thickness") is None or s["max_thickness"] >= 12.0)
+        for s in thin
     )
+
+    # joint_type filter
+    dados = store.suggest(joint_type="dado")
+    assert all(s["joint_type"] == "dado" for s in dados)
+    assert len(dados) >= 1
 
 
 def test_suggest_without_material_store():
-    part_a = Part(name="A")
-    part_b = Part(name="B")
-    # No material → categories empty → all rules suggested (friendly default)
-    sugs = suggest_joinery(part_a, part_b)
-    assert len(sugs) >= 4
-    assert any(s["type"] == "dado" for s in sugs)
+    store = create_default_joinery_rules()
+    # No material dict / store → still returns rules (unfiltered beyond limit)
+    result = store.suggest_for_material(limit=5)
+    assert len(result) <= 5
+    assert len(result) > 0
+
+    # With a plain material dict
+    mat = {"category": "composite", "thickness": 18.0, "name": "MDF 18"}
+    result2 = store.suggest_for_material(material=mat)
+    assert len(result2) > 0
+    for s in result2:
+        preferred = s.get("preferred_materials") or []
+        assert "composite" in preferred or not preferred
