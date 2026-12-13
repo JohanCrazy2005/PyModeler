@@ -1,3 +1,4 @@
+- 2026-12-13: Shop-drawing stub landed (export_part_shop_drawing: three orthographic views + overall dims as DXF; Manufacturing menu). Tests green.
 - 2026-12-13: Display unit preference (mm/in) extended to ContourFlangeDialog, ToolpathPreviewDialog lengths, JoineryRulesDialog (filter + table + edit form), and MainWindow status bar. Helpers + tests added.
 - 2026-12-13: Joinery Rules gain duplicate support (duplicate_rule + dialog button + unique copy names). Tests green.
 - 2026-12-13: Joinery Rules gain in-dialog field editing via Edit Selected form + update_rule method. Tests green.
