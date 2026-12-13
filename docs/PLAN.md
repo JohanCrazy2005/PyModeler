@@ -1,3 +1,4 @@
+- 2026-12-13: Joinery Rules gain save/load JSON persistence + Add/Remove/Reset actions in the dialog. Tests green.
 - 2026-12-13: Joinery Rules viewer/suggester dialog (filters + table) wired into Manufacturing menu. Tests green.
 - 2026-12-13: JoineryRules manufacturing helper (schema + default panel/furniture rules + material/thickness suggestion API). Tests green.
 - 2026-12-12: Display unit preference (mm/in) now reflected in MainWindow status bar and ContourFlangeDialog distance spinbox (suffix + conversion).
