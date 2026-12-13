@@ -83,6 +83,23 @@ def test_suggest_joinery_by_material():
     assert len(dados) >= 1
 
 
+def test_save_load_roundtrip(tmp_path):
+    original = create_default_joinery_rules()
+    path = tmp_path / "rules.json"
+    original.save_to_file(path)
+    restored = JoineryRules.load_from_file(path)
+    assert restored.name == original.name
+    assert len(restored.rules) == len(original.rules)
+    assert restored.to_dict()["rules"][0]["name"] == original.to_dict()["rules"][0]["name"]
+
+
+def test_load_invalid_raises(tmp_path):
+    path = tmp_path / "bad.json"
+    path.write_text('{"rules": [{"name": "x"}]}', encoding="utf-8")  # missing joint_type
+    with pytest.raises(Exception):
+        JoineryRules.load_from_file(path)
+
+
 def test_suggest_without_material_store():
     store = create_default_joinery_rules()
     # No material dict / store → still returns rules (unfiltered beyond limit)

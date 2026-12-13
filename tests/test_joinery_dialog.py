@@ -22,6 +22,9 @@ def test_joinery_dialog_creates(qapp):
     assert len(dlg.rules.rules) >= 6
     # Table should have been populated with suggestions
     assert dlg.table.rowCount() > 0
+    # Persistence actions exist
+    assert hasattr(dlg, "_save")
+    assert hasattr(dlg, "_load")
     dlg.close()
 
 
