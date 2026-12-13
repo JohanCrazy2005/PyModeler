@@ -1,14 +1,12 @@
 # Next Steps
 
-Last updated after adding Joinery Rules viewer/suggester dialog (Manufacturing menu).
+Last updated after adding save/load persistence + simple add/remove for Joinery Rules.
 
 ## Just Completed
-- Added `src/pymodeler/ui/joinery_dialog.py`:
-  - `JoineryRulesDialog` with material category / thickness / joint-type filters.
-  - Table of matching rules (name, type, strength, thickness range, fastener, materials).
-  - Uses `create_default_joinery_rules()` by default; suggestions ordered by strength.
-- Wired into MainWindow Manufacturing menu as “Joinery Rules…”.
-- Basic headless-friendly tests in `tests/test_joinery_dialog.py`.
+- JoineryRules gains `save_to_file` / `load_from_file` (JSON, schema-validated).
+- JoineryRulesDialog now has Add Rule…, Remove Selected, Save…, Load…, Reset to Defaults buttons.
+- Selected rules can be removed; new rules added via simple prompts.
+- Tests for round-trip save/load and dialog instantiation updated; all green.
 - Main branch stays runnable.
 
 ## Immediate Next Priorities
@@ -17,7 +15,7 @@ Last updated after adding Joinery Rules viewer/suggester dialog (Manufacturing m
 3. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 4. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 5. Optional: shop-drawing stubs / dimensioned 2D views from Part or Assembly.
-6. Optional: persist user-edited joinery rules (save/load JSON).
+6. Optional: richer in-dialog editing of individual joinery rule fields (instead of add/remove only).
 
 ## Constraints Reminder
 - Never break main.

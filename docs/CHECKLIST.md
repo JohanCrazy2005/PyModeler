@@ -50,6 +50,7 @@ Mark items as they are completed and tested.
 - [x] Sheet metal unfold of true B-Rep bodies (optional CadQuery bridge: linear-chain flat length + flat plate + simple folded flange-box approximation + true swept constant-thickness with refined multi-bend radiusArc + sweep + volume verification)
 - [x] Joinery rules library (schema + defaults + material/thickness suggestion)
 - [x] Joinery Rules viewer / suggester dialog (Manufacturing menu)
+- [x] Joinery Rules persistence (save/load JSON) + simple add/remove in dialog
 
 ## Phase 3 – Viewport & Interaction
 - [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing
