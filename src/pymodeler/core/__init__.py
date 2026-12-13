@@ -126,6 +126,13 @@ from .toolpath import (
     validate_toolpath_data,
     create_toolpath_from_part,
 )
+from .joinery import (
+    JoineryRuleStore,
+    JoineryRuleValidationError,
+    validate_joinery_rule_data,
+    create_default_joinery_rules,
+    suggest_joinery,
+)
 
 __all__ = [
     "Mesh",
@@ -236,4 +243,9 @@ __all__ = [
     "create_toolpath_from_part",
     "MultiSetupProgram",
     "validate_multi_setup_data",
+    "JoineryRuleStore",
+    "JoineryRuleValidationError",
+    "validate_joinery_rule_data",
+    "create_default_joinery_rules",
+    "suggest_joinery",
 ]

@@ -8,6 +8,7 @@ This folder holds structured research on features of parametric CAD and design-t
 - `fusion-360-parametric.md` – Parametric modeling, sketch constraints & dimensions, feature timeline, parameters.
 - `onshape-part-studio.md` – Part Studios, feature history, configurations approach.
 - `mozaik-manufacturing.md` – Cut lists, nesting, joinery, manufacturing outputs.
+- `joinery-rules.md` – Joinery rule library (dado, dowel, screw, tenon) schema + suggestion stub.
 - `feature-inventory.md` – Prioritized inventory of capabilities aligned with the CAD/CAM goal.
 - `assembly-mates.md` – Rigid / fastened mates (Fusion Joints, Onshape Fastened).
 - `bom.md` – Basic Bill of Materials generation from Parts or Assemblies.
@@ -17,4 +18,4 @@ This folder holds structured research on features of parametric CAD and design-t
 - `cam-polish.md` – Tool-change sequences, rough/finish sequencing, and rest-machining concepts.
 - Legacy notes (from earlier Blender-focused research): `blender-core-features.md`, `extrude-operator.md`, `inset-operator.md`, `viewport-essentials.md`.
 
-Last updated: 2026-12-06 (CAM polish: tool changes + rough/finish)
+Last updated: 2026-12-13 (joinery rules library)

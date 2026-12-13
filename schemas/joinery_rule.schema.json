@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/joinery_rule.schema.json",
+  "title": "JoineryRuleStore",
+  "description": "Library of joinery / construction rules for manufacturing helpers (Mozaik-inspired). Defines methods such as dado, dowel, screw, tenon with parameters for automatic placement suggestions.",
+  "type": "object",
+  "required": ["rules"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional store identifier"
+    },
+    "name": {
+      "type": "string",
+      "default": "Joinery Rules",
+      "description": "Human-readable name for the rule library"
+    },
+    "rules": {
+      "type": "array",
+      "description": "List of joinery rule definitions",
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name, e.g. 'Standard Dado 6mm'"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["dado", "dowel", "screw", "tenon", "rabbet", "biscuit", "other"],
+          "description": "Joinery method category"
+        },
+        "depth": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Depth of the joint feature in mm (e.g. dado depth, dowel embedment)"
+        },
+        "width_or_diameter": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Width (for dado/rabbet) or diameter (for dowel/screw) in mm"
+        },
+        "spacing": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Center-to-center spacing for repeated features (dowels, screws)"
+        },
+        "edge_offset": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Distance from edge to first feature"
+        },
+        "material_categories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Optional preferred material categories (wood, metal, etc.)"
+        },
+        "comment": {
+          "type": "string",
+          "description": "Free-form note"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}

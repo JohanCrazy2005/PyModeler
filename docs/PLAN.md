@@ -1,3 +1,4 @@
+- 2026-12-13: Added Joinery Rules library (schema + JoineryRuleStore + create_default_joinery_rules + material-category suggest_joinery stub). Tests green.
 - 2026-12-12: Display unit preference (mm/in) now reflected in MainWindow status bar and ContourFlangeDialog distance spinbox (suffix + conversion).
 - 2026-12-12: PropertyPanel display unit preference (mm/in) now persists across sessions via QSettings.
 - 2026-12-12: PropertyPanel gains mm/in display unit preference toggle; expression feedback shows inch equivalent when selected.
