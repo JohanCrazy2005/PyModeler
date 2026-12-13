@@ -1,7 +1,7 @@
 """Main application window for PyModeler.
 
 Minimal but complete enough to remain runnable, with Manufacturing menu
-exposing toolpath, multi-setup, and branched flat-pattern actions.
+exposing toolpath, multi-setup, flat-pattern, and joinery actions.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
 from pymodeler.ui.contour_flange_flat_pattern_dialog import ContourFlangeFlatPatternDialog
+from pymodeler.ui.joinery_dialog import JoineryRulesDialog
 from pymodeler.render.viewport import ViewportWidget
 from pymodeler.core.sketch import Sketch, plane_from_face, create_sketch_on_plane, extract_open_polyline, extract_polyline_from_mesh_edges, extract_face_loop_polyline, find_face_edge_index
 from pymodeler.core.part import Part
@@ -58,7 +59,7 @@ class ContourFlangeDialog(QDialog):
         self.angle_spin = QDoubleSpinBox()
         self.angle_spin.setRange(-180.0, 180.0)
         self.angle_spin.setValue(90.0)
-        self.angle_spin.setSuffix(" \u00b0")
+        self.angle_spin.setSuffix(" °")
         form.addRow("Angle:", self.angle_spin)
 
         self.break_edge_spin = QDoubleSpinBox()
@@ -241,6 +242,7 @@ class MainWindow(QMainWindow):
         mfg.addAction("Rough + Finish Pair\u2026", self.show_rough_finish)
         mfg.addAction("Branched Flat Pattern\u2026", self.show_branched_flat_pattern)
         mfg.addAction("Contour Flange Flat Pattern\u2026", self.show_contour_flange_flat_pattern)
+        mfg.addAction("Joinery Rules\u2026", self.show_joinery_rules)
 
         help_menu = menubar.addMenu("&Help")
         help_menu.addAction("Geometry Kernel Status\u2026", self.show_geometry_kernel_status)
@@ -320,6 +322,11 @@ class MainWindow(QMainWindow):
                     feat = f
                     break
         dlg = ContourFlangeFlatPatternDialog(self, feature=feat)
+        dlg.exec()
+
+    def show_joinery_rules(self) -> None:
+        """Open the joinery rules viewer / suggester."""
+        dlg = JoineryRulesDialog(self)
         dlg.exec()
 
     def _on_open_sketch_requested(self, sketch_id: str) -> None:

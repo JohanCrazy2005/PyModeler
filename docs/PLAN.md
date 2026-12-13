@@ -1,3 +1,4 @@
+- 2026-12-13: Joinery Rules viewer/suggester dialog (filters + table) wired into Manufacturing menu. Tests green.
 - 2026-12-13: JoineryRules manufacturing helper (schema + default panel/furniture rules + material/thickness suggestion API). Tests green.
 - 2026-12-12: Display unit preference (mm/in) now reflected in MainWindow status bar and ContourFlangeDialog distance spinbox (suffix + conversion).
 - 2026-12-12: PropertyPanel display unit preference (mm/in) now persists across sessions via QSettings.
@@ -30,6 +31,7 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 3. Continue research-first for any new major feature area.
 4. Helical first-plunge for zigzag/facing landed; richer continuous strategies (spiral/morph) or contour flange face-loop next.
 5. Contour flange flat-pattern preview dialog landed (Manufacturing menu).
+6. Joinery rules library + UI suggester landed.
 
 - 2026-12-11: Expanded CadQuery bridge with unfold_linear_chain (real flat length via bend allowance + optional flat plate solid).
 - 2026-12-11: Optional CadQuery B-Rep sheet-metal unfold stub + status reporting.
