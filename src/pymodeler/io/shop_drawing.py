@@ -1,8 +1,9 @@
 """Shop-drawing stubs: dimensioned orthographic 2D views from a Part.
 
 Generates a simple multi-view DXF (top / front / right) with overall
-bounding-box dimensions. Useful manufacturing hand-off stub until full
-projected-edge drawings exist.
+bounding-box dimensions. Optionally overlays projected mesh edges
+(wireframe orthographic projections) on the views. Useful manufacturing
+hand-off stub until full hidden-line / true projected-edge drawings exist.
 
 Uses ezdxf (already a project dependency).
 """
@@ -30,6 +31,58 @@ def _mesh_bbox(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     return max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
 
 
+def _mesh_mins(mesh: Optional[Mesh]) -> tuple[float, float, float]:
+    """Return (min_x, min_y, min_z) of the mesh, or zeros for empty."""
+    if mesh is None or not mesh.vertices:
+        return 0.0, 0.0, 0.0
+    xs = [v[0] for v in mesh.vertices]
+    ys = [v[1] for v in mesh.vertices]
+    zs = [v[2] for v in mesh.vertices]
+    return min(xs), min(ys), min(zs)
+
+
+def _project_edges(
+    mesh: Mesh,
+    view: str,
+    origin: tuple[float, float],
+    mins: tuple[float, float, float],
+) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """Project unique mesh edges onto the given orthographic view plane.
+
+    view: 'top' (XY), 'front' (XZ), 'right' (YZ)
+    Returns list of ((x1,y1), (x2,y2)) in sheet coordinates.
+    Degenerate (zero-length) projections are skipped.
+    """
+    if not mesh.vertices or not mesh.faces:
+        return []
+    min_x, min_y, min_z = mins
+    ox, oy = origin
+    segments: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    try:
+        edges = mesh.get_unique_edges()
+    except Exception:
+        return []
+    for a, b in edges:
+        va = mesh.vertices[a]
+        vb = mesh.vertices[b]
+        if view == "top":  # XY
+            p1 = (ox + (va[0] - min_x), oy + (va[1] - min_y))
+            p2 = (ox + (vb[0] - min_x), oy + (vb[1] - min_y))
+        elif view == "front":  # XZ
+            p1 = (ox + (va[0] - min_x), oy + (va[2] - min_z))
+            p2 = (ox + (vb[0] - min_x), oy + (vb[2] - min_z))
+        elif view == "right":  # YZ
+            p1 = (ox + (va[1] - min_y), oy + (va[2] - min_z))
+            p2 = (ox + (vb[1] - min_y), oy + (vb[2] - min_z))
+        else:
+            continue
+        # Skip zero-length projections
+        if abs(p1[0] - p2[0]) < 1e-6 and abs(p1[1] - p2[1]) < 1e-6:
+            continue
+        segments.append((p1, p2))
+    return segments
+
+
 def _add_title_block(
     msp: Any,
     *,
@@ -52,7 +105,7 @@ def _add_title_block(
         "sheet": "1/1",
         "revision": "A",
         "material": "",
-        "notes": "Shop drawing stub – overall dimensions only",
+        "notes": "Shop drawing stub – overall dimensions + projected edges",
     }
     if sheet_info:
         info.update({k: str(v) for k, v in sheet_info.items() if v is not None})
@@ -176,6 +229,7 @@ def export_part_shop_drawing(
     include_dimensions: bool = True,
     include_title_block: bool = True,
     title_block_info: Optional[dict[str, str]] = None,
+    include_projected_edges: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
 
@@ -187,6 +241,11 @@ def export_part_shop_drawing(
     Overall dimensions are added as linear DIMENSION entities when requested.
     An optional ANSI-style title block is drawn below the views when
     ``include_title_block`` is True.
+
+    When ``include_projected_edges`` is True (default) and a body mesh exists,
+    unique mesh edges are orthographically projected onto each view plane and
+    drawn as LINE entities on the VIEWS layer (in addition to the AABB outline).
+    Falls back to AABB rectangles only when no usable edges are available.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -194,6 +253,7 @@ def export_part_shop_drawing(
     body = part.body  # triggers recompute if needed
     w, d, h = _mesh_bbox(body)
     gap = max(w, d, h) * 0.3 + 20.0
+    mins = _mesh_mins(body)
 
     doc = ezdxf.new(setup=True)
     msp = doc.modelspace()
@@ -213,11 +273,15 @@ def export_part_shop_drawing(
 
     # ----- Top view (XY) -----
     x0, y0 = 0.0, 0.0
+    # Always draw AABB outline for clear overall extent
     msp.add_lwpolyline(
         [(x0, y0), (x0 + w, y0), (x0 + w, y0 + d), (x0, y0 + d)],
         close=True,
         dxfattribs={"layer": "VIEWS"},
     )
+    if include_projected_edges and body is not None:
+        for (p1, p2) in _project_edges(body, "top", (x0, y0), mins):
+            msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("TOP", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x0, y0 + d + 5), align=TextEntityAlignment.LEFT
     )
@@ -229,6 +293,9 @@ def export_part_shop_drawing(
         close=True,
         dxfattribs={"layer": "VIEWS"},
     )
+    if include_projected_edges and body is not None:
+        for (p1, p2) in _project_edges(body, "front", (x1, y0), mins):
+            msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("FRONT", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x1, y0 + h + 5), align=TextEntityAlignment.LEFT
     )
@@ -240,6 +307,9 @@ def export_part_shop_drawing(
         close=True,
         dxfattribs={"layer": "VIEWS"},
     )
+    if include_projected_edges and body is not None:
+        for (p1, p2) in _project_edges(body, "right", (x2, y0), mins):
+            msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("RIGHT", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x2, y0 + h + 5), align=TextEntityAlignment.LEFT
     )
@@ -304,9 +374,16 @@ def shop_drawing_summary(part: Part) -> dict:
     """Return a dict describing the generated views (for tests / UI)."""
     body = part.body
     w, d, h = _mesh_bbox(body)
+    edge_count = 0
+    if body is not None and body.faces:
+        try:
+            edge_count = len(body.get_unique_edges())
+        except Exception:
+            edge_count = 0
     return {
         "part_name": part.name,
         "views": ["top", "front", "right"],
         "dimensions": {"width": w, "depth": d, "height": h},
         "has_body": body is not None,
+        "unique_edge_count": edge_count,
     }
