@@ -133,7 +133,7 @@ def _add_title_block(
     )
     msp.add_text(
         f"Sheet: {info['sheet']}",
-        dxfattribs={"layer": "TEXT", "height": text_h,
+        dxfattribs={"layer": "TEXT", "height": text_h},
     ).set_placement(
         (mid_x + pad, oy + row_h + pad + text_h * 1.4),
         align=TextEntityAlignment.LEFT,
