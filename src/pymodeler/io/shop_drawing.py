@@ -1,14 +1,15 @@
 """Shop-drawing stubs: dimensioned orthographic 2D views from a Part.
 
 Generates a simple multi-view DXF (top / front / right) with overall
-bounding-box dimensions. Useful manufacturing hand-off stub until full
-projected-edge drawings exist.
+bounding-box dimensions and a basic title block. Useful manufacturing
+hand-off stub until full projected-edge drawings exist.
 
 Uses ezdxf (already a project dependency).
 """
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -34,6 +35,7 @@ def export_part_shop_drawing(
     path: str | Path,
     *,
     include_dimensions: bool = True,
+    include_title_block: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
 
@@ -43,6 +45,7 @@ def export_part_shop_drawing(
       - Right view (YZ) at x = width + depth + 2*gap
 
     Overall dimensions are added as linear DIMENSION entities when requested.
+    A simple title block is placed below the views when requested.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -58,6 +61,8 @@ def export_part_shop_drawing(
     doc.layers.add("VIEWS", color=7)
     doc.layers.add("DIMENSIONS", color=1)
     doc.layers.add("TEXT", color=3)
+    if include_title_block:
+        doc.layers.add("TITLEBLOCK", color=5)
 
     # Title
     msp.add_text(
@@ -137,6 +142,55 @@ def export_part_shop_drawing(
         )
         dim.render()
 
+    if include_title_block:
+        # Place title block below the views (starting at y = -40)
+        tb_y = -50.0
+        tb_w = x2 + d + 20.0
+        tb_h = 35.0
+        # Outer rectangle
+        msp.add_lwpolyline(
+            [
+                (0, tb_y),
+                (tb_w, tb_y),
+                (tb_w, tb_y - tb_h),
+                (0, tb_y - tb_h),
+            ],
+            close=True,
+            dxfattribs={"layer": "TITLEBLOCK"},
+        )
+        # Vertical dividers
+        msp.add_line((tb_w * 0.55, tb_y), (tb_w * 0.55, tb_y - tb_h), dxfattribs={"layer": "TITLEBLOCK"})
+        msp.add_line((tb_w * 0.75, tb_y), (tb_w * 0.75, tb_y - tb_h), dxfattribs={"layer": "TITLEBLOCK"})
+
+        # Labels and values
+        msp.add_text("PART:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
+            (5, tb_y - 8), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text(part.name, dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
+            (40, tb_y - 8), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("DATE:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
+            (5, tb_y - 18), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text(datetime.now().strftime("%Y-%m-%d"), dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
+            (40, tb_y - 18), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("SCALE:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
+            (tb_w * 0.55 + 5, tb_y - 8), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("1:1", dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
+            (tb_w * 0.55 + 40, tb_y - 8), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("DRAWN:", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
+            (tb_w * 0.55 + 5, tb_y - 18), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("PyModeler", dxfattribs={"layer": "TITLEBLOCK", "height": 3.0}).set_placement(
+            (tb_w * 0.55 + 40, tb_y - 18), align=TextEntityAlignment.LEFT
+        )
+        msp.add_text("UNITS: mm", dxfattribs={"layer": "TITLEBLOCK", "height": 2.5}).set_placement(
+            (tb_w * 0.75 + 5, tb_y - 12), align=TextEntityAlignment.LEFT
+        )
+
     doc.saveas(path)
 
 
@@ -149,4 +203,5 @@ def shop_drawing_summary(part: Part) -> dict:
         "views": ["top", "front", "right"],
         "dimensions": {"width": w, "depth": d, "height": h},
         "has_body": body is not None,
+        "has_title_block": True,
     }
