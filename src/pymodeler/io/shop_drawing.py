@@ -19,6 +19,7 @@ from ezdxf.enums import TextEntityAlignment
 
 from pymodeler.core.mesh import Mesh
 from pymodeler.core.part import Part
+from pymodeler.core.display_units import get_display_unit, to_display, unit_suffix
 
 
 def _mesh_bbox(mesh: Optional[Mesh]) -> tuple[float, float, float]:
@@ -46,6 +47,7 @@ def _project_edges(
     view: str,
     origin: tuple[float, float],
     mins: tuple[float, float, float],
+    scale: float = 1.0,
 ) -> list[tuple[tuple[float, float], tuple[float, float]]]:
     """Project unique mesh edges onto the given orthographic view plane.
 
@@ -66,14 +68,14 @@ def _project_edges(
         va = mesh.vertices[a]
         vb = mesh.vertices[b]
         if view == "top":  # XY
-            p1 = (ox + (va[0] - min_x), oy + (va[1] - min_y))
-            p2 = (ox + (vb[0] - min_x), oy + (vb[1] - min_y))
+            p1 = (ox + (va[0] - min_x) * scale, oy + (va[1] - min_y) * scale)
+            p2 = (ox + (vb[0] - min_x) * scale, oy + (vb[1] - min_y) * scale)
         elif view == "front":  # XZ
-            p1 = (ox + (va[0] - min_x), oy + (va[2] - min_z))
-            p2 = (ox + (vb[0] - min_x), oy + (vb[2] - min_z))
+            p1 = (ox + (va[0] - min_x) * scale, oy + (va[2] - min_z) * scale)
+            p2 = (ox + (vb[0] - min_x) * scale, oy + (vb[2] - min_z) * scale)
         elif view == "right":  # YZ
-            p1 = (ox + (va[1] - min_y), oy + (va[2] - min_z))
-            p2 = (ox + (vb[1] - min_y), oy + (vb[2] - min_z))
+            p1 = (ox + (va[1] - min_y) * scale, oy + (va[2] - min_z) * scale)
+            p2 = (ox + (vb[1] - min_y) * scale, oy + (vb[2] - min_z) * scale)
         else:
             continue
         # Skip zero-length projections
@@ -230,6 +232,7 @@ def export_part_shop_drawing(
     include_title_block: bool = True,
     title_block_info: Optional[dict[str, str]] = None,
     include_projected_edges: bool = True,
+    display_units: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
 
@@ -251,9 +254,16 @@ def export_part_shop_drawing(
     path.parent.mkdir(parents=True, exist_ok=True)
 
     body = part.body  # triggers recompute if needed
-    w, d, h = _mesh_bbox(body)
-    gap = max(w, d, h) * 0.3 + 20.0
-    mins = _mesh_mins(body)
+    w_mm, d_mm, h_mm = _mesh_bbox(body)
+    mins_mm = _mesh_mins(body)
+
+    # Optional scaling to preferred display units (base remains mm)
+    unit = get_display_unit() if display_units else "mm"
+    scale = 1.0 / 25.4 if unit == "in" else 1.0
+    w, d, h = w_mm * scale, d_mm * scale, h_mm * scale
+    mins = (mins_mm[0] * scale, mins_mm[1] * scale, mins_mm[2] * scale)
+    gap = max(w, d, h) * 0.3 + (20.0 * scale if scale != 1 else 20.0)
+    suffix = unit_suffix(unit).strip()
 
     doc = ezdxf.new(setup=True)
     msp = doc.modelspace()
@@ -280,7 +290,7 @@ def export_part_shop_drawing(
         dxfattribs={"layer": "VIEWS"},
     )
     if include_projected_edges and body is not None:
-        for (p1, p2) in _project_edges(body, "top", (x0, y0), mins):
+        for (p1, p2) in _project_edges(body, "top", (x0, y0), mins, scale):
             msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("TOP", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x0, y0 + d + 5), align=TextEntityAlignment.LEFT
@@ -294,7 +304,7 @@ def export_part_shop_drawing(
         dxfattribs={"layer": "VIEWS"},
     )
     if include_projected_edges and body is not None:
-        for (p1, p2) in _project_edges(body, "front", (x1, y0), mins):
+        for (p1, p2) in _project_edges(body, "front", (x1, y0), mins, scale):
             msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("FRONT", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x1, y0 + h + 5), align=TextEntityAlignment.LEFT
@@ -308,7 +318,7 @@ def export_part_shop_drawing(
         dxfattribs={"layer": "VIEWS"},
     )
     if include_projected_edges and body is not None:
-        for (p1, p2) in _project_edges(body, "right", (x2, y0), mins):
+        for (p1, p2) in _project_edges(body, "right", (x2, y0), mins, scale):
             msp.add_line(p1, p2, dxfattribs={"layer": "VIEWS"})
     msp.add_text("RIGHT", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x2, y0 + h + 5), align=TextEntityAlignment.LEFT
@@ -358,22 +368,30 @@ def export_part_shop_drawing(
         tb_width = max(180.0, (x2 + d) * 0.45)
         tb_height = 45.0
         tb_origin = (max(0.0, x2 + d - tb_width), y0 - 15 - tb_height - 25)
+        info = dict(title_block_info or {})
+        if "notes" not in info:
+            info["notes"] = f"Shop drawing stub – overall dimensions + projected edges ({suffix})"
+        else:
+            info["notes"] = info["notes"] + f" ({suffix})"
         _add_title_block(
             msp,
             origin=tb_origin,
             width=tb_width,
             height=tb_height,
             part_name=part.name,
-            sheet_info=title_block_info,
+            sheet_info=info,
         )
 
     doc.saveas(path)
 
 
-def shop_drawing_summary(part: Part) -> dict:
+def shop_drawing_summary(part: Part, *, display_units: bool = True) -> dict:
     """Return a dict describing the generated views (for tests / UI)."""
     body = part.body
-    w, d, h = _mesh_bbox(body)
+    w_mm, d_mm, h_mm = _mesh_bbox(body)
+    unit = get_display_unit() if display_units else "mm"
+    scale = 1.0 / 25.4 if unit == "in" else 1.0
+    w, d, h = w_mm * scale, d_mm * scale, h_mm * scale
     edge_count = 0
     if body is not None and body.faces:
         try:
@@ -384,6 +402,8 @@ def shop_drawing_summary(part: Part) -> dict:
         "part_name": part.name,
         "views": ["top", "front", "right"],
         "dimensions": {"width": w, "depth": d, "height": h},
+        "dimensions_mm": {"width": w_mm, "depth": d_mm, "height": h_mm},
+        "display_unit": unit,
         "has_body": body is not None,
         "unique_edge_count": edge_count,
     }

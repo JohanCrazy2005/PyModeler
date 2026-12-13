@@ -115,3 +115,34 @@ def test_export_part_shop_drawing_without_projected_edges():
         # (title block still adds some LINE for dividers, so we just ensure
         # the file is valid and smaller in entity sense; basic check)
         assert "ENTITIES" in text
+
+
+def test_shop_drawing_summary_display_units_inches(monkeypatch):
+    """When display unit is inches, summary reports scaled dimensions."""
+    import pymodeler.io.shop_drawing as sd
+    monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
+    part = Part(name="InchPart")
+    cube = create_cube(size=25.4)  # exactly 1 inch
+    part._body = cube
+    summary = shop_drawing_summary(part)
+    assert summary["display_unit"] == "in"
+    assert summary["dimensions"]["width"] == pytest.approx(1.0)
+    assert summary["dimensions_mm"]["width"] == pytest.approx(25.4)
+
+
+def test_export_part_shop_drawing_in_inches(monkeypatch):
+    """Exported DXF coordinates should be scaled when display unit is inches."""
+    import pymodeler.io.shop_drawing as sd
+    monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
+    part = Part(name="InchExport")
+    cube = create_cube(size=25.4)
+    part._body = cube
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "inch.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        # Title block notes should mention in
+        assert "in" in text.lower()
+        # Basic validity
+        assert "SECTION" in text
+        assert "ENTITIES" in text

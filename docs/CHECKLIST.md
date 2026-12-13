@@ -75,6 +75,7 @@ Mark items as they are completed and tested.
 - [x] Shop-drawing stub (orthographic three-view DXF with overall dimensions from Part AABB)
 - [x] Shop-drawing optional ANSI-style title block (layer TITLEBLOCK, custom fields, toggleable)
 - [x] Shop-drawing optional projected mesh edges (orthographic wireframe on views, toggleable)
+- [x] Shop-drawing respects display unit preference (mm/in scaling)
 
 ## Quality Gates
 - [x] All major modules validate against JSON schemas

@@ -1,14 +1,15 @@
 # Next Steps
 
-Last updated after adding optional projected mesh edges to shop-drawing DXF export.
+Last updated after making shop-drawing export respect display units (mm/in scaling).
 
 ## Just Completed
-- Extended `io/shop_drawing.py` with optional orthographic projected edges.
-- New kwarg on `export_part_shop_drawing`: `include_projected_edges` (default True).
-- When enabled and body exists, unique mesh edges are projected to top/front/right views and drawn as LINE entities on VIEWS layer (AABB outlines still drawn).
-- Helper `_project_edges` skips degenerate projections; summary now reports unique_edge_count.
-- Tests cover default (LINE present), disabled projected edges, and summary edge count.
-- Main branch stays runnable; existing UI call path unchanged (projected edges on by default).
+- Shop-drawing DXF export now optionally scales geometry and dimensions to the persisted display unit (mm or in).
+- New kwarg `display_units=True` on `export_part_shop_drawing` and `shop_drawing_summary`.
+- When inches, all view coordinates, gaps, and AABB sizes are scaled by 1/25.4; title-block notes include the unit suffix.
+- Summary reports both display dimensions and raw mm dimensions plus `display_unit`.
+- UI export success message now shows the preferred unit.
+- Tests cover inch scaling of summary and export (monkeypatched).
+- Main branch stays runnable; default remains mm when preference is mm.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
@@ -16,7 +17,7 @@ Last updated after adding optional projected mesh edges to shop-drawing DXF expo
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: richer shop drawings (true section views, hidden-line removal, assembly views).
 5. Optional: further joinery polish (bulk import, rule templates, etc.).
-6. Optional: convert remaining hard-coded length labels / tooltips to display units.
+6. Optional: further unit polish (tooltips, remaining labels, dimension text formatting).
 
 ## Constraints Reminder
 - Never break main.

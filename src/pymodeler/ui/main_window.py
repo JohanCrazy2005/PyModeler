@@ -353,11 +353,12 @@ class MainWindow(QMainWindow):
         try:
             export_part_shop_drawing(self.current_part, path)
             dims = summary["dimensions"]
+            unit = summary.get("display_unit", "mm")
             QMessageBox.information(
                 self,
                 "Shop Drawing",
                 f"Exported shop drawing for {self.current_part.name}.\n"
-                f"Overall: {dims['width']:.1f} × {dims['depth']:.1f} × {dims['height']:.1f}\n"
+                f"Overall: {dims['width']:.2f} × {dims['depth']:.2f} × {dims['height']:.2f} {unit}\n"
                 f"Views: top, front, right\nFile: {path}",
             )
         except Exception as exc:
