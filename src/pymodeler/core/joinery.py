@@ -210,6 +210,21 @@ class JoineryRules:
         self.validate()
         return normalized
 
+    def save_to_file(self, path: str | Path) -> None:
+        """Write the validated rule library to a JSON file."""
+        path = Path(path)
+        data = self.to_dict()
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+
+    @classmethod
+    def load_from_file(cls, path: str | Path) -> "JoineryRules":
+        """Load and validate a rule library from a JSON file."""
+        path = Path(path)
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return cls.from_dict(data)
+
     def remove_rule(self, rule_id: str) -> bool:
         """Remove rule by id. Returns True if removed."""
         before = len(self.rules)
