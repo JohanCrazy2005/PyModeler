@@ -81,6 +81,40 @@ def test_update_rule():
         store.update_rule(rid, {"name": "Other"})
 
 
+def test_duplicate_rule():
+    store = JoineryRules()
+    original = store.add_rule(
+        {
+            "name": "Base Rule",
+            "joint_type": "dowel",
+            "strength_rating": 4,
+            "min_thickness": 15.0,
+            "preferred_materials": ["wood", "composite"],
+            "fastener_diameter": 8.0,
+        }
+    )
+    rid = original["id"]
+    copy1 = store.duplicate_rule(rid)
+    assert copy1 is not None
+    assert copy1["id"] != rid
+    assert copy1["name"] == "Base Rule (copy)"
+    assert copy1["joint_type"] == "dowel"
+    assert copy1["strength_rating"] == 4
+    assert copy1["min_thickness"] == 15.0
+    assert copy1["fastener_diameter"] == 8.0
+    assert set(copy1["preferred_materials"]) == {"wood", "composite"}
+    assert len(store.rules) == 2
+
+    # second duplicate gets numbered name
+    copy2 = store.duplicate_rule(rid)
+    assert copy2 is not None
+    assert copy2["name"] == "Base Rule (copy 2)"
+    assert len(store.rules) == 3
+
+    # missing source
+    assert store.duplicate_rule("no-such-id") is None
+
+
 def test_duplicate_name_raises():
     store = JoineryRules()
     store.add_rule({"name": "Dup", "joint_type": "dowel"})

@@ -1,3 +1,4 @@
+- 2026-12-13: Joinery Rules gain duplicate support (duplicate_rule + dialog button + unique copy names). Tests green.
 - 2026-12-13: Joinery Rules gain in-dialog field editing via Edit Selected form + update_rule method. Tests green.
 - 2026-12-13: Joinery Rules gain save/load JSON persistence + Add/Remove/Reset actions in the dialog. Tests green.
 - 2026-12-13: Joinery Rules viewer/suggester dialog (filters + table) wired into Manufacturing menu. Tests green.

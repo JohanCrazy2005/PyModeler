@@ -231,6 +231,27 @@ class JoineryRules:
                 return normalized
         return None
 
+    def duplicate_rule(self, rule_id: str) -> Optional[dict]:
+        """Create a copy of an existing rule with a new id and unique name.
+
+        The copy is named \"<original> (copy)\" or \"<original> (copy N)\" if needed
+        to avoid name collisions. Returns the new rule or None if source not found.
+        """
+        original = self.get_rule(rule_id)
+        if not original:
+            return None
+        copy = dict(original)
+        # Drop id so _normalize_rule / add_rule assigns a fresh one
+        copy.pop("id", None)
+        base_name = original.get("name", "Rule")
+        candidate = f"{base_name} (copy)"
+        n = 2
+        while any(r.get("name") == candidate for r in self.rules):
+            candidate = f"{base_name} (copy {n})"
+            n += 1
+        copy["name"] = candidate
+        return self.add_rule(copy)
+
     def save_to_file(self, path: str | Path) -> None:
 
         """Write the validated rule library to a JSON file."""

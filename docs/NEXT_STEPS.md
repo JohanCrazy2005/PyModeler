@@ -1,11 +1,11 @@
 # Next Steps
 
-Last updated after adding in-dialog editing of individual Joinery Rules.
+Last updated after adding duplicate-rule support for Joinery Rules.
 
 ## Just Completed
-- JoineryRules gains `update_rule` method (validates after partial field updates).
-- JoineryRulesDialog now has an Edit Selected… button that opens a form for name, type, thicknesses, fasteners, strength, materials, etc.
-- Tests for update (including name-conflict) added; all green.
+- JoineryRules gains `duplicate_rule` method (copies fields, assigns fresh id, unique name ending in " (copy)" or " (copy N)").
+- JoineryRulesDialog now has a Duplicate Selected button.
+- Tests for duplication (including name collision handling) added; all green.
 - Main branch stays runnable.
 
 ## Immediate Next Priorities
@@ -14,7 +14,7 @@ Last updated after adding in-dialog editing of individual Joinery Rules.
 3. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 4. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 5. Optional: shop-drawing stubs / dimensioned 2D views from Part or Assembly.
-6. Optional: further joinery polish (duplicate rule, bulk import, etc.).
+6. Optional: further joinery polish (bulk import, rule templates, etc.).
 
 ## Constraints Reminder
 - Never break main.

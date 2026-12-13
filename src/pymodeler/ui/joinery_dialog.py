@@ -85,6 +85,10 @@ class JoineryRulesDialog(QDialog):
         edit_btn.clicked.connect(self._edit_selected)
         action_row.addWidget(edit_btn)
 
+        dup_btn = QPushButton("Duplicate Selected")
+        dup_btn.clicked.connect(self._duplicate_selected)
+        action_row.addWidget(dup_btn)
+
         action_row.addStretch()
 
         save_btn = QPushButton("Save\u2026")
@@ -202,6 +206,26 @@ class JoineryRulesDialog(QDialog):
                 self._refresh_suggestions()
             except Exception as exc:
                 QMessageBox.warning(self, "Edit Failed", str(exc))
+
+    def _duplicate_selected(self) -> None:
+        rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
+        if len(rows) != 1:
+            QMessageBox.information(self, "Duplicate", "Select exactly one row to duplicate.")
+            return
+        row = rows[0]
+        if not (0 <= row < len(self._row_to_id)):
+            return
+        rid = self._row_to_id[row]
+        if not rid:
+            return
+        try:
+            new_rule = self.rules.duplicate_rule(rid)
+            if new_rule:
+                self._refresh_suggestions()
+            else:
+                QMessageBox.warning(self, "Duplicate", "Could not find the selected rule.")
+        except Exception as exc:
+            QMessageBox.warning(self, "Duplicate Failed", str(exc))
 
     def _remove_selected(self) -> None:
 
