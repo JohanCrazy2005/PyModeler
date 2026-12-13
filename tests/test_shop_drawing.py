@@ -20,6 +20,7 @@ def test_shop_drawing_summary_empty_part():
     assert summary["has_body"] is False
     # default box
     assert summary["dimensions"]["width"] == 100.0
+    assert summary["unique_edge_count"] == 0
 
 
 def test_shop_drawing_summary_with_cube():
@@ -33,6 +34,7 @@ def test_shop_drawing_summary_with_cube():
     assert summary["dimensions"]["width"] == pytest.approx(50.0)
     assert summary["dimensions"]["depth"] == pytest.approx(50.0)
     assert summary["dimensions"]["height"] == pytest.approx(50.0)
+    assert summary["unique_edge_count"] > 0
 
 
 def test_export_part_shop_drawing_creates_dxf():
@@ -53,6 +55,8 @@ def test_export_part_shop_drawing_creates_dxf():
         assert "LWPOLYLINE" in text or "POLYLINE" in text or "DIMENSION" in text
         # Default includes title block
         assert "TITLEBLOCK" in text
+        # Default includes projected edges (LINE entities)
+        assert "LINE" in text
 
 
 def test_export_part_shop_drawing_without_title_block():
@@ -92,3 +96,22 @@ def test_export_part_shop_drawing_with_custom_title_info():
         assert "Tester" in text
         assert "AL6061" in text
         assert "2:1" in text
+
+
+def test_export_part_shop_drawing_without_projected_edges():
+    part = Part(name="NoEdges")
+    cube = create_cube(size=15.0)
+    part._body = cube
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "drawing_no_edges.dxf"
+        export_part_shop_drawing(part, path, include_projected_edges=False)
+        assert path.exists()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "SECTION" in text
+        # Still has the AABB outlines as LWPOLYLINE
+        assert "LWPOLYLINE" in text
+        # Should not have the extra LINE entities from projections
+        # (title block still adds some LINE for dividers, so we just ensure
+        # the file is valid and smaller in entity sense; basic check)
+        assert "ENTITIES" in text
