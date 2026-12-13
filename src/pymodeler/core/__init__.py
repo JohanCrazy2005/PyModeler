@@ -118,6 +118,12 @@ from .sheet_metal import (
     bend_table_to_csv,
     create_default_sheet_metal_rules,
 )
+from .joinery import (
+    JoineryRules,
+    JoineryValidationError,
+    validate_joinery_data,
+    create_default_joinery_rules,
+)
 from .toolpath import (
     MultiSetupProgram,
     validate_multi_setup_data,
@@ -125,13 +131,6 @@ from .toolpath import (
     ToolpathValidationError,
     validate_toolpath_data,
     create_toolpath_from_part,
-)
-from .joinery import (
-    JoineryRuleStore,
-    JoineryRuleValidationError,
-    validate_joinery_rule_data,
-    create_default_joinery_rules,
-    suggest_joinery,
 )
 
 __all__ = [
@@ -231,6 +230,10 @@ __all__ = [
     "generate_bend_table_for_rule",
     "bend_table_to_csv",
     "create_default_sheet_metal_rules",
+    "JoineryRules",
+    "JoineryValidationError",
+    "validate_joinery_data",
+    "create_default_joinery_rules",
     "NestingJob",
     "NestingValidationError",
     "validate_nesting_job_data",
@@ -243,9 +246,4 @@ __all__ = [
     "create_toolpath_from_part",
     "MultiSetupProgram",
     "validate_multi_setup_data",
-    "JoineryRuleStore",
-    "JoineryRuleValidationError",
-    "validate_joinery_rule_data",
-    "create_default_joinery_rules",
-    "suggest_joinery",
 ]
