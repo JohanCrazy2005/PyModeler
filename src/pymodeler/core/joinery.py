@@ -1,8 +1,9 @@
-"""Joinery rules for manufacturing helpers (Mozaik-inspired stub).
+"""Joinery / construction rules library (Mozaik-inspired manufacturing helper).
 
-Defines a schema-validated store of construction methods (dado, dowel, screw, tenon, etc.)
-and a simple suggestion helper that matches rules to parts by material category.
-Validated against schemas/joinery_rule.schema.json.
+A JoineryRule describes a preferred joint style (dowel, dado, confirmat, etc.)
+with thickness ranges, fastener sizes and material preferences.
+JoineryRules is a schema-validated store that can suggest rules for a given
+material category / thickness.
 """
 
 from __future__ import annotations
@@ -14,11 +15,8 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from jsonschema import Draft202012Validator
 
-from .material import MaterialStore
-from .part import Part
-
 _SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
-_JOINERY_SCHEMA_PATH = _SCHEMA_DIR / "joinery_rule.schema.json"
+_JOINERY_SCHEMA_PATH = _SCHEMA_DIR / "joinery.schema.json"
 
 with open(_JOINERY_SCHEMA_PATH, encoding="utf-8") as f:
     JOINERY_SCHEMA = json.load(f)
@@ -26,17 +24,17 @@ with open(_JOINERY_SCHEMA_PATH, encoding="utf-8") as f:
 _JOINERY_VALIDATOR = Draft202012Validator(JOINERY_SCHEMA)
 
 
-class JoineryRuleValidationError(ValueError):
-    """Raised when joinery rule data fails schema validation."""
+class JoineryValidationError(ValueError):
+    """Raised when joinery data fails schema validation."""
 
 
-def validate_joinery_rule_data(data: dict) -> None:
-    """Validate a dict against the JoineryRuleStore JSON Schema."""
+def validate_joinery_data(data: dict) -> None:
+    """Validate a dict against the JoineryRules JSON Schema."""
     errors = sorted(_JOINERY_VALIDATOR.iter_errors(data), key=lambda e: e.path)
     if errors:
         messages = [f"{list(e.path)}: {e.message}" for e in errors]
-        raise JoineryRuleValidationError(
-            "Joinery rule schema validation failed:\n" + "\n".join(messages)
+        raise JoineryValidationError(
+            "Joinery schema validation failed:\n" + "\n".join(messages)
         )
 
 
@@ -49,11 +47,121 @@ def _normalize_rule(entry: dict) -> dict:
     r = dict(entry)
     if "id" not in r or not r["id"]:
         r["id"] = _new_id()
-    r.setdefault("type", "other")
+    r.setdefault("description", "")
+    r.setdefault("preferred_materials", ["wood"])
+    r.setdefault("requires_machining", True)
+    r.setdefault("strength_rating", 3)
+    # Explicit nulls are allowed; leave thickness / fastener fields as-is
     return r
 
 
-class JoineryRuleStore:
+def create_default_joinery_rules() -> "JoineryRules":
+    """Return a store populated with a practical starter set of panel/furniture rules."""
+    defaults = [
+        {
+            "name": "18mm Dowel Joint",
+            "joint_type": "dowel",
+            "description": "Standard 8 mm dowels for 18 mm sheet goods",
+            "preferred_materials": ["wood", "composite"],
+            "min_thickness": 15.0,
+            "max_thickness": 22.0,
+            "fastener_diameter": 8.0,
+            "fastener_length": 30.0,
+            "spacing": 64.0,
+            "edge_distance": 20.0,
+            "requires_machining": True,
+            "strength_rating": 4,
+        },
+        {
+            "name": "12mm Dowel Joint",
+            "joint_type": "dowel",
+            "description": "Smaller dowels for thinner panels",
+            "preferred_materials": ["wood", "composite"],
+            "min_thickness": 9.0,
+            "max_thickness": 15.0,
+            "fastener_diameter": 6.0,
+            "fastener_length": 25.0,
+            "spacing": 50.0,
+            "edge_distance": 15.0,
+            "requires_machining": True,
+            "strength_rating": 3,
+        },
+        {
+            "name": "Through Dado",
+            "joint_type": "dado",
+            "description": "Full-width dado for shelf / partition intersections",
+            "preferred_materials": ["wood", "composite"],
+            "min_thickness": 12.0,
+            "max_thickness": 30.0,
+            "requires_machining": True,
+            "strength_rating": 4,
+        },
+        {
+            "name": "Rabbet Edge",
+            "joint_type": "rabbet",
+            "description": "Simple rabbet for back panels or box corners",
+            "preferred_materials": ["wood", "composite"],
+            "min_thickness": 6.0,
+            "max_thickness": 25.0,
+            "requires_machining": True,
+            "strength_rating": 2,
+        },
+        {
+            "name": "Confirmat Screw",
+            "joint_type": "confirmat",
+            "description": "Confirmat (Euro screw) for particleboard / MDF cabinets",
+            "preferred_materials": ["composite", "wood"],
+            "min_thickness": 15.0,
+            "max_thickness": 25.0,
+            "fastener_diameter": 7.0,
+            "fastener_length": 50.0,
+            "spacing": 80.0,
+            "edge_distance": 25.0,
+            "requires_machining": True,
+            "strength_rating": 4,
+        },
+        {
+            "name": "Cam Lock Knock-Down",
+            "joint_type": "cam_lock",
+            "description": "Cam + dowel knockdown for flat-pack furniture",
+            "preferred_materials": ["wood", "composite"],
+            "min_thickness": 15.0,
+            "max_thickness": 22.0,
+            "fastener_diameter": 15.0,
+            "requires_machining": True,
+            "strength_rating": 3,
+        },
+        {
+            "name": "Pocket Screw",
+            "joint_type": "pocket_screw",
+            "description": "Kreg-style pocket screws for face frames and solid wood",
+            "preferred_materials": ["wood"],
+            "min_thickness": 12.0,
+            "max_thickness": 40.0,
+            "fastener_diameter": 4.0,
+            "fastener_length": 32.0,
+            "spacing": 100.0,
+            "edge_distance": 20.0,
+            "requires_machining": False,
+            "strength_rating": 3,
+        },
+        {
+            "name": "Biscuit Joint",
+            "joint_type": "biscuit",
+            "description": "No. 20 biscuits for panel alignment and light strength",
+            "preferred_materials": ["wood"],
+            "min_thickness": 12.0,
+            "max_thickness": 30.0,
+            "fastener_diameter": 4.0,
+            "spacing": 100.0,
+            "requires_machining": True,
+            "strength_rating": 2,
+        },
+    ]
+    return JoineryRules(name="Default Joinery Rules", rules=defaults)
+
+
+class JoineryRules:
     """Schema-compliant library of joinery / construction rules."""
 
     def __init__(
@@ -69,6 +177,9 @@ class JoineryRuleStore:
         self.metadata = metadata or {}
         self.validate()
 
+    def validate(self) -> None:
+        validate_joinery_data(self.to_dict())
+
     def to_dict(self) -> dict:
         data: dict[str, Any] = {
             "id": self.id,
@@ -76,164 +187,118 @@ class JoineryRuleStore:
             "rules": list(self.rules),
         }
         if self.metadata:
-            data["metadata"] = self.metadata
+            data["metadata"] = dict(self.metadata)
         return data
 
-    def validate(self) -> None:
-        validate_joinery_rule_data(self.to_dict())
-
     @classmethod
-    def from_dict(cls, data: dict) -> "JoineryRuleStore":
-        validate_joinery_rule_data(data)
+    def from_dict(cls, data: dict) -> "JoineryRules":
+        validate_joinery_data(data)
         return cls(
             name=data.get("name", "Joinery Rules"),
-            rules=data.get("rules", []),
+            rules=data.get("rules"),
             metadata=data.get("metadata"),
             id=data.get("id"),
         )
 
-    def names(self) -> List[str]:
-        return [r["name"] for r in self.rules]
+    def add_rule(self, rule: dict) -> dict:
+        """Add a rule (normalized + validated). Raises on duplicate name."""
+        name = rule.get("name")
+        if name and any(r.get("name") == name for r in self.rules):
+            raise JoineryValidationError(f"Rule with name '{name}' already exists")
+        normalized = _normalize_rule(rule)
+        self.rules.append(normalized)
+        self.validate()
+        return normalized
 
-    def get(self, name_or_id: str) -> Optional[dict]:
-        """Return the first rule matching name or id, or None."""
+    def remove_rule(self, rule_id: str) -> bool:
+        """Remove rule by id. Returns True if removed."""
+        before = len(self.rules)
+        self.rules = [r for r in self.rules if r.get("id") != rule_id]
+        if len(self.rules) < before:
+            self.validate()
+            return True
+        return False
+
+    def get_rule(self, rule_id: str) -> Optional[dict]:
         for r in self.rules:
-            if r.get("name") == name_or_id or r.get("id") == name_or_id:
+            if r.get("id") == rule_id:
                 return r
         return None
 
-    def add(
-        self,
-        name: str,
-        type: str = "other",
-        *,
-        depth: Optional[float] = None,
-        width_or_diameter: Optional[float] = None,
-        spacing: Optional[float] = None,
-        edge_offset: Optional[float] = None,
-        material_categories: Optional[List[str]] = None,
-        comment: Optional[str] = None,
-        metadata: Optional[dict] = None,
-        id: Optional[str] = None,
-    ) -> dict:
-        """Add a joinery rule. Returns the created rule dict."""
-        if any(r["name"] == name for r in self.rules):
-            raise JoineryRuleValidationError(f"Joinery rule name already exists: {name}")
-        entry: dict[str, Any] = {
-            "id": id or _new_id(),
-            "name": name,
-            "type": type,
-        }
-        if depth is not None:
-            entry["depth"] = float(depth)
-        if width_or_diameter is not None:
-            entry["width_or_diameter"] = float(width_or_diameter)
-        if spacing is not None:
-            entry["spacing"] = float(spacing)
-        if edge_offset is not None:
-            entry["edge_offset"] = float(edge_offset)
-        if material_categories is not None:
-            entry["material_categories"] = list(material_categories)
-        if comment is not None:
-            entry["comment"] = comment
-        if metadata:
-            entry["metadata"] = metadata
-        entry = _normalize_rule(entry)
-        self.rules.append(entry)
-        self.validate()
-        return entry
-
-    def remove(self, name_or_id: str) -> bool:
-        """Remove rule by name or id. Returns True if removed."""
-        for i, r in enumerate(self.rules):
-            if r.get("name") == name_or_id or r.get("id") == name_or_id:
-                del self.rules[i]
-                self.validate()
-                return True
-        return False
-
-    def __len__(self) -> int:
-        return len(self.rules)
-
-    def __repr__(self) -> str:
-        return f"<JoineryRuleStore id={self.id!r} name={self.name!r} count={len(self.rules)}>"
-
-
-def create_default_joinery_rules() -> JoineryRuleStore:
-    """Return a small starter library of common cabinet/furniture joinery rules."""
-    store = JoineryRuleStore(name="Default Joinery Rules")
-    store.add(
-        "Standard Dado 6mm",
-        type="dado",
-        depth=6.0,
-        width_or_diameter=6.0,
-        material_categories=["wood", "composite"],
-        comment="Common shelf dado in 18mm stock",
-    )
-    store.add(
-        "Dowel 8mm @ 64mm",
-        type="dowel",
-        depth=12.0,
-        width_or_diameter=8.0,
-        spacing=64.0,
-        edge_offset=32.0,
-        material_categories=["wood"],
-        comment="Typical dowel spacing for face frames / panels",
-    )
-    store.add(
-        "Confirmat Screw 7mm",
-        type="screw",
-        depth=20.0,
-        width_or_diameter=7.0,
-        spacing=100.0,
-        edge_offset=50.0,
-        material_categories=["wood", "composite"],
-        comment="Knock-down fastener common in frameless cabinets",
-    )
-    store.add(
-        "Mortise & Tenon Stub",
-        type="tenon",
-        depth=15.0,
-        width_or_diameter=8.0,
-        material_categories=["wood"],
-        comment="Simple tenon depth/width placeholder",
-    )
-    return store
-
-
-def suggest_joinery(
-    part_a: Part,
-    part_b: Part,
-    rule_store: Optional[JoineryRuleStore] = None,
-    material_store: Optional[MaterialStore] = None,
-) -> List[dict]:
-    """Suggest applicable joinery rules for a pair of parts (stub).
-
-    Matches rules whose material_categories overlap with either part's material
-    category (resolved via MaterialStore when possible). Returns matching rule dicts.
-    This is a lightweight helper; full geometric edge detection is future work.
-    """
-    if rule_store is None:
-        rule_store = create_default_joinery_rules()
-
-    def _category(part: Part) -> Optional[str]:
-        mat = part.material
-        if isinstance(mat, dict):
-            return mat.get("category")
-        if isinstance(mat, str) and material_store is not None:
-            found = material_store.get(mat)
-            if found:
-                return found.get("category")
+    def get_rule_by_name(self, name: str) -> Optional[dict]:
+        for r in self.rules:
+            if r.get("name") == name:
+                return r
         return None
 
-    cat_a = _category(part_a)
-    cat_b = _category(part_b)
-    categories = {c for c in (cat_a, cat_b) if c}
+    def suggest(
+        self,
+        material_category: Optional[str] = None,
+        thickness: Optional[float] = None,
+        joint_type: Optional[str] = None,
+        limit: int = 10,
+    ) -> List[dict]:
+        """Return rules that match the given filters, ordered by strength_rating desc.
 
-    suggestions = []
-    for rule in rule_store.rules:
-        preferred = set(rule.get("material_categories") or [])
-        # Match if no preferred categories, or overlap, or no known part categories
-        if not preferred or preferred.intersection(categories) or not categories:
-            suggestions.append(dict(rule))
-    return suggestions
+        - material_category: one of wood/metal/plastic/composite/other
+        - thickness: stock thickness in mm; rule must contain it in [min, max]
+        - joint_type: exact match on joint_type enum
+        """
+        candidates: List[dict] = []
+        for r in self.rules:
+            if joint_type and r.get("joint_type") != joint_type:
+                continue
+            preferred = r.get("preferred_materials") or []
+            if material_category and preferred and material_category not in preferred:
+                continue
+            if thickness is not None:
+                min_t = r.get("min_thickness")
+                max_t = r.get("max_thickness")
+                if min_t is not None and thickness < min_t:
+                    continue
+                if max_t is not None and thickness > max_t:
+                    continue
+            candidates.append(r)
+
+        candidates.sort(key=lambda x: x.get("strength_rating", 0), reverse=True)
+        return candidates[:limit]
+
+    def suggest_for_material(
+        self,
+        material: Optional[dict] = None,
+        material_store: Optional[Any] = None,
+        material_id_or_name: Optional[str] = None,
+        thickness_override: Optional[float] = None,
+        limit: int = 10,
+    ) -> List[dict]:
+        """Convenience wrapper that extracts category + thickness from a material dict
+        or from a MaterialStore lookup.
+        """
+        category: Optional[str] = None
+        thickness: Optional[float] = thickness_override
+
+        mat = material
+        if mat is None and material_store is not None and material_id_or_name:
+            # Duck-type MaterialStore
+            getter = getattr(material_store, "get_material", None) or getattr(
+                material_store, "get", None
+            )
+            if callable(getter):
+                mat = getter(material_id_or_name)
+            if mat is None:
+                # try by name
+                for m in getattr(material_store, "materials", []) or []:
+                    if m.get("id") == material_id_or_name or m.get("name") == material_id_or_name:
+                        mat = m
+                        break
+
+        if isinstance(mat, dict):
+            category = mat.get("category")
+            if thickness is None:
+                thickness = mat.get("thickness")
+
+        return self.suggest(
+            material_category=category,
+            thickness=thickness,
+            limit=limit,
+        )
