@@ -51,6 +51,7 @@ Mark items as they are completed and tested.
 - [x] Joinery rules library (schema + defaults + material/thickness suggestion)
 - [x] Joinery Rules viewer / suggester dialog (Manufacturing menu)
 - [x] Joinery Rules persistence (save/load JSON) + simple add/remove in dialog
+- [x] Joinery Rules in-dialog editing of individual rule fields
 
 ## Phase 3 – Viewport & Interaction
 - [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing

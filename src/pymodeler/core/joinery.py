@@ -210,7 +210,29 @@ class JoineryRules:
         self.validate()
         return normalized
 
+    def update_rule(self, rule_id: str, updates: dict) -> Optional[dict]:
+        """Update an existing rule by id with the given field changes.
+        Validates the whole store after update. Returns the updated rule or None.
+        """
+        for i, r in enumerate(self.rules):
+            if r.get("id") == rule_id:
+                updated = dict(r)
+                updated.update(updates)
+                # preserve id
+                updated["id"] = rule_id
+                # re-normalize (ensures defaults, but won't overwrite existing)
+                normalized = _normalize_rule(updated)
+                # check for name conflict with others
+                name = normalized.get("name")
+                if name and any(other.get("name") == name and other.get("id") != rule_id for other in self.rules):
+                    raise JoineryValidationError(f"Rule with name '{name}' already exists")
+                self.rules[i] = normalized
+                self.validate()
+                return normalized
+        return None
+
     def save_to_file(self, path: str | Path) -> None:
+
         """Write the validated rule library to a JSON file."""
         path = Path(path)
         data = self.to_dict()

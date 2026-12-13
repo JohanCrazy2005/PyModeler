@@ -44,6 +44,43 @@ def test_add_and_remove_rule():
     assert store.remove_rule("nonexistent") is False
 
 
+def test_update_rule():
+    store = JoineryRules()
+    rule = store.add_rule(
+        {
+            "name": "Original",
+            "joint_type": "dowel",
+            "strength_rating": 3,
+            "min_thickness": 10.0,
+        }
+    )
+    rid = rule["id"]
+    updated = store.update_rule(
+        rid,
+        {
+            "name": "Updated Name",
+            "strength_rating": 5,
+            "fastener_diameter": 8.0,
+            "preferred_materials": ["composite"],
+        },
+    )
+    assert updated is not None
+    assert updated["name"] == "Updated Name"
+    assert updated["strength_rating"] == 5
+    assert updated["fastener_diameter"] == 8.0
+    assert "composite" in updated["preferred_materials"]
+    assert updated["min_thickness"] == 10.0  # preserved
+    assert store.get_rule(rid)["name"] == "Updated Name"
+
+    # nonexistent
+    assert store.update_rule("nope", {"name": "x"}) is None
+
+    # duplicate name conflict
+    store.add_rule({"name": "Other", "joint_type": "dado"})
+    with pytest.raises(JoineryValidationError, match="already exists"):
+        store.update_rule(rid, {"name": "Other"})
+
+
 def test_duplicate_name_raises():
     store = JoineryRules()
     store.add_rule({"name": "Dup", "joint_type": "dowel"})

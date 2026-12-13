@@ -1,3 +1,4 @@
+- 2026-12-13: Joinery Rules gain in-dialog field editing via Edit Selected form + update_rule method. Tests green.
 - 2026-12-13: Joinery Rules gain save/load JSON persistence + Add/Remove/Reset actions in the dialog. Tests green.
 - 2026-12-13: Joinery Rules viewer/suggester dialog (filters + table) wired into Manufacturing menu. Tests green.
 - 2026-12-13: JoineryRules manufacturing helper (schema + default panel/furniture rules + material/thickness suggestion API). Tests green.

@@ -1,12 +1,11 @@
 # Next Steps
 
-Last updated after adding save/load persistence + simple add/remove for Joinery Rules.
+Last updated after adding in-dialog editing of individual Joinery Rules.
 
 ## Just Completed
-- JoineryRules gains `save_to_file` / `load_from_file` (JSON, schema-validated).
-- JoineryRulesDialog now has Add Rule…, Remove Selected, Save…, Load…, Reset to Defaults buttons.
-- Selected rules can be removed; new rules added via simple prompts.
-- Tests for round-trip save/load and dialog instantiation updated; all green.
+- JoineryRules gains `update_rule` method (validates after partial field updates).
+- JoineryRulesDialog now has an Edit Selected… button that opens a form for name, type, thicknesses, fasteners, strength, materials, etc.
+- Tests for update (including name-conflict) added; all green.
 - Main branch stays runnable.
 
 ## Immediate Next Priorities
@@ -15,7 +14,7 @@ Last updated after adding save/load persistence + simple add/remove for Joinery 
 3. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 4. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 5. Optional: shop-drawing stubs / dimensioned 2D views from Part or Assembly.
-6. Optional: richer in-dialog editing of individual joinery rule fields (instead of add/remove only).
+6. Optional: further joinery polish (duplicate rule, bulk import, etc.).
 
 ## Constraints Reminder
 - Never break main.

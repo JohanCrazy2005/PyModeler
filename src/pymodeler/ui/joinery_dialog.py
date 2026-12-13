@@ -3,7 +3,7 @@
 Displays the joinery rule library and lets the user filter
 suggestions by material category and stock thickness.
 Supports save / load of user-edited rule libraries as JSON,
-plus simple add / remove / reset.
+plus simple add / remove / edit / reset.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Optional
 
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -20,13 +21,16 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+
 
 from pymodeler.core.joinery import JoineryRules, create_default_joinery_rules
 
@@ -76,6 +80,10 @@ class JoineryRulesDialog(QDialog):
         remove_btn = QPushButton("Remove Selected")
         remove_btn.clicked.connect(self._remove_selected)
         action_row.addWidget(remove_btn)
+
+        edit_btn = QPushButton("Edit Selected…")
+        edit_btn.clicked.connect(self._edit_selected)
+        action_row.addWidget(edit_btn)
 
         action_row.addStretch()
 
@@ -174,7 +182,29 @@ class JoineryRulesDialog(QDialog):
         except Exception as exc:
             QMessageBox.warning(self, "Add Failed", str(exc))
 
+    def _edit_selected(self) -> None:
+        rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
+        if len(rows) != 1:
+            QMessageBox.information(self, "Edit", "Select exactly one row to edit.")
+            return
+        row = rows[0]
+        if not (0 <= row < len(self._row_to_id)):
+            return
+        rid = self._row_to_id[row]
+        rule = self.rules.get_rule(rid) if rid else None
+        if not rule:
+            return
+        dlg = _RuleEditDialog(self, rule)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            updates = dlg.get_updates()
+            try:
+                self.rules.update_rule(rid, updates)
+                self._refresh_suggestions()
+            except Exception as exc:
+                QMessageBox.warning(self, "Edit Failed", str(exc))
+
     def _remove_selected(self) -> None:
+
         rows = sorted({idx.row() for idx in self.table.selectedIndexes()}, reverse=True)
         if not rows:
             QMessageBox.information(self, "Remove", "Select one or more rows first.")
@@ -234,3 +264,129 @@ def show_joinery_rules_dialog(parent: Optional[QWidget] = None) -> None:
     """Convenience launcher."""
     dlg = JoineryRulesDialog(parent)
     dlg.exec()
+
+
+class _RuleEditDialog(QDialog):
+    """Simple form to edit the main fields of a single joinery rule."""
+
+    JOINT_TYPES = [
+        "dowel", "dado", "rabbet", "biscuit", "confirmat",
+        "cam_lock", "pocket_screw", "screw", "other",
+    ]
+    MATERIALS = ["wood", "composite", "metal", "plastic", "other"]
+
+    def __init__(self, parent: Optional[QWidget], rule: dict) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(f"Edit Rule: {rule.get('name', '')}")
+        self.resize(420, 480)
+        self._original = dict(rule)
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+
+        self.name_edit = QLineEdit(rule.get("name", ""))
+        form.addRow("Name:", self.name_edit)
+
+        self.type_combo = QComboBox()
+        self.type_combo.addItems(self.JOINT_TYPES)
+        jt = rule.get("joint_type", "other")
+        if jt in self.JOINT_TYPES:
+            self.type_combo.setCurrentText(jt)
+        form.addRow("Joint type:", self.type_combo)
+
+        self.desc_edit = QLineEdit(rule.get("description", ""))
+        form.addRow("Description:", self.desc_edit)
+
+        self.min_thick = QDoubleSpinBox()
+        self.min_thick.setRange(0.0, 200.0)
+        self.min_thick.setSpecialValueText("(none)")
+        self.min_thick.setValue(rule.get("min_thickness") or 0.0)
+        self.min_thick.setSuffix(" mm")
+        form.addRow("Min thickness:", self.min_thick)
+
+        self.max_thick = QDoubleSpinBox()
+        self.max_thick.setRange(0.0, 200.0)
+        self.max_thick.setSpecialValueText("(none)")
+        self.max_thick.setValue(rule.get("max_thickness") or 0.0)
+        self.max_thick.setSuffix(" mm")
+        form.addRow("Max thickness:", self.max_thick)
+
+        self.dia = QDoubleSpinBox()
+        self.dia.setRange(0.0, 100.0)
+        self.dia.setSpecialValueText("(none)")
+        self.dia.setValue(rule.get("fastener_diameter") or 0.0)
+        self.dia.setSuffix(" mm")
+        form.addRow("Fastener Ø:", self.dia)
+
+        self.length = QDoubleSpinBox()
+        self.length.setRange(0.0, 300.0)
+        self.length.setSpecialValueText("(none)")
+        self.length.setValue(rule.get("fastener_length") or 0.0)
+        self.length.setSuffix(" mm")
+        form.addRow("Fastener length:", self.length)
+
+        self.spacing = QDoubleSpinBox()
+        self.spacing.setRange(0.0, 500.0)
+        self.spacing.setSpecialValueText("(none)")
+        self.spacing.setValue(rule.get("spacing") or 0.0)
+        self.spacing.setSuffix(" mm")
+        form.addRow("Spacing:", self.spacing)
+
+        self.edge = QDoubleSpinBox()
+        self.edge.setRange(0.0, 200.0)
+        self.edge.setSpecialValueText("(none)")
+        self.edge.setValue(rule.get("edge_distance") or 0.0)
+        self.edge.setSuffix(" mm")
+        form.addRow("Edge distance:", self.edge)
+
+        self.strength = QSpinBox()
+        self.strength.setRange(1, 5)
+        self.strength.setValue(int(rule.get("strength_rating", 3)))
+        form.addRow("Strength (1-5):", self.strength)
+
+        self.machining = QCheckBox("Requires machining")
+        self.machining.setChecked(bool(rule.get("requires_machining", True)))
+        form.addRow(self.machining)
+
+        # Preferred materials as multi-select checkboxes
+        mats_layout = QHBoxLayout()
+        self.mat_checks = {}
+        preferred = set(rule.get("preferred_materials") or [])
+        for m in self.MATERIALS:
+            cb = QCheckBox(m)
+            cb.setChecked(m in preferred)
+            self.mat_checks[m] = cb
+            mats_layout.addWidget(cb)
+        form.addRow("Materials:", mats_layout)
+
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def get_updates(self) -> dict:
+        def none_if_zero(spin: QDoubleSpinBox) -> Optional[float]:
+            v = spin.value()
+            return None if v <= 0 else v
+
+        preferred = [m for m, cb in self.mat_checks.items() if cb.isChecked()]
+        return {
+            "name": self.name_edit.text().strip(),
+            "joint_type": self.type_combo.currentText(),
+            "description": self.desc_edit.text().strip(),
+            "min_thickness": none_if_zero(self.min_thick),
+            "max_thickness": none_if_zero(self.max_thick),
+            "fastener_diameter": none_if_zero(self.dia),
+            "fastener_length": none_if_zero(self.length),
+            "spacing": none_if_zero(self.spacing),
+            "edge_distance": none_if_zero(self.edge),
+            "strength_rating": self.strength.value(),
+            "requires_machining": self.machining.isChecked(),
+            "preferred_materials": preferred or ["wood"],
+        }
+
+
