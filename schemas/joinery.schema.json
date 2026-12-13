@@ -1,1 +1,125 @@
-PLACEHOLDER
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/joinery.schema.json",
+  "title": "JoineryRules",
+  "description": "Library of joinery / construction rules for panel and furniture work (Mozaik-inspired). Rules describe preferred fasteners, dados, dowels, etc. and can be suggested by material category or thickness.",
+  "type": "object",
+  "required": ["rules"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional store identifier"
+    },
+    "name": {
+      "type": "string",
+      "default": "Joinery Rules",
+      "description": "Human-readable name for the rule library"
+    },
+    "rules": {
+      "type": "array",
+      "description": "List of joinery rule definitions",
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "required": ["name", "joint_type"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Display name, e.g. '18mm Dowel Joint'"
+        },
+        "joint_type": {
+          "type": "string",
+          "enum": [
+            "dowel",
+            "dado",
+            "rabbet",
+            "mortise_tenon",
+            "biscuit",
+            "screw",
+            "confirmat",
+            "knockdown",
+            "cam_lock",
+            "pocket_screw",
+            "other"
+          ],
+          "description": "Primary joint / fastener category"
+        },
+        "description": {
+          "type": "string",
+          "default": "",
+          "description": "Optional human-readable notes"
+        },
+        "preferred_materials": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["wood", "metal", "plastic", "composite", "other"]
+          },
+          "default": ["wood"],
+          "description": "Material categories this rule is intended for"
+        },
+        "min_thickness": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Minimum stock thickness (mm) for which the rule is suitable; null = no minimum"
+        },
+        "max_thickness": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Maximum stock thickness (mm); null = no maximum"
+        },
+        "fastener_diameter": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Primary fastener / dowel diameter in mm"
+        },
+        "fastener_length": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Typical fastener length in mm"
+        },
+        "spacing": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Recommended centre-to-centre spacing in mm"
+        },
+        "edge_distance": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Recommended minimum distance from edge in mm"
+        },
+        "requires_machining": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the joint typically needs CNC or dedicated machining"
+        },
+        "strength_rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 3,
+          "description": "Relative strength 1 (light) to 5 (structural)"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}
