@@ -1,3 +1,4 @@
+- 2026-12-13: Shop-drawing DXF gains optional projected mesh edges (orthographic wireframe LINEs on views). Tests green.
 - 2026-12-13: Shop-drawing DXF gains optional basic title block (part, date, scale, drawn-by, units). Tests green.
 - 2026-12-13: Shop-drawing stub landed (export_part_shop_drawing: three orthographic views + overall dims as DXF; Manufacturing menu). Tests green.
 - 2026-12-13: Display unit preference (mm/in) extended to ContourFlangeDialog, ToolpathPreviewDialog lengths, JoineryRulesDialog (filter + table + edit form), and MainWindow status bar. Helpers + tests added.
