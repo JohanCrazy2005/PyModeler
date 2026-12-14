@@ -13,33 +13,23 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Sequence
 
 from pymodeler.core.mesh import Mesh
 
 
-def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
-    """Export a Mesh as a minimal faceted STEP file (AP214-style stub).
+def _generate_step_lines(mesh: Mesh) -> list[str]:
+    """Build the list of STEP lines for the given mesh.
 
-    Writes ISO-10303-21 clear text containing:
-    - Standard header
-    - Product / shape definition
-    - CARTESIAN_POINT for every vertex
-    - Simple FACE / POLY_LOOP style entries for each triangular face
-
-    The result is a documented stub suitable for round-trip testing and
-    later replacement by a real kernel-backed exporter.
+    Units are always millimeters (the project base unit). A note is
+    included in the FILE_DESCRIPTION so importers can see the intent.
     """
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
     name = mesh.name or "PyModelerMesh"
 
     lines: list[str] = [
         "ISO-10303-21;",
         "HEADER;",
-        "FILE_DESCRIPTION(('PyModeler faceted STEP stub'),'2;1');",
+        "FILE_DESCRIPTION(('PyModeler faceted STEP stub','Units: millimeters'),'2;1');",
         f"FILE_NAME('{name}','{now}',('PyModeler'),('PyModeler'),'PyModeler step stub','PyModeler','');",
         "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));",
         "ENDSEC;",
@@ -121,15 +111,31 @@ def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
         "ENDSEC;",
         "END-ISO-10303-21;",
     ]
+    return lines
 
+
+def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
+    """Export a Mesh as a minimal faceted STEP file (AP214-style stub).
+
+    Writes ISO-10303-21 clear text containing:
+    - Standard header (includes units note: millimeters)
+    - Product / shape definition
+    - CARTESIAN_POINT for every vertex
+    - Simple FACE / POLY_LOOP style entries for each triangular face
+
+    The result is a documented stub suitable for round-trip testing and
+    later replacement by a real kernel-backed exporter.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = _generate_step_lines(mesh)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def export_mesh_to_step_str(mesh: Mesh) -> str:
-    """Convenience: return the STEP content as a string (for tests)."""
-    from io import StringIO
+    """Return the STEP content as a string (useful for tests / previews).
 
-    # Re-use the writer logic by writing to a temp path is overkill;
-    # duplicate the generation briefly for the string helper.
-    # For simplicity we call the file version and read it back in tests.
-    raise NotImplementedError("Use export_mesh_to_step; string helper is optional")
+    Same content as ``export_mesh_to_step`` would write to disk.
+    """
+    lines = _generate_step_lines(mesh)
+    return "\n".join(lines) + "\n"

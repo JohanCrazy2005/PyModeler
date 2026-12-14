@@ -1,12 +1,13 @@
 # Next Steps
 
-Last updated after adding unit-aware dimension text formatting to shop drawings.
+Last updated after improving the faceted STEP writer with a units note and string helper.
 
 ## Just Completed
-- Shop-drawing DXF linear dimensions now include explicit unit suffixes via text overrides (e.g. "50 mm" or "1 in").
-- New helper `_format_dim_text` applies sensible precision (integer/1-decimal for mm, up to 3 decimals stripped for inches).
-- Tests verify the formatted text appears in the exported DXF for both mm and inches.
-- Main branch stays runnable; existing unit scaling of geometry remains unchanged.
+- STEP exporter refactored: shared `_generate_step_lines` used by both file and string paths.
+- `export_mesh_to_step_str` now implemented (returns identical content).
+- FILE_DESCRIPTION now includes an explicit "Units: millimeters" note (project base unit).
+- Tests cover the string helper and the units note; all green.
+- Main branch stays runnable.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.

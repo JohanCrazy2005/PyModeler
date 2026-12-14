@@ -2,10 +2,8 @@
 
 from pathlib import Path
 
-import pytest
-
 from pymodeler.core.mesh import Mesh
-from pymodeler.io.step import export_mesh_to_step
+from pymodeler.io.step import export_mesh_to_step, export_mesh_to_step_str
 
 
 def _cube_mesh() -> Mesh:
@@ -41,6 +39,7 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
     assert text.startswith("ISO-10303-21;")
     assert "END-ISO-10303-21;" in text
     assert "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));" in text
+    assert "Units: millimeters" in text
     assert "CARTESIAN_POINT" in text
     assert "FACE" in text
     assert "MANIFOLD_SOLID_BREP" in text
@@ -48,6 +47,22 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
     assert text.count("CARTESIAN_POINT") == 8
     # 12 triangular faces
     assert text.count("FACE(") >= 12
+
+
+def test_export_mesh_to_step_str_matches_file(tmp_path: Path):
+    mesh = _cube_mesh()
+    content = export_mesh_to_step_str(mesh)
+    assert content.startswith("ISO-10303-21;")
+    assert "Units: millimeters" in content
+    assert content.count("CARTESIAN_POINT") == 8
+
+    out = tmp_path / "cube.stp"
+    export_mesh_to_step(mesh, out)
+    file_text = out.read_text(encoding="utf-8")
+    # Timestamps differ by a fraction of a second, so compare structure only
+    assert file_text.startswith("ISO-10303-21;")
+    assert "CARTESIAN_POINT" in file_text
+    assert content.count("FACE(") == file_text.count("FACE(")
 
 
 def test_export_empty_mesh_does_not_crash(tmp_path: Path):
@@ -62,3 +77,8 @@ def test_export_empty_mesh_does_not_crash(tmp_path: Path):
     text = out.read_text(encoding="utf-8")
     assert text.startswith("ISO-10303-21;")
     assert "CARTESIAN_POINT" in text
+    assert "Units: millimeters" in text
+
+    # String helper also works
+    s = export_mesh_to_step_str(mesh)
+    assert "CARTESIAN_POINT" in s
