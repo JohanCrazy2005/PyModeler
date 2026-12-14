@@ -63,6 +63,7 @@ Mark items as they are completed and tested.
 - [x] Display unit preference (mm/in) applied to Contour Flange dialog, Toolpath preview lengths, Joinery rules thickness/labels, and MainWindow status bar
 - [x] Toolpath preview feed rate respects display units (mm/min ↔ in/min)
 - [x] Toolpath preview plunge feed rate respects display units (mm/min ↔ in/min)
+- [x] Toolpath preview spindle speed (RPM) + safe-Z (display-unit aware)
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
