@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from pymodeler.core.mesh import Mesh
-from pymodeler.io.step import export_mesh_to_step, export_mesh_to_step_str
+from pymodeler.io.step import export_mesh_to_step, export_mesh_to_step_str, choose_mesh_for_step_export
 
 
 def _cube_mesh() -> Mesh:
@@ -86,3 +86,34 @@ def test_export_empty_mesh_does_not_crash(tmp_path: Path):
     # String helper also works
     s = export_mesh_to_step_str(mesh)
     assert "CARTESIAN_POINT" in s
+
+
+def test_choose_mesh_prefers_part_body():
+    part_body = _cube_mesh()
+    part_body.name = "PartBody"
+    viewport = Mesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]], faces=[[0, 1, 2]], name="Viewport")
+    fallback = Mesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]], faces=[[0, 1, 2]], name="Fallback")
+
+    mesh, label = choose_mesh_for_step_export(part_body, viewport, fallback)
+    assert mesh is part_body
+    assert "part body" in label
+    assert "PartBody" in label
+
+
+def test_choose_mesh_falls_back_to_viewport():
+    viewport = _cube_mesh()
+    viewport.name = "Active"
+    fallback = Mesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]], faces=[[0, 1, 2]], name="Fallback")
+
+    mesh, label = choose_mesh_for_step_export(None, viewport, fallback)
+    assert mesh is viewport
+    assert "active mesh" in label
+
+
+def test_choose_mesh_uses_fallback_when_nothing_else():
+    fallback = _cube_mesh()
+    fallback.name = "Sample"
+
+    mesh, label = choose_mesh_for_step_export(None, None, fallback)
+    assert mesh is fallback
+    assert label == "sample cube"
