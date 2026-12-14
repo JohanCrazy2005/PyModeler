@@ -25,8 +25,6 @@ def test_shop_drawing_summary_empty_part():
 
 def test_shop_drawing_summary_with_cube():
     part = Part(name="CubePart")
-    # Force a body by attaching a dummy mesh via recompute path is hard;
-    # just set the cached body for the test.
     cube = create_cube(size=50.0, name="cube")
     part._body = cube
     summary = shop_drawing_summary(part)
@@ -48,14 +46,10 @@ def test_export_part_shop_drawing_creates_dxf():
         assert path.exists()
         text = path.read_text(encoding="utf-8", errors="replace")
         assert "SHOP" in text.upper() or "TOP" in text or "FRONT" in text
-        # Basic DXF structure
         assert "SECTION" in text
         assert "ENTITIES" in text
-        # Dimension or view entities present
         assert "LWPOLYLINE" in text or "POLYLINE" in text or "DIMENSION" in text
-        # Default includes title block
         assert "TITLEBLOCK" in text
-        # Default includes projected edges (LINE entities)
         assert "LINE" in text
 
 
@@ -71,7 +65,6 @@ def test_export_part_shop_drawing_without_title_block():
         text = path.read_text(encoding="utf-8", errors="replace")
         assert "SECTION" in text
         assert "ENTITIES" in text
-        # Layer name must not appear when title block is disabled
         assert "TITLEBLOCK" not in text
 
 
@@ -109,20 +102,15 @@ def test_export_part_shop_drawing_without_projected_edges():
         assert path.exists()
         text = path.read_text(encoding="utf-8", errors="replace")
         assert "SECTION" in text
-        # Still has the AABB outlines as LWPOLYLINE
         assert "LWPOLYLINE" in text
-        # Should not have the extra LINE entities from projections
-        # (title block still adds some LINE for dividers, so we just ensure
-        # the file is valid and smaller in entity sense; basic check)
         assert "ENTITIES" in text
 
 
 def test_shop_drawing_summary_display_units_inches(monkeypatch):
-    """When display unit is inches, summary reports scaled dimensions."""
     import pymodeler.io.shop_drawing as sd
     monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
     part = Part(name="InchPart")
-    cube = create_cube(size=25.4)  # exactly 1 inch
+    cube = create_cube(size=25.4)
     part._body = cube
     summary = shop_drawing_summary(part)
     assert summary["display_unit"] == "in"
@@ -131,7 +119,6 @@ def test_shop_drawing_summary_display_units_inches(monkeypatch):
 
 
 def test_export_part_shop_drawing_dimension_text_includes_units():
-    """Dimension texts in the DXF should include the unit suffix."""
     part = Part(name="DimUnits")
     cube = create_cube(size=50.0)
     part._body = cube
@@ -140,16 +127,14 @@ def test_export_part_shop_drawing_dimension_text_includes_units():
         path = Path(tmp) / "dims.dxf"
         export_part_shop_drawing(part, path)
         text = path.read_text(encoding="utf-8", errors="replace")
-        # Default unit is mm; dimension override text should appear
         assert "50 mm" in text or "50mm" in text or "50.0 mm" in text
 
 
 def test_export_part_shop_drawing_dimension_text_inches(monkeypatch):
-    """When display unit is inches, dimension texts should show inch values."""
     import pymodeler.io.shop_drawing as sd
     monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
     part = Part(name="InchDims")
-    cube = create_cube(size=25.4)  # 1 inch
+    cube = create_cube(size=25.4)
     part._body = cube
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -160,7 +145,6 @@ def test_export_part_shop_drawing_dimension_text_inches(monkeypatch):
 
 
 def test_export_part_shop_drawing_in_inches(monkeypatch):
-    """Exported DXF coordinates should be scaled when display unit is inches."""
     import pymodeler.io.shop_drawing as sd
     monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
     part = Part(name="InchExport")
@@ -170,8 +154,37 @@ def test_export_part_shop_drawing_in_inches(monkeypatch):
         path = Path(tmp) / "inch.dxf"
         export_part_shop_drawing(part, path)
         text = path.read_text(encoding="utf-8", errors="replace")
-        # Title block notes should mention in
         assert "in" in text.lower()
-        # Basic validity
         assert "SECTION" in text
         assert "ENTITIES" in text
+
+
+def test_export_part_shop_drawing_includes_scale_bar():
+    """Scale bar is drawn by default (unit labels appear in DXF)."""
+    part = Part(name="ScaleBarPart")
+    part._body = create_cube(size=40.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "scale_bar.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "mm" in text.lower()
+        assert "SECTION" in text
+        assert "ENTITIES" in text
+
+
+def test_export_part_shop_drawing_scale_bar_toggle():
+    """include_scale_bar=False still produces a valid drawing."""
+    part = Part(name="NoScaleBar")
+    part._body = create_cube(size=30.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "no_scale.dxf"
+        export_part_shop_drawing(part, path, include_scale_bar=False)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "SECTION" in text
+        assert "ENTITIES" in text
+
+
+def test_shop_drawing_summary_reports_scale_bar():
+    part = Part(name="SummaryScale")
+    summary = shop_drawing_summary(part)
+    assert summary.get("has_scale_bar") is True
