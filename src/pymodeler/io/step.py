@@ -22,6 +22,8 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
 
     Units are always millimeters (the project base unit). A note is
     included in the FILE_DESCRIPTION so importers can see the intent.
+    Explicit SI_UNIT / LENGTH_UNIT entities and a geometric representation
+    context are also emitted so the file is more standards-compliant.
     """
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
     name = mesh.name or "PyModelerMesh"
@@ -43,6 +45,34 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
     ]
     eid += 1
     app_ctx = eid - 1
+
+    # Explicit millimeter units + geometric context (more standards-compliant)
+    lines += [
+        f"#{eid}=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));",
+    ]
+    length_unit = eid
+    eid += 1
+    lines += [
+        f"#{eid}=(ANGLE_UNIT() NAMED_UNIT(*) SI_UNIT($,.RADIAN.));",
+    ]
+    angle_unit = eid
+    eid += 1
+    lines += [
+        f"#{eid}=(SOLID_ANGLE_UNIT() NAMED_UNIT(*) SI_UNIT($,.STERADIAN.));",
+    ]
+    solid_angle_unit = eid
+    eid += 1
+    lines += [
+        f"#{eid}=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#{length_unit},'distance_accuracy_value','confusion accuracy');",
+    ]
+    uncertainty = eid
+    eid += 1
+    lines += [
+        f"#{eid}=(GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{uncertainty})) GLOBAL_UNIT_ASSIGNED_CONTEXT((#{length_unit},#{angle_unit},#{solid_angle_unit})));",
+    ]
+    geom_ctx = eid
+    eid += 1
+
     lines += [
         f"#{eid}=PRODUCT_CONTEXT('',#{app_ctx},'');",
     ]
@@ -101,7 +131,7 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
         solid = eid
         eid += 1
         lines.append(
-            f"#{eid}=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{app_ctx});"
+            f"#{eid}=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{solid}),#{geom_ctx});"
         )
         rep = eid
         eid += 1
@@ -119,6 +149,7 @@ def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
 
     Writes ISO-10303-21 clear text containing:
     - Standard header (includes units note: millimeters)
+    - Explicit SI_UNIT (.MILLI., .METRE.) + geometric representation context
     - Product / shape definition
     - CARTESIAN_POINT for every vertex
     - Simple FACE / POLY_LOOP style entries for each triangular face

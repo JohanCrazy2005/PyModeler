@@ -40,6 +40,8 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
     assert "END-ISO-10303-21;" in text
     assert "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));" in text
     assert "Units: millimeters" in text
+    assert "SI_UNIT(.MILLI.,.METRE.)" in text
+    assert "GEOMETRIC_REPRESENTATION_CONTEXT" in text
     assert "CARTESIAN_POINT" in text
     assert "FACE" in text
     assert "MANIFOLD_SOLID_BREP" in text
@@ -54,6 +56,7 @@ def test_export_mesh_to_step_str_matches_file(tmp_path: Path):
     content = export_mesh_to_step_str(mesh)
     assert content.startswith("ISO-10303-21;")
     assert "Units: millimeters" in content
+    assert "SI_UNIT(.MILLI.,.METRE.)" in content
     assert content.count("CARTESIAN_POINT") == 8
 
     out = tmp_path / "cube.stp"
@@ -78,6 +81,7 @@ def test_export_empty_mesh_does_not_crash(tmp_path: Path):
     assert text.startswith("ISO-10303-21;")
     assert "CARTESIAN_POINT" in text
     assert "Units: millimeters" in text
+    assert "SI_UNIT(.MILLI.,.METRE.)" in text
 
     # String helper also works
     s = export_mesh_to_step_str(mesh)

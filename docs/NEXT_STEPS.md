@@ -1,16 +1,20 @@
 # Next Steps
 
-Last updated after improving the faceted STEP writer with a units note and string helper.
+Last updated after adding explicit SI_UNIT / geometric context to the faceted STEP writer.
 
 ## Just Completed
-- STEP exporter refactored: shared `_generate_step_lines` used by both file and string paths.
-- `export_mesh_to_step_str` now implemented (returns identical content).
-- FILE_DESCRIPTION now includes an explicit "Units: millimeters" note (project base unit).
-- Tests cover the string helper and the units note; all green.
+- STEP exporter now emits explicit millimeter units:
+  - `(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))`
+  - angle / solid-angle units
+  - UNCERTAINTY_MEASURE_WITH_UNIT
+  - GEOMETRIC_REPRESENTATION_CONTEXT with GLOBAL_UNIT_ASSIGNED_CONTEXT
+- ADVANCED_BREP_SHAPE_REPRESENTATION now references the geometric context instead of the bare application context.
+- FILE_DESCRIPTION units note retained.
+- Tests assert presence of SI_UNIT and GEOMETRIC_REPRESENTATION_CONTEXT.
 - Main branch stays runnable.
 
 ## Immediate Next Priorities
-1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
+1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
 2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: richer shop drawings (true section views, hidden-line removal, assembly views).
