@@ -6,9 +6,9 @@ except ImportError:
     export_profiles_to_dxf = export_sketch_to_dxf = import_dxf_to_sketch = None  # type: ignore
 
 try:
-    from .step import export_mesh_to_step, export_mesh_to_step_str
+    from .step import export_mesh_to_step, export_mesh_to_step_str, choose_mesh_for_step_export
 except ImportError:
-    export_mesh_to_step = export_mesh_to_step_str = None  # type: ignore
+    export_mesh_to_step = export_mesh_to_step_str = choose_mesh_for_step_export = None  # type: ignore
 
 try:
     from .shop_drawing import export_part_shop_drawing, shop_drawing_summary
@@ -23,6 +23,7 @@ __all__ = [
     "import_dxf_to_sketch",
     "export_mesh_to_step",
     "export_mesh_to_step_str",
+    "choose_mesh_for_step_export",
     "export_part_shop_drawing",
     "shop_drawing_summary",
     "export_gcode",
