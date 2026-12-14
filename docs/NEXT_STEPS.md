@@ -1,16 +1,15 @@
 # Next Steps
 
-Last updated after implementing choose_mesh_for_step_export + wiring File > Export STEP… to prefer Part body, report counts, and note display units.
+Last updated after adding a display-unit-aware scale bar to shop drawings.
 
 ## Just Completed
-- Added pure helper `choose_mesh_for_step_export(part, viewport_mesh, sample_size)` with preference order:
-  1. Current Part’s recomputed body (if present and non-empty)
-  2. Viewport active mesh
-  3. 50 mm sample cube
-- File > Export STEP… uses the helper; confirmation dialog reports source label, vertex count, face count, and the user’s display-unit preference (file units remain millimeters).
-- Unit tests cover all three preference paths.
-- Main branch remains runnable; no schema changes.
-- Existing STEP writer tests still pass.
+- Shop drawings gain an optional scale bar (`include_scale_bar=True` by default):
+  - Horizontal bar with tick marks and numeric labels
+  - Unit caption (mm / in) follows the user’s display-unit preference
+  - Length defaults to 50 mm / 2 in and is clamped relative to view size
+- `shop_drawing_summary` reports `has_scale_bar`
+- Unit tests cover default presence, toggle-off, and summary flag
+- Main branch remains runnable; no schema changes
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -18,7 +17,7 @@ Last updated after implementing choose_mesh_for_step_export + wiring File > Expo
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: richer shop drawings (true section views, hidden-line removal, assembly views).
 5. Optional: further joinery polish (bulk import, rule templates, etc.).
-6. Optional: further unit polish (tooltips, remaining labels).
+6. Optional: further unit polish (tooltips, remaining labels, feed-rate conversion).
 
 ## Constraints Reminder
 - Never break main.
