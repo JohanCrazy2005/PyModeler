@@ -239,6 +239,60 @@ def _add_title_block(
     )
 
 
+def _add_scale_bar(
+    msp: Any,
+    *,
+    origin: tuple[float, float],
+    length: float,
+    unit: str,
+    num_ticks: int = 5,
+) -> None:
+    """Draw a simple horizontal scale bar with tick marks and labels.
+
+    Places a bar of the given length with evenly spaced ticks and numeric
+    labels. Adds a unit caption at the end.
+    """
+    ox, oy = origin
+    # Main bar
+    msp.add_line(
+        (ox, oy),
+        (ox + length, oy),
+        dxfattribs={"layer": "SCALEBAR", "lineweight": 30},
+    )
+
+    # Tick marks and labels
+    tick_height = max(2.0, length * 0.04)
+    label_height = max(2.0, length * 0.035)
+    for i in range(num_ticks + 1):
+        x = ox + (length * i / num_ticks)
+        # Tick
+        msp.add_line(
+            (x, oy - tick_height / 2),
+            (x, oy + tick_height / 2),
+            dxfattribs={"layer": "SCALEBAR"},
+        )
+        # Label
+        label_val = length * i / num_ticks
+        label_text = _format_dim_text(label_val, unit).split()[0]  # number only
+        msp.add_text(
+            label_text,
+            dxfattribs={"layer": "TEXT", "height": label_height},
+        ).set_placement(
+            (x, oy - tick_height - label_height * 0.5),
+            align=TextEntityAlignment.CENTER,
+        )
+
+    # Unit caption
+    caption = f"Scale bar ({unit})"
+    msp.add_text(
+        caption,
+        dxfattribs={"layer": "TEXT", "height": label_height * 0.9},
+    ).set_placement(
+        (ox + length + 4.0, oy - label_height * 0.3),
+        align=TextEntityAlignment.LEFT,
+    )
+
+
 def export_part_shop_drawing(
     part: Part,
     path: str | Path,
@@ -247,6 +301,7 @@ def export_part_shop_drawing(
     include_title_block: bool = True,
     title_block_info: Optional[dict[str, str]] = None,
     include_projected_edges: bool = True,
+    include_scale_bar: bool = True,
     display_units: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
@@ -289,6 +344,8 @@ def export_part_shop_drawing(
     doc.layers.add("TEXT", color=3)
     if include_title_block:
         doc.layers.add("TITLEBLOCK", color=5)
+    if include_scale_bar:
+        doc.layers.add("SCALEBAR", color=4)
 
     # Title (always present as a simple header; title block is richer)
     msp.add_text(
@@ -401,6 +458,22 @@ def export_part_shop_drawing(
             sheet_info=info,
         )
 
+    if include_scale_bar:
+        # Place a scale bar below the top view, left side
+        default_len = 50.0 if unit == "mm" else 2.0
+        # Clamp to a sensible fraction of the view width
+        max_len = max(w, 20.0) * 0.6
+        bar_len = min(default_len, max_len)
+        if bar_len < (10.0 if unit == "mm" else 0.5):
+            bar_len = 10.0 if unit == "mm" else 0.5
+        bar_origin = (x0, y0 - 40.0)
+        _add_scale_bar(
+            msp,
+            origin=bar_origin,
+            length=bar_len,
+            unit=unit,
+        )
+
     doc.saveas(path)
 
 
@@ -425,4 +498,5 @@ def shop_drawing_summary(part: Part, *, display_units: bool = True) -> dict:
         "display_unit": unit,
         "has_body": body is not None,
         "unique_edge_count": edge_count,
+        "has_scale_bar": True,
     }

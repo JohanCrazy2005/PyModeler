@@ -1,6 +1,6 @@
 # Next Steps
 
-Last updated after adding a display-unit-aware scale bar to shop drawings.
+Last updated after completing the display-unit-aware scale bar implementation for shop drawings (docs/tests were ahead of code).
 
 ## Just Completed
 - Shop drawings gain an optional scale bar (`include_scale_bar=True` by default):

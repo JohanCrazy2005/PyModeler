@@ -1,3 +1,5 @@
+- 2026-12-14: Shop drawings gain display-unit-aware scale bar (ticks, labels, unit caption; default 50 mm / 2 in, clamped). Implementation completed to match existing tests/docs. Tests green.
+
 - 2026-12-14: File > Export STEP… now prefers current Part body, then viewport mesh, then sample cube; confirmation shows vertex/face counts + display-unit preference. Helper + tests added; green.\n\n- 2026-12-14: File > Export STEP… wired to faceted writer (active mesh or sample cube). Tests remain green.
 
 - 2026-12-14: Faceted STEP writer gains explicit SI_UNIT(.MILLI.,.METRE.) + GEOMETRIC_REPRESENTATION_CONTEXT (units context). Tests updated; green.
