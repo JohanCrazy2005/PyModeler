@@ -1,12 +1,13 @@
 # Next Steps
 
-Last updated after exposing plunge feed rate in toolpath preview with display-unit conversion.
+Last updated after exposing spindle speed and safe-Z in toolpath preview (safe-Z with display-unit conversion).
 
 ## Just Completed
-- ToolpathPreviewDialog now includes a Plunge feed spinbox:
-  - Respects display unit preference (mm/min or in/min, suffix, decimals)
-  - Converts on the fly (internal ToolpathJob.plunge_feed always remains mm/min)
-  - Tooltip explains the conversion
+- ToolpathPreviewDialog now includes Spindle speed (RPM) and Safe Z controls:
+  - Spindle is integer RPM, emitted as Sxxxx + M03 in G-code
+  - Safe Z respects display unit preference (mm/in, suffix, decimals)
+  - Internal storage remains mm for lengths and integer for spindle
+- Plunge feed spinbox remains (display-unit aware)
 - Simple parse_gcode_paths helper added to core.toolpath for 2D preview segments
 - Main branch remains runnable; no schema changes
 
