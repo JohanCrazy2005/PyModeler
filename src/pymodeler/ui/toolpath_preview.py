@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDoubleSpinBox,
+    QSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -163,6 +164,24 @@ class ToolpathPreviewDialog(QDialog):
         self.plunge_spin.valueChanged.connect(self._on_plunge)
         form.addRow("Plunge feed:", self.plunge_spin)
 
+        self.spindle_spin = QSpinBox()
+        self.spindle_spin.setRange(0, 60000)
+        self.spindle_spin.setSingleStep(100)
+        self.spindle_spin.setValue(int(getattr(job, "spindle_speed", 12000)))
+        self.spindle_spin.setSuffix(" RPM")
+        self.spindle_spin.setToolTip("Spindle speed (RPM). Stored as integer.")
+        self.spindle_spin.valueChanged.connect(self._on_spindle)
+        form.addRow("Spindle:", self.spindle_spin)
+
+        self.safe_spin = QDoubleSpinBox()
+        self.safe_spin.setRange(0.0, 200.0)
+        self.safe_spin.setDecimals(2)
+        self.safe_spin.setValue(getattr(job, "safe_z", 5.0))
+        self.safe_spin.setSuffix(" mm")
+        self.safe_spin.setToolTip("Safe Z retract height (base mm; displayed in preferred units)")
+        self.safe_spin.valueChanged.connect(self._on_safe)
+        form.addRow("Safe Z:", self.safe_spin)
+
         self.stepover_spin = QDoubleSpinBox()
         self.stepover_spin.setRange(0.1, 0.95)
         self.stepover_spin.setSingleStep(0.05)
@@ -244,6 +263,14 @@ class ToolpathPreviewDialog(QDialog):
             f"Plunge feed rate ({feed_suffix.strip()}). "
             "Stored internally in mm/min."
         )
+        # Safe Z (length)
+        self.safe_spin.setSuffix(suffix)
+        self.safe_spin.setValue(to_display(getattr(job, "safe_z", 5.0), unit))
+        self.safe_spin.setDecimals(3 if unit == "in" else 2)
+        self.safe_spin.setToolTip(
+            f"Safe Z retract height ({suffix.strip()}). "
+            "Stored internally in mm."
+        )
         self.length_label = QLabel()
         form.addRow("Est. length:", self.length_label)
 
@@ -288,6 +315,14 @@ class ToolpathPreviewDialog(QDialog):
     def _on_plunge(self, value: float) -> None:
         # Convert displayed value back to base mm/min
         self.job.plunge_feed = from_display(value)
+        self._regenerate()
+
+    def _on_spindle(self, value: int) -> None:
+        self.job.spindle_speed = int(value)
+        self._regenerate()
+
+    def _on_safe(self, value: float) -> None:
+        self.job.safe_z = from_display(value)
         self._regenerate()
 
     def _on_stepover(self, value: float) -> None:
