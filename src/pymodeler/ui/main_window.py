@@ -24,7 +24,7 @@ from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
 from pymodeler.core.flange_feature import ContourFlangeFeature
 from pymodeler.io.shop_drawing import export_part_shop_drawing, shop_drawing_summary
-from pymodeler.io.step import export_mesh_to_step
+from pymodeler.io.step import export_mesh_to_step, choose_mesh_for_step_export
 from pymodeler.core.mesh import create_cube
 from PyQt6.QtWidgets import QFileDialog
 from pymodeler.core.display_units import get_display_unit, to_display, from_display, unit_suffix
@@ -343,7 +343,11 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
     def export_step(self) -> None:
-        """Export the active mesh (or a sample cube) as a faceted STEP file."""
+        """Export the preferred mesh as a faceted STEP file.
+
+        Preference: current Part body → viewport active mesh → sample cube.
+        Confirmation reports source, vertex/face counts, and display-unit preference.
+        """
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Export STEP",
@@ -352,26 +356,39 @@ class MainWindow(QMainWindow):
         )
         if not path:
             return
-        mesh = None
-        source = "sample cube"
+
+        # Gather candidates
+        part_body = None
+        try:
+            part_body = self.current_part.body  # triggers recompute if needed
+        except Exception:
+            part_body = None
+
+        viewport_mesh = None
         try:
             data = self.viewport._active_mesh_world()
             if data is not None:
                 _, _, obj = data
-                mesh = getattr(obj, "mesh", None)
-                if mesh is not None:
-                    source = getattr(mesh, "name", "active mesh") or "active mesh"
+                viewport_mesh = getattr(obj, "mesh", None)
         except Exception:
-            mesh = None
-        if mesh is None:
-            mesh = create_cube(size=50.0, name="SampleCube")
+            viewport_mesh = None
+
+        fallback = create_cube(size=50.0, name="SampleCube")
+        mesh, source = choose_mesh_for_step_export(part_body, viewport_mesh, fallback)
+
+        n_verts = len(getattr(mesh, "vertices", []) or [])
+        n_faces = len(getattr(mesh, "faces", []) or [])
+        unit = get_display_unit()
+
         try:
             export_mesh_to_step(mesh, path)
             QMessageBox.information(
                 self,
                 "STEP Export",
-                f"Exported {source} to faceted STEP.\nFile: {path}\n"
-                f"(Units: millimeters; pure-Python stub)",
+                f"Exported {source} to faceted STEP.\n"
+                f"Vertices: {n_verts}  Faces: {n_faces}\n"
+                f"File: {path}\n"
+                f"(Units always millimeters; display preference: {unit}; pure-Python stub)",
             )
         except Exception as exc:
             QMessageBox.critical(self, "Export Error", str(exc))
