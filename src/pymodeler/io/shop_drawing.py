@@ -239,6 +239,51 @@ def _add_title_block(
     )
 
 
+def _add_section_view(
+    msp: Any,
+    *,
+    origin: tuple[float, float],
+    width: float,
+    height: float,
+    label: str = "A-A",
+) -> None:
+    """Draw a simple section view rectangle with cutting-plane indicators.
+
+    This is a stub section view (AABB of the cut) until true section geometry
+    from a kernel is available. Adds dashed cutting-plane markers and a label.
+    """
+    ox, oy = origin
+    # Section outline
+    msp.add_lwpolyline(
+        [
+            (ox, oy),
+            (ox + width, oy),
+            (ox + width, oy + height),
+            (ox, oy + height),
+        ],
+        close=True,
+        dxfattribs={"layer": "SECTION", "lineweight": 40},
+    )
+    # Simple hatching-style lines (few diagonals for visual cue)
+    for i in range(1, 4):
+        x = ox + width * i / 4.0
+        msp.add_line(
+            (x, oy),
+            (x + height * 0.15, oy + height),
+            dxfattribs={"layer": "SECTION"},
+        )
+    # Label
+    msp.add_text(
+        f"SECTION {label}",
+        dxfattribs={"layer": "TEXT", "height": 3.0},
+    ).set_placement((ox, oy + height + 5), align=TextEntityAlignment.LEFT)
+    # Cutting plane arrows (simple triangles via lines)
+    arrow = 4.0
+    msp.add_line((ox - arrow, oy + height / 2), (ox, oy + height / 2), dxfattribs={"layer": "SECTION"})
+    msp.add_line((ox, oy + height / 2), (ox - arrow * 0.5, oy + height / 2 + arrow * 0.3), dxfattribs={"layer": "SECTION"})
+    msp.add_line((ox, oy + height / 2), (ox - arrow * 0.5, oy + height / 2 - arrow * 0.3), dxfattribs={"layer": "SECTION"})
+
+
 def _add_scale_bar(
     msp: Any,
     *,
@@ -302,6 +347,7 @@ def export_part_shop_drawing(
     title_block_info: Optional[dict[str, str]] = None,
     include_projected_edges: bool = True,
     include_scale_bar: bool = True,
+    include_section_view: bool = True,
     display_units: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
@@ -346,6 +392,8 @@ def export_part_shop_drawing(
         doc.layers.add("TITLEBLOCK", color=5)
     if include_scale_bar:
         doc.layers.add("SCALEBAR", color=4)
+    if include_section_view:
+        doc.layers.add("SECTION", color=6)
 
     # Title (always present as a simple header; title block is richer)
     msp.add_text(
@@ -474,6 +522,19 @@ def export_part_shop_drawing(
             unit=unit,
         )
 
+    if include_section_view:
+        # Place a simple section view to the right of the right view
+        sec_w = d
+        sec_h = h
+        sec_origin = (x2 + d + gap, y0)
+        _add_section_view(
+            msp,
+            origin=sec_origin,
+            width=sec_w,
+            height=sec_h,
+            label="A-A",
+        )
+
     doc.saveas(path)
 
 
@@ -499,4 +560,5 @@ def shop_drawing_summary(part: Part, *, display_units: bool = True) -> dict:
         "has_body": body is not None,
         "unique_edge_count": edge_count,
         "has_scale_bar": True,
+        "has_section_view": True,
     }

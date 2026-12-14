@@ -78,6 +78,7 @@ Mark items as they are completed and tested.
 - [x] Shop-drawing respects display unit preference (mm/in scaling)
 - [x] Shop-drawing dimension texts include unit suffixes (mm/in formatting)
 - [x] Shop-drawing optional scale bar (display-unit aware ticks + unit caption)
+- [x] Shop-drawing optional simple section view stub (AABB cut rectangle + cutting-plane indicators + label)
 
 ## Quality Gates
 - [x] All major modules validate against JSON schemas

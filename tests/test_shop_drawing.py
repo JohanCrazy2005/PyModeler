@@ -188,3 +188,34 @@ def test_shop_drawing_summary_reports_scale_bar():
     part = Part(name="SummaryScale")
     summary = shop_drawing_summary(part)
     assert summary.get("has_scale_bar") is True
+
+
+def test_export_part_shop_drawing_includes_section_view():
+    """Section view is drawn by default (SECTION layer + label)."""
+    part = Part(name="SectionPart")
+    part._body = create_cube(size=40.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "section.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "SECTION" in text
+        assert "A-A" in text
+        assert "ENTITIES" in text
+
+
+def test_export_part_shop_drawing_section_view_toggle():
+    """include_section_view=False still produces a valid drawing."""
+    part = Part(name="NoSection")
+    part._body = create_cube(size=30.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "no_section.dxf"
+        export_part_shop_drawing(part, path, include_section_view=False)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "SECTION" in text  # DXF section keyword still present
+        assert "ENTITIES" in text
+
+
+def test_shop_drawing_summary_reports_section_view():
+    part = Part(name="SummarySection")
+    summary = shop_drawing_summary(part)
+    assert summary.get("has_section_view") is True
