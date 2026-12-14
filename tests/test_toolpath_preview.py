@@ -193,6 +193,16 @@ def test_toolpath_preview_parameter_controls():
     dlg.plunge_spin.setValue(200)
     assert job.plunge_feed == pytest.approx(200)
 
+    # Spindle and safe Z
+    assert dlg.spindle_spin.value() == 12000
+    dlg.spindle_spin.setValue(18000)
+    assert job.spindle_speed == 18000
+    assert "S18000" in job.gcode
+
+    assert dlg.safe_spin.value() == pytest.approx(5.0)
+    dlg.safe_spin.setValue(8.0)
+    assert job.safe_z == pytest.approx(8.0)
+
     # Change stepover
     dlg.stepover_spin.setValue(0.6)
     assert job.stepover_fraction == pytest.approx(0.6)
