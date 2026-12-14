@@ -170,3 +170,32 @@ def export_mesh_to_step_str(mesh: Mesh) -> str:
     """
     lines = _generate_step_lines(mesh)
     return "\n".join(lines) + "\n"
+
+
+def choose_mesh_for_step_export(
+    part_body: Mesh | None,
+    viewport_mesh: Mesh | None,
+    fallback: Mesh | None = None,
+) -> tuple[Mesh, str]:
+    """Select the mesh to export and a human-readable source label.
+
+    Preference order:
+    1. Current Part's recomputed body (if present and has faces)
+    2. Viewport's active mesh (if present and has faces)
+    3. Explicit fallback (usually a sample cube)
+
+    Returns (mesh, source_label).
+    """
+    if part_body is not None and getattr(part_body, "faces", None):
+        label = getattr(part_body, "name", None) or "part body"
+        return part_body, f"part body ({label})"
+    if viewport_mesh is not None and getattr(viewport_mesh, "faces", None):
+        label = getattr(viewport_mesh, "name", None) or "active mesh"
+        return viewport_mesh, f"active mesh ({label})"
+    if fallback is not None:
+        return fallback, "sample cube"
+    # Last-resort empty-ish cube so callers always get a Mesh
+    from pymodeler.core.mesh import create_cube
+
+    cube = create_cube(size=50.0, name="SampleCube")
+    return cube, "sample cube"
