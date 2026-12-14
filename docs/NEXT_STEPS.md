@@ -1,13 +1,13 @@
 # Next Steps
 
-Last updated after adding feed-rate display unit conversion in toolpath preview.
+Last updated after exposing plunge feed rate in toolpath preview with display-unit conversion.
 
 ## Just Completed
-- ToolpathPreviewDialog feed spinbox now respects display unit preference:
-  - Shows mm/min or in/min with appropriate suffix and decimals
-  - Converts on the fly (internal ToolpathJob.feed always remains mm/min)
+- ToolpathPreviewDialog now includes a Plunge feed spinbox:
+  - Respects display unit preference (mm/min or in/min, suffix, decimals)
+  - Converts on the fly (internal ToolpathJob.plunge_feed always remains mm/min)
   - Tooltip explains the conversion
-- Existing length controls (depth of cut, helix radius/pitch, estimated length) already unit-aware
+- Simple parse_gcode_paths helper added to core.toolpath for 2D preview segments
 - Main branch remains runnable; no schema changes
 
 ## Immediate Next Priorities
@@ -16,7 +16,7 @@ Last updated after adding feed-rate display unit conversion in toolpath preview.
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 5. Optional: further joinery polish (bulk import, rule templates, etc.).
-6. Optional: further unit polish (remaining labels, status bar feed rates if exposed, plunge feed).
+6. Optional: further unit polish (remaining labels, status bar if more rates exposed).
 
 ## Constraints Reminder
 - Never break main.

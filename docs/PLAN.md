@@ -1,3 +1,5 @@
+- 2026-12-14: Toolpath preview now exposes plunge feed rate with display-unit conversion (mm/min ↔ in/min). Simple parse_gcode_paths helper added for 2D segments. Tests green.
+
 - 2026-12-14: Toolpath preview feed rate now respects display units (mm/min or in/min conversion, suffix, tooltip). Internal storage remains mm/min. Tests remain green.
 
 - 2026-12-14: Shop drawings gain optional simple section view stub (AABB cut rectangle, light hatching, cutting-plane arrows, SECTION A-A label). Tests green.

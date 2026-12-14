@@ -341,3 +341,52 @@ def compute_residual_mesh(job: ToolpathJob) -> Any:
     """Stub residual mesh."""
     from .mesh import create_cube
     return create_cube(size=1.0, name="residual")
+
+
+def parse_gcode_paths(gcode: str) -> List[List[Tuple[float, float]]]:
+    """Parse simple G-code into 2D path segments (lists of (x, y) points).
+
+    Supports G00/G01 linear moves. Ignores arcs, comments, and Z for 2D preview.
+    Splits segments on rapid (G00) moves.
+    """
+    if not gcode:
+        return []
+    segments: List[List[Tuple[float, float]]] = []
+    current: List[Tuple[float, float]] = []
+    x = y = 0.0
+    absolute = True
+    for raw in gcode.splitlines():
+        line = raw.strip().upper()
+        if not line or line.startswith("(") or line.startswith(";"):
+            continue
+        tokens = line.split()
+        cmd = None
+        for tok in tokens:
+            if tok.startswith("G"):
+                cmd = tok
+                break
+        if cmd in ("G00", "G0"):
+            if len(current) >= 2:
+                segments.append(current)
+            current = []
+        # Extract coordinates
+        new_x, new_y = x, y
+        for tok in tokens:
+            if tok.startswith("X"):
+                try:
+                    new_x = float(tok[1:])
+                except ValueError:
+                    pass
+            elif tok.startswith("Y"):
+                try:
+                    new_y = float(tok[1:])
+                except ValueError:
+                    pass
+        if cmd in ("G00", "G0", "G01", "G1") and (new_x != x or new_y != y):
+            if not current:
+                current.append((x, y))
+            current.append((new_x, new_y))
+            x, y = new_x, new_y
+    if len(current) >= 2:
+        segments.append(current)
+    return segments

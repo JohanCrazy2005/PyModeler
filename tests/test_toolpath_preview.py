@@ -179,6 +179,7 @@ def test_toolpath_preview_parameter_controls():
 
     # Controls exist and match job
     assert dlg.feed_spin.value() == pytest.approx(800)
+    assert dlg.plunge_spin.value() == pytest.approx(150)  # default
     assert dlg.stepover_spin.value() == pytest.approx(0.4)
     assert dlg.doc_spin.value() == pytest.approx(1.5)
     assert dlg.adaptive_check.isChecked() is False
@@ -187,6 +188,10 @@ def test_toolpath_preview_parameter_controls():
     dlg.feed_spin.setValue(1200)
     assert job.feed == pytest.approx(1200)
     assert job.gcode  # still generated
+
+    # Change plunge feed
+    dlg.plunge_spin.setValue(200)
+    assert job.plunge_feed == pytest.approx(200)
 
     # Change stepover
     dlg.stepover_spin.setValue(0.6)

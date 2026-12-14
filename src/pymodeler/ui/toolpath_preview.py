@@ -154,6 +154,15 @@ class ToolpathPreviewDialog(QDialog):
         self.feed_spin.valueChanged.connect(self._on_feed)
         form.addRow("Feed:", self.feed_spin)
 
+        self.plunge_spin = QDoubleSpinBox()
+        self.plunge_spin.setRange(0.1, 10000)
+        self.plunge_spin.setDecimals(1)
+        self.plunge_spin.setValue(getattr(job, "plunge_feed", 150.0))
+        self.plunge_spin.setSuffix(" mm/min")
+        self.plunge_spin.setToolTip("Plunge feed rate (base mm/min; displayed in preferred units)")
+        self.plunge_spin.valueChanged.connect(self._on_plunge)
+        form.addRow("Plunge feed:", self.plunge_spin)
+
         self.stepover_spin = QDoubleSpinBox()
         self.stepover_spin.setRange(0.1, 0.95)
         self.stepover_spin.setSingleStep(0.05)
@@ -227,6 +236,14 @@ class ToolpathPreviewDialog(QDialog):
             f"Cutting feed rate ({feed_suffix.strip()}). "
             "Stored internally in mm/min."
         )
+        # Plunge feed rate (same conversion)
+        self.plunge_spin.setSuffix(feed_suffix)
+        self.plunge_spin.setValue(to_display(getattr(job, "plunge_feed", 150.0), unit))
+        self.plunge_spin.setDecimals(2 if unit == "in" else 0)
+        self.plunge_spin.setToolTip(
+            f"Plunge feed rate ({feed_suffix.strip()}). "
+            "Stored internally in mm/min."
+        )
         self.length_label = QLabel()
         form.addRow("Est. length:", self.length_label)
 
@@ -266,6 +283,11 @@ class ToolpathPreviewDialog(QDialog):
     def _on_feed(self, value: float) -> None:
         # Convert displayed value back to base mm/min
         self.job.feed = from_display(value)
+        self._regenerate()
+
+    def _on_plunge(self, value: float) -> None:
+        # Convert displayed value back to base mm/min
+        self.job.plunge_feed = from_display(value)
         self._regenerate()
 
     def _on_stepover(self, value: float) -> None:
