@@ -24,6 +24,8 @@ from pymodeler.ui.sketch_editor import SketchEditorWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
 from pymodeler.core.flange_feature import ContourFlangeFeature
 from pymodeler.io.shop_drawing import export_part_shop_drawing, shop_drawing_summary
+from pymodeler.io.step import export_mesh_to_step
+from pymodeler.core.mesh import create_cube
 from PyQt6.QtWidgets import QFileDialog
 from pymodeler.core.display_units import get_display_unit, to_display, from_display, unit_suffix
 
@@ -232,6 +234,7 @@ class MainWindow(QMainWindow):
 
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
+        file_menu.addAction("Export STEP\u2026", self.export_step)
         file_menu.addAction("E&xit", self.close)
 
         sketch_menu = menubar.addMenu("&Sketch")
@@ -338,6 +341,40 @@ class MainWindow(QMainWindow):
         """Open the joinery rules viewer / suggester."""
         dlg = JoineryRulesDialog(self)
         dlg.exec()
+
+    def export_step(self) -> None:
+        """Export the active mesh (or a sample cube) as a faceted STEP file."""
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export STEP",
+            "model.stp",
+            "STEP Files (*.stp *.step);;All Files (*)",
+        )
+        if not path:
+            return
+        mesh = None
+        source = "sample cube"
+        try:
+            data = self.viewport._active_mesh_world()
+            if data is not None:
+                _, _, obj = data
+                mesh = getattr(obj, "mesh", None)
+                if mesh is not None:
+                    source = getattr(mesh, "name", "active mesh") or "active mesh"
+        except Exception:
+            mesh = None
+        if mesh is None:
+            mesh = create_cube(size=50.0, name="SampleCube")
+        try:
+            export_mesh_to_step(mesh, path)
+            QMessageBox.information(
+                self,
+                "STEP Export",
+                f"Exported {source} to faceted STEP.\nFile: {path}\n"
+                f"(Units: millimeters; pure-Python stub)",
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Export Error", str(exc))
 
     def export_shop_drawing(self) -> None:
         """Export a simple three-view dimensioned shop drawing of the current part as DXF."""
