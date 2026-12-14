@@ -1,3 +1,5 @@
+- 2026-12-14: Toolpath preview feed rate now respects display units (mm/min or in/min conversion, suffix, tooltip). Internal storage remains mm/min. Tests remain green.
+
 - 2026-12-14: Shop drawings gain optional simple section view stub (AABB cut rectangle, light hatching, cutting-plane arrows, SECTION A-A label). Tests green.
 
 - 2026-12-14: Shop drawings gain display-unit-aware scale bar (ticks, labels, unit caption; default 50 mm / 2 in, clamped). Implementation completed to match existing tests/docs. Tests green.

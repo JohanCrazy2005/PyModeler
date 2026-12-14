@@ -61,6 +61,7 @@ Mark items as they are completed and tested.
 - [x] Sketch-on-plane workflow polish
 - [x] Property panel docked and wired for live editing of Extrude/Revolve/Hole/Fillet/Chamfer/Shell/Sweep/Loft/Pattern/flange features + sketches (with parameter/function/unit autocomplete + persisted mm/in display unit preference; status bar + dialog spinboxes respect it)
 - [x] Display unit preference (mm/in) applied to Contour Flange dialog, Toolpath preview lengths, Joinery rules thickness/labels, and MainWindow status bar
+- [x] Toolpath preview feed rate respects display units (mm/min ↔ in/min)
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation

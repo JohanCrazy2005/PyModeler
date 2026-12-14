@@ -146,9 +146,11 @@ class ToolpathPreviewDialog(QDialog):
         form.addRow("Strategy:", self.strategy_combo)
 
         self.feed_spin = QDoubleSpinBox()
-        self.feed_spin.setRange(1, 10000)
+        self.feed_spin.setRange(0.1, 10000)
+        self.feed_spin.setDecimals(1)
         self.feed_spin.setValue(job.feed)
         self.feed_spin.setSuffix(" mm/min")
+        self.feed_spin.setToolTip("Cutting feed rate (base mm/min; displayed in preferred units)")
         self.feed_spin.valueChanged.connect(self._on_feed)
         form.addRow("Feed:", self.feed_spin)
 
@@ -204,9 +206,10 @@ class ToolpathPreviewDialog(QDialog):
         self.lead_arc_combo.currentTextChanged.connect(self._on_lead_arc)
         form.addRow("Lead/helix arc:", self.lead_arc_combo)
 
-        # Apply display unit preference to length-related controls
+        # Apply display unit preference to length-related controls and feed rate
         unit = get_display_unit()
         suffix = unit_suffix(unit)
+        feed_suffix = " in/min" if unit == "in" else " mm/min"
         # Depth of cut
         self.doc_spin.setSuffix(suffix)
         self.doc_spin.setValue(to_display(job.depth_of_cut, unit))
@@ -216,7 +219,14 @@ class ToolpathPreviewDialog(QDialog):
         self.helix_radius_spin.setValue(to_display(float(getattr(job, "helix_radius", 0.0)), unit))
         self.helix_pitch_spin.setSuffix(suffix)
         self.helix_pitch_spin.setValue(to_display(float(getattr(job, "helix_pitch", 0.0)), unit))
-        # Feed stays mm/min for now (or could convert to in/min later)
+        # Feed rate: convert mm/min <-> in/min using the same factor
+        self.feed_spin.setSuffix(feed_suffix)
+        self.feed_spin.setValue(to_display(job.feed, unit))
+        self.feed_spin.setDecimals(2 if unit == "in" else 0)
+        self.feed_spin.setToolTip(
+            f"Cutting feed rate ({feed_suffix.strip()}). "
+            "Stored internally in mm/min."
+        )
         self.length_label = QLabel()
         form.addRow("Est. length:", self.length_label)
 
@@ -254,7 +264,8 @@ class ToolpathPreviewDialog(QDialog):
         self._regenerate()
 
     def _on_feed(self, value: float) -> None:
-        self.job.feed = value
+        # Convert displayed value back to base mm/min
+        self.job.feed = from_display(value)
         self._regenerate()
 
     def _on_stepover(self, value: float) -> None:
