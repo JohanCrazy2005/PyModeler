@@ -1,15 +1,16 @@
 # Next Steps
 
-Last updated after wiring File > Export STEP… to the faceted writer (active mesh or sample cube).
+Last updated after improving File > Export STEP… to prefer the current Part body, report counts, and note display units.
 
 ## Just Completed
-- File menu now has “Export STEP…” that:
-  - Asks for a save path (*.stp / *.step)
-  - Uses the viewport’s active mesh when available, otherwise a 50 mm sample cube
-  - Calls the existing pure-Python faceted exporter (SI_UNIT millimeters + geometric context)
-  - Shows a confirmation dialog noting the stub nature and units
+- File > Export STEP… now prefers:
+  1. Current Part’s recomputed body (if present)
+  2. Viewport active mesh
+  3. 50 mm sample cube
+- Confirmation dialog reports source label, vertex count, face count, and the user’s display-unit preference (while file units remain millimeters).
+- Added pure helper `choose_mesh_for_step_export` + unit tests.
 - Main branch remains runnable; no schema changes.
-- Existing STEP tests still cover the writer.
+- Existing STEP writer tests still pass.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
