@@ -1,17 +1,15 @@
 # Next Steps
 
-Last updated after adding explicit SI_UNIT / geometric context to the faceted STEP writer.
+Last updated after wiring File > Export STEP… to the faceted writer (active mesh or sample cube).
 
 ## Just Completed
-- STEP exporter now emits explicit millimeter units:
-  - `(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.))`
-  - angle / solid-angle units
-  - UNCERTAINTY_MEASURE_WITH_UNIT
-  - GEOMETRIC_REPRESENTATION_CONTEXT with GLOBAL_UNIT_ASSIGNED_CONTEXT
-- ADVANCED_BREP_SHAPE_REPRESENTATION now references the geometric context instead of the bare application context.
-- FILE_DESCRIPTION units note retained.
-- Tests assert presence of SI_UNIT and GEOMETRIC_REPRESENTATION_CONTEXT.
-- Main branch stays runnable.
+- File menu now has “Export STEP…” that:
+  - Asks for a save path (*.stp / *.step)
+  - Uses the viewport’s active mesh when available, otherwise a 50 mm sample cube
+  - Calls the existing pure-Python faceted exporter (SI_UNIT millimeters + geometric context)
+  - Shows a confirmation dialog noting the stub nature and units
+- Main branch remains runnable; no schema changes.
+- Existing STEP tests still cover the writer.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.

@@ -1,3 +1,5 @@
+- 2026-12-14: File > Export STEP… wired to faceted writer (active mesh or sample cube). Tests remain green.
+
 - 2026-12-14: Faceted STEP writer gains explicit SI_UNIT(.MILLI.,.METRE.) + GEOMETRIC_REPRESENTATION_CONTEXT (units context). Tests updated; green.
 
 - 2026-12-14: Faceted STEP writer gains units note ("Units: millimeters") in FILE_DESCRIPTION + working export_mesh_to_step_str helper. Tests green.
