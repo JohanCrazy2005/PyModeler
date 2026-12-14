@@ -1,3 +1,4 @@
+- 2026-12-14: Shop-drawing DXF linear dimensions now show unit-aware text overrides (e.g. "50 mm" / "1 in"). Tests green.
 - 2026-12-13: Shop-drawing DXF export respects display units (mm/in scaling of geometry + notes). Tests green.
 - 2026-12-13: Shop-drawing DXF gains optional projected mesh edges (orthographic wireframe LINEs on views). Tests green.
 - 2026-12-13: Shop-drawing DXF gains optional basic title block (part, date, scale, drawn-by, units). Tests green.

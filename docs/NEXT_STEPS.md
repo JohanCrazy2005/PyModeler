@@ -1,15 +1,12 @@
 # Next Steps
 
-Last updated after making shop-drawing export respect display units (mm/in scaling).
+Last updated after adding unit-aware dimension text formatting to shop drawings.
 
 ## Just Completed
-- Shop-drawing DXF export now optionally scales geometry and dimensions to the persisted display unit (mm or in).
-- New kwarg `display_units=True` on `export_part_shop_drawing` and `shop_drawing_summary`.
-- When inches, all view coordinates, gaps, and AABB sizes are scaled by 1/25.4; title-block notes include the unit suffix.
-- Summary reports both display dimensions and raw mm dimensions plus `display_unit`.
-- UI export success message now shows the preferred unit.
-- Tests cover inch scaling of summary and export (monkeypatched).
-- Main branch stays runnable; default remains mm when preference is mm.
+- Shop-drawing DXF linear dimensions now include explicit unit suffixes via text overrides (e.g. "50 mm" or "1 in").
+- New helper `_format_dim_text` applies sensible precision (integer/1-decimal for mm, up to 3 decimals stripped for inches).
+- Tests verify the formatted text appears in the exported DXF for both mm and inches.
+- Main branch stays runnable; existing unit scaling of geometry remains unchanged.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology) once a geometry kernel is present.
@@ -17,7 +14,7 @@ Last updated after making shop-drawing export respect display units (mm/in scali
 3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
 4. Optional: richer shop drawings (true section views, hidden-line removal, assembly views).
 5. Optional: further joinery polish (bulk import, rule templates, etc.).
-6. Optional: further unit polish (tooltips, remaining labels, dimension text formatting).
+6. Optional: further unit polish (tooltips, remaining labels).
 
 ## Constraints Reminder
 - Never break main.

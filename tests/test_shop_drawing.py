@@ -130,6 +130,35 @@ def test_shop_drawing_summary_display_units_inches(monkeypatch):
     assert summary["dimensions_mm"]["width"] == pytest.approx(25.4)
 
 
+def test_export_part_shop_drawing_dimension_text_includes_units():
+    """Dimension texts in the DXF should include the unit suffix."""
+    part = Part(name="DimUnits")
+    cube = create_cube(size=50.0)
+    part._body = cube
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "dims.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        # Default unit is mm; dimension override text should appear
+        assert "50 mm" in text or "50mm" in text or "50.0 mm" in text
+
+
+def test_export_part_shop_drawing_dimension_text_inches(monkeypatch):
+    """When display unit is inches, dimension texts should show inch values."""
+    import pymodeler.io.shop_drawing as sd
+    monkeypatch.setattr(sd, "get_display_unit", lambda: "in")
+    part = Part(name="InchDims")
+    cube = create_cube(size=25.4)  # 1 inch
+    part._body = cube
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "inch_dims.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "1 in" in text or "1.0 in" in text or "1in" in text
+
+
 def test_export_part_shop_drawing_in_inches(monkeypatch):
     """Exported DXF coordinates should be scaled when display unit is inches."""
     import pymodeler.io.shop_drawing as sd

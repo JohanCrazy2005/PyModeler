@@ -32,6 +32,21 @@ def _mesh_bbox(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     return max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
 
 
+def _format_dim_text(value: float, unit: str) -> str:
+    """Format a dimension value with unit suffix and sensible precision."""
+    if unit == "in":
+        # Inches: show up to 3 decimals, strip trailing zeros
+        text = f"{value:.3f}".rstrip("0").rstrip(".")
+    else:
+        # mm: show up to 1 decimal if needed, else integer
+        if abs(value - round(value)) < 1e-3:
+            text = f"{int(round(value))}"
+        else:
+            text = f"{value:.1f}".rstrip("0").rstrip(".")
+    return f"{text} {unit}"
+
+
+
 def _mesh_mins(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     """Return (min_x, min_y, min_z) of the mesh, or zeros for empty."""
     if mesh is None or not mesh.vertices:
@@ -332,6 +347,7 @@ def export_part_shop_drawing(
             p2=(x0 + w, y0),
             dxfattribs={"layer": "DIMENSIONS"},
         )
+        dim.set_text(_format_dim_text(w, unit))
         dim.render()
 
         # Depth on top view
@@ -342,6 +358,7 @@ def export_part_shop_drawing(
             angle=90,
             dxfattribs={"layer": "DIMENSIONS"},
         )
+        dim.set_text(_format_dim_text(d, unit))
         dim.render()
 
         # Height on front view
@@ -352,6 +369,7 @@ def export_part_shop_drawing(
             angle=90,
             dxfattribs={"layer": "DIMENSIONS"},
         )
+        dim.set_text(_format_dim_text(h, unit))
         dim.render()
 
         # Width on front (redundant but clear)
@@ -361,6 +379,7 @@ def export_part_shop_drawing(
             p2=(x1 + w, y0),
             dxfattribs={"layer": "DIMENSIONS"},
         )
+        dim.set_text(_format_dim_text(w, unit))
         dim.render()
 
     if include_title_block:
