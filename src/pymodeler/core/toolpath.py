@@ -67,6 +67,7 @@ class ToolpathJob:
         safe_z: float = 5.0,
         spindle_speed: int = 12000,
         tool_number: int = 1,
+        coolant: str = "none",
         name: str = "Toolpath",
         helical_entry: bool = False,
         helical_radius: float = 2.0,
@@ -94,6 +95,7 @@ class ToolpathJob:
         self.safe_z = float(safe_z)
         self.spindle_speed = int(spindle_speed)
         self.tool_number = int(tool_number)
+        self.coolant = str(coolant or "none")
         self.name = name
         self.helical_entry = helical_entry
         self.helical_radius = float(helical_radius)
@@ -141,6 +143,7 @@ class ToolpathJob:
             "safe_z": self.safe_z,
             "spindle_speed": self.spindle_speed,
             "tool_number": self.tool_number,
+            "coolant": self.coolant,
             "name": self.name,
             "helical_entry": self.helical_entry,
             "helix_radius": self.helical_radius,
@@ -177,6 +180,7 @@ class ToolpathJob:
             safe_z=data.get("safe_z", 5),
             spindle_speed=data.get("spindle_speed", 12000),
             tool_number=data.get("tool_number", 1),
+            coolant=data.get("coolant", "none"),
             name=data.get("name", "Toolpath"),
             helical_entry=data.get("helical_entry", False),
             helical_radius=data.get("helix_radius", data.get("helical_radius", 2.0)),
@@ -192,7 +196,12 @@ class ToolpathJob:
 
     def generate(self) -> None:
         """Emit simple G-code for the rectangular feature."""
-        lines = ["G21", "G90", "G17", "S%d" % int(self.spindle_speed), "M03", "T%d" % int(self.tool_number), "G00 Z%.3f" % self.safe_z]
+        lines = ["G21", "G90", "G17", "S%d" % int(self.spindle_speed), "M03", "T%d" % int(self.tool_number)]
+        if self.coolant == "flood":
+            lines.append("M08")
+        elif self.coolant == "mist":
+            lines.append("M07")
+        lines.append("G00 Z%.3f" % self.safe_z)
         radius = self.tool_diameter / 2.0
         n_passes = max(1, int(math.ceil(self.depth / self.depth_of_cut)))
         z_step = self.depth / n_passes
@@ -245,6 +254,8 @@ class ToolpathJob:
                 length += 4 * (self.width + self.height)
 
         lines.append("G00 Z%.3f" % self.safe_z)
+        if self.coolant in ("flood", "mist"):
+            lines.append("M09")
         lines.append("M30")
         self.gcode = "\n".join(lines)
         self.estimated_length = max(length, 10.0)
