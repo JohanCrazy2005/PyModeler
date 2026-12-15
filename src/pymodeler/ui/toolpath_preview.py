@@ -173,6 +173,14 @@ class ToolpathPreviewDialog(QDialog):
         self.spindle_spin.valueChanged.connect(self._on_spindle)
         form.addRow("Spindle:", self.spindle_spin)
 
+        self.tool_spin = QSpinBox()
+        self.tool_spin.setRange(1, 99)
+        self.tool_spin.setValue(int(getattr(job, "tool_number", 1)))
+        self.tool_spin.setPrefix("T")
+        self.tool_spin.setToolTip("Tool number (1-99). Emitted as Txx in G-code.")
+        self.tool_spin.valueChanged.connect(self._on_tool)
+        form.addRow("Tool:", self.tool_spin)
+
         self.safe_spin = QDoubleSpinBox()
         self.safe_spin.setRange(0.0, 200.0)
         self.safe_spin.setDecimals(2)
@@ -319,6 +327,10 @@ class ToolpathPreviewDialog(QDialog):
 
     def _on_spindle(self, value: int) -> None:
         self.job.spindle_speed = int(value)
+        self._regenerate()
+
+    def _on_tool(self, value: int) -> None:
+        self.job.tool_number = int(value)
         self._regenerate()
 
     def _on_safe(self, value: float) -> None:
