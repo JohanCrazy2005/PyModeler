@@ -94,3 +94,55 @@ def test_coolant_roundtrip_and_gcode():
     assert "M07" not in job.gcode
     assert "M09" not in job.gcode
     job.validate()
+
+
+def test_coolant_dwell_roundtrip_and_gcode():
+    job = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=20,
+        depth=2,
+        tool_diameter=4,
+        coolant="flood",
+        coolant_dwell=2.5,
+    )
+    job.generate()
+    assert "M08" in job.gcode
+    assert "G4 P2.500" in job.gcode
+    assert "M09" in job.gcode
+    data = job.to_dict()
+    assert data["coolant_dwell"] == 2.5
+    restored = ToolpathJob.from_dict(data)
+    assert restored.coolant_dwell == 2.5
+    restored.generate()
+    assert "G4 P2.500" in restored.gcode
+    job.validate()
+
+    # Zero dwell does not emit G4
+    job0 = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=20,
+        depth=2,
+        tool_diameter=4,
+        coolant="mist",
+        coolant_dwell=0.0,
+    )
+    job0.generate()
+    assert "M07" in job0.gcode
+    assert "G4" not in job0.gcode
+    job0.validate()
+
+    # Dwell ignored when coolant is none
+    job_none = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=20,
+        depth=2,
+        tool_diameter=4,
+        coolant="none",
+        coolant_dwell=5.0,
+    )
+    job_none.generate()
+    assert "G4" not in job_none.gcode
+    job_none.validate()
