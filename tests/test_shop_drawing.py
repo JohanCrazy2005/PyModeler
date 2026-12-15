@@ -16,7 +16,7 @@ def test_shop_drawing_summary_empty_part():
     part = Part(name="Empty")
     summary = shop_drawing_summary(part)
     assert summary["part_name"] == "Empty"
-    assert summary["views"] == ["top", "front", "right"]
+    assert summary["views"] == ["top", "front", "right", "isometric"]
     assert summary["has_body"] is False
     # default box
     assert summary["dimensions"]["width"] == 100.0
@@ -219,3 +219,26 @@ def test_shop_drawing_summary_reports_section_view():
     part = Part(name="SummarySection")
     summary = shop_drawing_summary(part)
     assert summary.get("has_section_view") is True
+    assert summary.get("has_isometric") is True
+
+
+def test_export_part_shop_drawing_includes_isometric():
+    part = Part(name="IsoPart")
+    part._body = create_cube(size=40.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "iso.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "ISOMETRIC" in text
+        assert "ENTITIES" in text
+
+
+def test_export_part_shop_drawing_without_isometric():
+    part = Part(name="NoIso")
+    part._body = create_cube(size=40.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "no_iso.dxf"
+        export_part_shop_drawing(part, path, include_isometric=False)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "ISOMETRIC" not in text
+

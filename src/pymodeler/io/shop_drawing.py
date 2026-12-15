@@ -100,6 +100,43 @@ def _project_edges(
     return segments
 
 
+def _project_isometric(
+    mesh: Mesh,
+    origin: tuple[float, float],
+    mins: tuple[float, float, float],
+    scale: float = 1.0,
+) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """Simple 30-degree isometric projection of mesh edges.
+
+    Uses a basic isometric transform (cos30 / sin30) centered on the AABB.
+    Returns projected line segments in sheet coordinates.
+    """
+    if not mesh.vertices or not mesh.faces:
+        return []
+    min_x, min_y, min_z = mins
+    ox, oy = origin
+    segments: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    try:
+        edges = mesh.get_unique_edges()
+    except Exception:
+        return []
+    cos30 = 0.86602540378
+    sin30 = 0.5
+    for a, b in edges:
+        va = mesh.vertices[a]
+        vb = mesh.vertices[b]
+        # Relative to mins
+        rx1, ry1, rz1 = (va[0] - min_x) * scale, (va[1] - min_y) * scale, (va[2] - min_z) * scale
+        rx2, ry2, rz2 = (vb[0] - min_x) * scale, (vb[1] - min_y) * scale, (vb[2] - min_z) * scale
+        # Simple isometric: x' = (x - y) * cos30, y' = (x + y) * sin30 + z
+        p1 = (ox + (rx1 - ry1) * cos30, oy + (rx1 + ry1) * sin30 + rz1)
+        p2 = (ox + (rx2 - ry2) * cos30, oy + (rx2 + ry2) * sin30 + rz2)
+        if abs(p1[0] - p2[0]) < 1e-6 and abs(p1[1] - p2[1]) < 1e-6:
+            continue
+        segments.append((p1, p2))
+    return segments
+
+
 def _add_title_block(
     msp: Any,
     *,
@@ -348,6 +385,7 @@ def export_part_shop_drawing(
     include_projected_edges: bool = True,
     include_scale_bar: bool = True,
     include_section_view: bool = True,
+    include_isometric: bool = True,
     display_units: bool = True,
 ) -> None:
     """Export a simple three-view shop drawing of the part as DXF.
@@ -356,6 +394,7 @@ def export_part_shop_drawing(
       - Top view  (XY) at x=0
       - Front view (XZ) at x = width + gap
       - Right view (YZ) at x = width + depth + 2*gap
+      - Optional isometric view further right
 
     Overall dimensions are added as linear DIMENSION entities when requested.
     An optional ANSI-style title block is drawn below the views when
@@ -365,6 +404,8 @@ def export_part_shop_drawing(
     unique mesh edges are orthographically projected onto each view plane and
     drawn as LINE entities on the VIEWS layer (in addition to the AABB outline).
     Falls back to AABB rectangles only when no usable edges are available.
+
+    Optional isometric view uses a simple 30-degree projection of edges.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -394,6 +435,8 @@ def export_part_shop_drawing(
         doc.layers.add("SCALEBAR", color=4)
     if include_section_view:
         doc.layers.add("SECTION", color=6)
+    if include_isometric:
+        doc.layers.add("ISOMETRIC", color=8)
 
     # Title (always present as a simple header; title block is richer)
     msp.add_text(
@@ -443,6 +486,15 @@ def export_part_shop_drawing(
     msp.add_text("RIGHT", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
         (x2, y0 + h + 5), align=TextEntityAlignment.LEFT
     )
+
+    if include_isometric and body is not None and include_projected_edges:
+        # Place isometric to the right of the right view
+        iso_origin = (x2 + d + gap, y0)
+        for (p1, p2) in _project_isometric(body, iso_origin, mins, scale):
+            msp.add_line(p1, p2, dxfattribs={"layer": "ISOMETRIC"})
+        msp.add_text("ISOMETRIC", dxfattribs={"layer": "TEXT", "height": 3.0}).set_placement(
+            (iso_origin[0], iso_origin[1] + max(h, d) + 5), align=TextEntityAlignment.LEFT
+        )
 
     if include_dimensions:
         # Width on top view
@@ -553,7 +605,7 @@ def shop_drawing_summary(part: Part, *, display_units: bool = True) -> dict:
             edge_count = 0
     return {
         "part_name": part.name,
-        "views": ["top", "front", "right"],
+        "views": ["top", "front", "right", "isometric"],
         "dimensions": {"width": w, "depth": d, "height": h},
         "dimensions_mm": {"width": w_mm, "depth": d_mm, "height": h_mm},
         "display_unit": unit,
@@ -561,4 +613,5 @@ def shop_drawing_summary(part: Part, *, display_units: bool = True) -> dict:
         "unique_edge_count": edge_count,
         "has_scale_bar": True,
         "has_section_view": True,
+        "has_isometric": True,
     }

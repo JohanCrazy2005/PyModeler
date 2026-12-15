@@ -1,5 +1,6 @@
 # Plan
 
+- 2026-12-15: Added optional isometric view to shop-drawing export (30-degree edge projection). Tests green.
 - 2026-12-15: Stock-driven CAM helpers completed: create_toolpath_from_part (material/bbox/feature-history), facing overshoot, adaptive stepover, create_rough_finish_pair, MultiSetup tool changes, multi-profile sketch G-code. Tests green.
 
 - 2026-12-15: Restored full ToolpathJob + ToolpathPreviewDialog after accidental wipe; origin_x/origin_y offsets fully wired and tested.
