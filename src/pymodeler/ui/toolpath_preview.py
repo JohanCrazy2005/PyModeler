@@ -191,6 +191,16 @@ class ToolpathPreviewDialog(QDialog):
         self.coolant_combo.currentTextChanged.connect(self._on_coolant)
         form.addRow("Coolant:", self.coolant_combo)
 
+        self.coolant_dwell_spin = QDoubleSpinBox()
+        self.coolant_dwell_spin.setRange(0.0, 60.0)
+        self.coolant_dwell_spin.setSingleStep(0.5)
+        self.coolant_dwell_spin.setDecimals(1)
+        self.coolant_dwell_spin.setValue(float(getattr(job, "coolant_dwell", 0.0)))
+        self.coolant_dwell_spin.setSuffix(" s")
+        self.coolant_dwell_spin.setToolTip("Optional dwell after coolant on (G4 Pxxx seconds). 0 = no dwell.")
+        self.coolant_dwell_spin.valueChanged.connect(self._on_coolant_dwell)
+        form.addRow("Coolant dwell:", self.coolant_dwell_spin)
+
         self.safe_spin = QDoubleSpinBox()
         self.safe_spin.setRange(0.0, 200.0)
         self.safe_spin.setDecimals(2)
@@ -345,6 +355,10 @@ class ToolpathPreviewDialog(QDialog):
 
     def _on_coolant(self, text: str) -> None:
         self.job.coolant = text
+        self._regenerate()
+
+    def _on_coolant_dwell(self, value: float) -> None:
+        self.job.coolant_dwell = float(value)
         self._regenerate()
 
     def _on_safe(self, value: float) -> None:
