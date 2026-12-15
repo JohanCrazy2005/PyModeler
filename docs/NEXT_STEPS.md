@@ -1,0 +1,25 @@
+# Next Steps
+
+Last updated after adding origin_x / origin_y offsets to ToolpathJob.
+
+## Just Completed
+- ToolpathJob gains origin_x and origin_y (default 0).
+- generate() applies the offset to all XY coordinates in G-code.
+- Schema already supported them; round-trip + G-code tests added and green.
+- ToolpathPreviewDialog exposes Origin X / Y spinboxes (display-unit aware).
+- Main branch remains runnable.
+
+## Immediate Next Priorities
+1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
+2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
+3. Optional: richer from-part toolpath options (strategy defaults from material, multi-profile stock, adaptive facing).
+4. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
+5. Optional: further joinery polish (bulk import, rule templates, etc.).
+6. Optional: further unit polish (remaining labels, status bar if more rates exposed).
+7. Optional: coolant mist/flood duration controls or per-setup coolant override UI (selection + dwell now available).
+
+## Constraints Reminder
+- Never break main.
+- Validate all major data against schemas/.
+- Prefer small, tested increments.
+- Update this file and CHECKLIST after every push.
