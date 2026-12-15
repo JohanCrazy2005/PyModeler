@@ -159,6 +159,12 @@
       "default": "none",
       "description": "Coolant mode. Emits M08 (flood), M07 (mist), or nothing; always ends with M09 if active."
     },
+    "coolant_dwell": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.0,
+      "description": "Optional dwell in seconds after coolant on (G4 Pxxx). 0 = no dwell. Only emitted when coolant is flood or mist."
+    },
     "rest_machining": {
       "type": "boolean",
       "default": false
