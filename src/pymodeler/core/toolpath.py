@@ -68,6 +68,7 @@ class ToolpathJob:
         spindle_speed: int = 12000,
         tool_number: int = 1,
         coolant: str = "none",
+        coolant_dwell: float = 0.0,
         name: str = "Toolpath",
         helical_entry: bool = False,
         helical_radius: float = 2.0,
@@ -96,6 +97,7 @@ class ToolpathJob:
         self.spindle_speed = int(spindle_speed)
         self.tool_number = int(tool_number)
         self.coolant = str(coolant or "none")
+        self.coolant_dwell = float(coolant_dwell or 0.0)
         self.name = name
         self.helical_entry = helical_entry
         self.helical_radius = float(helical_radius)
@@ -144,6 +146,7 @@ class ToolpathJob:
             "spindle_speed": self.spindle_speed,
             "tool_number": self.tool_number,
             "coolant": self.coolant,
+            "coolant_dwell": self.coolant_dwell,
             "name": self.name,
             "helical_entry": self.helical_entry,
             "helix_radius": self.helical_radius,
@@ -181,6 +184,7 @@ class ToolpathJob:
             spindle_speed=data.get("spindle_speed", 12000),
             tool_number=data.get("tool_number", 1),
             coolant=data.get("coolant", "none"),
+            coolant_dwell=data.get("coolant_dwell", 0.0),
             name=data.get("name", "Toolpath"),
             helical_entry=data.get("helical_entry", False),
             helical_radius=data.get("helix_radius", data.get("helical_radius", 2.0)),
@@ -201,6 +205,8 @@ class ToolpathJob:
             lines.append("M08")
         elif self.coolant == "mist":
             lines.append("M07")
+        if self.coolant in ("flood", "mist") and self.coolant_dwell > 0:
+            lines.append("G4 P%.3f" % self.coolant_dwell)
         lines.append("G00 Z%.3f" % self.safe_z)
         radius = self.tool_diameter / 2.0
         n_passes = max(1, int(math.ceil(self.depth / self.depth_of_cut)))
@@ -489,44 +495,41 @@ def parse_gcode_paths(gcode: str) -> List[List[Tuple[float, float]]]:
     Supports G00/G01 linear moves. Ignores arcs, comments, and Z for 2D preview.
     Splits segments on rapid (G00) moves.
     """
-    if not gcode:
-        return []
     segments: List[List[Tuple[float, float]]] = []
     current: List[Tuple[float, float]] = []
     x = y = 0.0
-    absolute = True
     for raw in gcode.splitlines():
-        line = raw.strip().upper()
+        line = raw.strip()
         if not line or line.startswith("(") or line.startswith(";"):
             continue
-        tokens = line.split()
-        cmd = None
-        for tok in tokens:
-            if tok.startswith("G"):
-                cmd = tok
-                break
+        parts = line.split()
+        if not parts:
+            continue
+        cmd = parts[0].upper()
+        if cmd not in ("G00", "G0", "G01", "G1"):
+            continue
+        nx, ny = x, y
+        for p in parts[1:]:
+            if p.upper().startswith("X"):
+                try:
+                    nx = float(p[1:])
+                except ValueError:
+                    pass
+            elif p.upper().startswith("Y"):
+                try:
+                    ny = float(p[1:])
+                except ValueError:
+                    pass
         if cmd in ("G00", "G0"):
-            if len(current) >= 2:
+            if current:
                 segments.append(current)
-            current = []
-        # Extract coordinates
-        new_x, new_y = x, y
-        for tok in tokens:
-            if tok.startswith("X"):
-                try:
-                    new_x = float(tok[1:])
-                except ValueError:
-                    pass
-            elif tok.startswith("Y"):
-                try:
-                    new_y = float(tok[1:])
-                except ValueError:
-                    pass
-        if cmd in ("G00", "G0", "G01", "G1") and (new_x != x or new_y != y):
+                current = []
+            current = [(nx, ny)]
+        else:
             if not current:
-                current.append((x, y))
-            current.append((new_x, new_y))
-            x, y = new_x, new_y
-    if len(current) >= 2:
+                current = [(x, y)]
+            current.append((nx, ny))
+        x, y = nx, ny
+    if current:
         segments.append(current)
     return segments
