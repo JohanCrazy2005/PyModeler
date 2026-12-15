@@ -131,6 +131,7 @@ from .toolpath import (
     ToolpathValidationError,
     validate_toolpath_data,
     create_toolpath_from_part,
+    create_rough_finish_pair,
 )
 
 __all__ = [
@@ -244,6 +245,7 @@ __all__ = [
     "ToolpathValidationError",
     "validate_toolpath_data",
     "create_toolpath_from_part",
+    "create_rough_finish_pair",
     "MultiSetupProgram",
     "validate_multi_setup_data",
 ]
