@@ -563,3 +563,23 @@ def test_helical_entry_disabled_by_default():
     # No helical comment when disabled
     assert "Helical entry" not in (job.gcode or "")
     job.validate()
+
+
+def test_tool_number_roundtrip_and_gcode():
+    job = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=20,
+        depth=2,
+        tool_diameter=4,
+        tool_number=5,
+    )
+    job.generate()
+    assert "T5" in job.gcode
+    data = job.to_dict()
+    assert data["tool_number"] == 5
+    restored = ToolpathJob.from_dict(data)
+    assert restored.tool_number == 5
+    restored.generate()
+    assert "T5" in restored.gcode
+    job.validate()
