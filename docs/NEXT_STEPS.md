@@ -1,15 +1,12 @@
 # Next Steps
 
-Last updated after exposing spindle speed and safe-Z in toolpath preview (safe-Z with display-unit conversion).
+Last updated after exposing tool number in toolpath preview and G-code (Txx).
 
 ## Just Completed
-- ToolpathPreviewDialog now includes Spindle speed (RPM) and Safe Z controls:
-  - Spindle is integer RPM, emitted as Sxxxx + M03 in G-code
-  - Safe Z respects display unit preference (mm/in, suffix, decimals)
-  - Internal storage remains mm for lengths and integer for spindle
-- Plunge feed spinbox remains (display-unit aware)
-- Simple parse_gcode_paths helper added to core.toolpath for 2D preview segments
-- Main branch remains runnable; no schema changes
+- ToolpathPreviewDialog now includes a Tool number (T1–T99) spinbox.
+- ToolpathJob stores tool_number (default 1), includes it in to_dict / from_dict / schema validation, and emits Txx in generated G-code.
+- Added helix_radius / helix_pitch properties as aliases for internal helical_* attributes so UI and tests stay consistent.
+- Main branch remains runnable; no schema changes required (tool_number already present).
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
