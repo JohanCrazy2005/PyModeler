@@ -1,14 +1,15 @@
 # Next Steps
 
-Last updated after fleshing out stock-driven toolpath helpers and rest-machining residuals.
+Last updated after fleshing out stock-driven CAM helpers and restoring full ToolpathJob strategies.
 
 ## Just Completed
-- Richer `create_toolpath_from_part`: bbox from feature history / sketches, material width/length/thickness (dict or MaterialStore lookup), stock_margin, tool_diameter kwargs. Sets stock_driven metadata. Raises on empty parts.
-- Facing strategy overshoots by full tool diameter (negative X when origin=0) so edges are fully cleared.
-- Adaptive stepover produces denser outer passes and longer estimated_length.
-- Rest-machining: `compute_rest_residuals`, `create_rough_finish_pair`, `compute_residual_mesh` (four corner prisms). `generate()` emits residual corner squares (or "No residual") when rest_machining is on.
-- ToolpathJob now validates in `__init__` so out-of-range adaptive factors raise immediately.
-- All stock, adaptive, rest, and core toolpath tests green. Main remains runnable.
+- Full `create_toolpath_from_part`: material width/length/thickness wins; bbox from mesh or feature-history (sketch extents + extrude distance) fallback; stock_margin; tool_diameter + kwargs.
+- `create_rough_finish_pair` with tool numbers 1/2, rest_machining on finish, MultiSetup-ready.
+- Facing strategy with tool-radius overshoot (negative stock-side coordinates).
+- Adaptive stepover densifies outer/inner passes (concentric / zigzag / facing / spiral-like).
+- MultiSetupProgram accepts (job,), (job, offset), (job, offset, comment); emits M06 tool changes, G54–G62, estimated_length.
+- Sketch-profile G-code: multi-profile plunges, lead-in/out arcs, lead_arc_cmd G02/G03, R/IJK formats.
+- CAM unit tests green (stock, adaptive, polish, toolpath, sketch-profile, gcode export).
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -16,7 +17,7 @@ Last updated after fleshing out stock-driven toolpath helpers and rest-machining
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: further joinery polish (bulk import, rule templates, etc.).
 5. Optional: further unit polish (remaining labels, status bar if more rates exposed).
-6. Optional: richer multi-pass / multi-depth strategies and true adaptive clearing paths.
+6. Optional: fix ExtrudeFeature.generate_mesh profile typing so Part.recompute returns real meshes for stock bbox (currently feature-history fallback covers tests).
 
 ## Constraints Reminder
 - Never break main.

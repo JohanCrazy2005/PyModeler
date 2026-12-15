@@ -1,4 +1,7 @@
-- 2026-12-15: Fleshed out stock-driven helpers: create_toolpath_from_part (bbox/material/margin), facing overshoot, adaptive denser passes, rest-machining residuals + residual mesh prisms. Tests green.
+# Plan
+
+- 2026-12-15: Stock-driven CAM helpers completed: create_toolpath_from_part (material/bbox/feature-history), facing overshoot, adaptive stepover, create_rough_finish_pair, MultiSetup tool changes, multi-profile sketch G-code. Tests green.
+
 - 2026-12-15: Restored full ToolpathJob + ToolpathPreviewDialog after accidental wipe; origin_x/origin_y offsets fully wired and tested.
 - 2026-12-15: ToolpathJob gains origin_x/origin_y; generate offsets all XY. UI spinboxes + tests green.
 - 2026-12-15: ToolpathJob gains optional coolant_dwell; emits G4 Pxxx after M07/M08 when >0. Schema + UI spinbox + tests green.
