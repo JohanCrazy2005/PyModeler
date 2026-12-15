@@ -1,3 +1,4 @@
+- 2026-12-15: ToolpathJob gains optional coolant_dwell; emits G4 Pxxx after M07/M08 when >0. Schema + UI spinbox + tests green.
 - 2026-12-15: MultiSetupDialog gains coolant combo so sample jobs can use none/flood/mist; list shows coolant. Tests green.
 - 2026-12-15: Completed MultiSetupProgram (work offsets G54-G62, tool-change handling, coolant persistence across setups, full schema round-trip). Tests green.
 - 2026-12-15: Toolpath gains coolant mode (none/flood/mist). G-code emits M08/M07 + M09. UI combo + tests green.
@@ -12,7 +13,9 @@
 
 - 2026-12-14: Shop drawings gain display-unit-aware scale bar (ticks, labels, unit caption; default 50 mm / 2 in, clamped). Implementation completed to match existing tests/docs. Tests green.
 
-- 2026-12-14: File > Export STEP… now prefers current Part body, then viewport mesh, then sample cube; confirmation shows vertex/face counts + display-unit preference. Helper + tests added; green.\n\n- 2026-12-14: File > Export STEP… wired to faceted writer (active mesh or sample cube). Tests remain green.
+- 2026-12-14: File > Export STEP… now prefers current Part body, then viewport mesh, then sample cube; confirmation shows vertex/face counts + display-unit preference. Helper + tests added; green.\
+\
+- 2026-12-14: File > Export STEP… wired to faceted writer (active mesh or sample cube). Tests remain green.
 
 - 2026-12-14: Faceted STEP writer gains explicit SI_UNIT(.MILLI.,.METRE.) + GEOMETRIC_REPRESENTATION_CONTEXT (units context). Tests updated; green.
 
