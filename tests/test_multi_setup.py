@@ -52,7 +52,9 @@ def test_multi_setup_generate_offsets():
 
 def test_multi_setup_tool_change():
     j1 = _simple_job("Rough", diam=10.0)
+    j1.tool_number = 1
     j2 = _simple_job("Finish", diam=6.0)
+    j2.tool_number = 2
     prog = MultiSetupProgram([(j1, 1), (j2, 1)])
     gcode = prog.generate()
     assert "M06" in gcode

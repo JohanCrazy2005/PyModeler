@@ -69,7 +69,7 @@ Mark items as they are completed and tested.
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
-- [x] Multi-setup CAM
+- [x] Multi-setup CAM (full MultiSetupProgram with G54-G62 offsets, tool changes, coolant persistence, schema round-trip)
 - [x] G-code export stubs (including tangent lead-in/out arcs (G02/G03 choice) for sketch profiles, multi-profile support)
 - [x] Rest machining concepts
 - [x] Stock-driven toolpath from Part (bbox / material / margin via create_toolpath_from_part)

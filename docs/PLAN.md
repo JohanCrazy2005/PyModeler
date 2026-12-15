@@ -1,3 +1,4 @@
+- 2026-12-15: Completed MultiSetupProgram (work offsets G54-G62, tool-change handling, coolant persistence across setups, full schema round-trip). Tests green.
 - 2026-12-15: Toolpath gains coolant mode (none/flood/mist). G-code emits M08/M07 + M09. UI combo + tests green.
 
 - 2026-12-14: Toolpath preview now exposes spindle speed (RPM) and safe-Z (display-unit aware). G-code emits S + M03. Tests green.

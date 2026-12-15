@@ -263,32 +263,133 @@ class ToolpathJob:
 
 
 class MultiSetupProgram:
-    """Multi-setup CAM program that can emit tool changes."""
+    """Multi-setup CAM program that emits work offsets (G54..) and tool changes.
 
-    def __init__(self, jobs: List[Tuple[ToolpathJob, int, str]], name: str = "MultiSetup"):
-        self.jobs = jobs
+    Accepts list of (ToolpathJob, work_offset[, comment]).
+    """
+
+    OFFSET_CODES = {i: f"G{53 + i}" for i in range(1, 10)}  # 1=G54 ... 9=G62
+
+    def __init__(
+        self,
+        jobs: List[Tuple],
+        name: str = "MultiSetup",
+        id_: Optional[str] = None,
+        metadata: Optional[dict] = None,
+    ):
+        if not jobs:
+            raise ToolpathValidationError("MultiSetupProgram requires at least one job")
+        self.entries: List[Tuple[ToolpathJob, int, str]] = []
+        for item in jobs:
+            if len(item) == 2:
+                job, offset = item
+                comment = ""
+            elif len(item) >= 3:
+                job, offset, comment = item[0], item[1], item[2]
+            else:
+                raise ToolpathValidationError("Each job entry must be (job, offset) or (job, offset, comment)")
+            if not isinstance(job, ToolpathJob):
+                raise ToolpathValidationError("Job must be a ToolpathJob instance")
+            offset = int(offset)
+            if offset < 1 or offset > 9:
+                raise ToolpathValidationError(f"work_offset must be 1-9, got {offset}")
+            self.entries.append((job, offset, str(comment or "")))
         self.name = name
+        self.id = id_ or f"ms_{hex(id(self))}"
+        self.metadata = metadata or {}
         self.gcode = ""
         self.estimated_length = 0.0
+        self.generated_at = None
 
-    def generate(self) -> None:
-        lines = ["G21", "G90"]
+    @property
+    def jobs(self) -> List[Tuple[ToolpathJob, int, str]]:
+        return self.entries
+
+    def validate(self) -> None:
+        validate_multi_setup_data(self.to_dict())
+
+    def to_dict(self) -> dict:
+        data = {
+            "id": self.id,
+            "name": self.name,
+            "jobs": [
+                {
+                    "job": job.to_dict(),
+                    "work_offset": offset,
+                    **({"comment": comment} if comment else {}),
+                }
+                for job, offset, comment in self.entries
+            ],
+            "gcode": self.gcode,
+            "estimated_length": self.estimated_length,
+        }
+        if self.generated_at:
+            data["generated_at"] = self.generated_at
+        if self.metadata:
+            data["metadata"] = self.metadata
+        return data
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "MultiSetupProgram":
+        validate_multi_setup_data(data)
+        entries = []
+        for item in data.get("jobs", []):
+            job = ToolpathJob.from_dict(item["job"])
+            offset = item["work_offset"]
+            comment = item.get("comment", "")
+            entries.append((job, offset, comment))
+        prog = cls(
+            entries,
+            name=data.get("name", "MultiSetup"),
+            id_=data.get("id"),
+            metadata=data.get("metadata"),
+        )
+        prog.gcode = data.get("gcode", "")
+        prog.estimated_length = data.get("estimated_length", 0.0)
+        prog.generated_at = data.get("generated_at")
+        return prog
+
+    def generate(self) -> str:
+        """Generate combined G-code with work offsets and tool changes. Returns the gcode."""
+        lines = ["G21", "G90", "G17"]
         total = 0.0
         prev_tool = None
-        for job, setup, label in self.jobs:
+        prev_coolant = "none"
+        for job, offset, comment in self.entries:
             if not job.gcode:
                 job.generate()
             tool_num = getattr(job, "tool_number", 1)
+            coolant = getattr(job, "coolant", "none")
+            # Tool change if needed
             if prev_tool is not None and tool_num != prev_tool:
+                if prev_coolant in ("flood", "mist"):
+                    lines.append("M09")  # ensure coolant off before tool change
+                    prev_coolant = "none"
                 lines.append("M05")
-                lines.append("M06 T%d" % tool_num)
-                lines.append("(tool change to T%d)" % tool_num)
-            lines.append("(setup %d: %s)" % (setup, label))
-            lines.append(job.gcode)
+                lines.append(f"M06 T{tool_num}")
+                lines.append(f"(tool change to T{tool_num})")
+            # Work offset
+            offset_code = self.OFFSET_CODES.get(offset, "G54")
+            lines.append(offset_code)
+            label = comment or job.name
+            lines.append(f"(setup {offset}: {label})")
+            # Insert job gcode but strip its trailing M30 so program continues
+            job_lines = [ln for ln in job.gcode.splitlines() if ln.strip() and ln.strip() != "M30"]
+            lines.extend(job_lines)
+            # Coolant persistence: if next job uses same, leave on; else already has M09 from job
             total += job.estimated_length
             prev_tool = tool_num
+            prev_coolant = coolant
+        # Final program end
+        if prev_coolant in ("flood", "mist"):
+            lines.append("M09")
+        lines.append("M05")
+        lines.append("M30")
         self.gcode = "\n".join(lines)
         self.estimated_length = total
+        self.generated_at = datetime.now(timezone.utc).isoformat()
+        self.validate()
+        return self.gcode
 
 
 def create_rough_finish_pair(
