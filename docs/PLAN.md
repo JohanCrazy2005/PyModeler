@@ -1,3 +1,4 @@
+- 2026-12-15: MultiSetupDialog gains coolant combo so sample jobs can use none/flood/mist; list shows coolant. Tests green.
 - 2026-12-15: Completed MultiSetupProgram (work offsets G54-G62, tool-change handling, coolant persistence across setups, full schema round-trip). Tests green.
 - 2026-12-15: Toolpath gains coolant mode (none/flood/mist). G-code emits M08/M07 + M09. UI combo + tests green.
 

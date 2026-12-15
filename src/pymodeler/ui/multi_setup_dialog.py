@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from PyQt6.QtWidgets import (
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -39,6 +40,11 @@ class MultiSetupDialog(QDialog):
         self.offset_spin.setValue(1)
         form.addRow("Next work offset (1=G54):", self.offset_spin)
 
+        self.coolant_combo = QComboBox()
+        self.coolant_combo.addItems(["none", "flood", "mist"])
+        self.coolant_combo.setToolTip("Coolant mode for the next sample job (none / flood=M08 / mist=M07)")
+        form.addRow("Coolant for next job:", self.coolant_combo)
+
         add_btn = QPushButton("Add sample job")
         add_btn.clicked.connect(self._add_sample)
         form.addRow(add_btn)
@@ -63,6 +69,7 @@ class MultiSetupDialog(QDialog):
         layout.addWidget(buttons)
 
     def _add_sample(self) -> None:
+        coolant = self.coolant_combo.currentText()
         job = ToolpathJob(
             operation="pocket",
             width=40,
@@ -70,6 +77,7 @@ class MultiSetupDialog(QDialog):
             depth=2,
             tool_diameter=6,
             name=f"Setup{len(self.jobs)+1}",
+            coolant=coolant,
         )
         offset = self.offset_spin.value()
         self.jobs.append((job, offset))
@@ -80,7 +88,10 @@ class MultiSetupDialog(QDialog):
         if not self.jobs:
             self.list_label.setText("Jobs: (none)")
             return
-        lines = [f"{i+1}. {j.name} @ G{53+off}" for i, (j, off) in enumerate(self.jobs)]
+        lines = [
+            f"{i+1}. {j.name} @ G{53+off} (coolant: {getattr(j, 'coolant', 'none')})"
+            for i, (j, off) in enumerate(self.jobs)
+        ]
         self.list_label.setText("Jobs:\n" + "\n".join(lines))
 
     def _generate(self) -> None:
