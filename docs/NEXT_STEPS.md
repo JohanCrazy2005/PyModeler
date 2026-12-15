@@ -1,22 +1,22 @@
 # Next Steps
 
-Last updated after restoring full ToolpathJob + origin_x/origin_y after accidental wipe.
+Last updated after fleshing out stock-driven toolpath helpers and rest-machining residuals.
 
 ## Just Completed
-- Restored full `src/pymodeler/core/toolpath.py` (was reduced to a non-functional stub).
-- Restored full `src/pymodeler/ui/toolpath_preview.py` (was emptied).
-- ToolpathJob origin_x / origin_y (default 0) applied to all XY coordinates in G-code.
-- ToolpathPreviewDialog Origin X / Y spinboxes (display-unit aware).
-- Coolant / coolant_dwell / multi-setup / core toolpath tests green again.
-- Main branch remains runnable.
+- Richer `create_toolpath_from_part`: bbox from feature history / sketches, material width/length/thickness (dict or MaterialStore lookup), stock_margin, tool_diameter kwargs. Sets stock_driven metadata. Raises on empty parts.
+- Facing strategy overshoots by full tool diameter (negative X when origin=0) so edges are fully cleared.
+- Adaptive stepover produces denser outer passes and longer estimated_length.
+- Rest-machining: `compute_rest_residuals`, `create_rough_finish_pair`, `compute_residual_mesh` (four corner prisms). `generate()` emits residual corner squares (or "No residual") when rest_machining is on.
+- ToolpathJob now validates in `__init__` so out-of-range adaptive factors raise immediately.
+- All stock, adaptive, rest, and core toolpath tests green. Main remains runnable.
 
 ## Immediate Next Priorities
-1. Flesh out stock-driven helpers so remaining CAM tests pass: richer `create_toolpath_from_part` (bbox from feature history, material width/length/thickness, margin, tool_diameter kwargs), facing overshoot, adaptive stepover emission, rest-machining residual paths, `create_rough_finish_pair` kwargs.
-2. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
-3. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
-4. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-5. Optional: further joinery polish (bulk import, rule templates, etc.).
-6. Optional: further unit polish (remaining labels, status bar if more rates exposed).
+1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
+2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
+3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
+4. Optional: further joinery polish (bulk import, rule templates, etc.).
+5. Optional: further unit polish (remaining labels, status bar if more rates exposed).
+6. Optional: richer multi-pass / multi-depth strategies and true adaptive clearing paths.
 
 ## Constraints Reminder
 - Never break main.

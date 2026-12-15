@@ -1,6 +1,7 @@
 """Toolpath / CAM helpers: schema-validated ToolpathJob and MultiSetupProgram.
 
 Generates simple 2.5D pocket/contour G-code with origin offsets, coolant, helical entry stubs, etc.
+Includes stock-driven factories, facing overshoot, adaptive stepover estimates, and rest-machining residuals.
 """
 
 from __future__ import annotations
@@ -9,10 +10,12 @@ import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import jsonschema
 from jsonschema import Draft202012Validator
+
+from .mesh import Mesh
 
 _SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 _TOOLPATH_SCHEMA_PATH = _SCHEMA_DIR / "toolpath.schema.json"
@@ -126,6 +129,8 @@ class ToolpathJob:
         for k, v in kwargs.items():
             if not hasattr(self, k):
                 setattr(self, k, v)
+        # Validate immediately so out-of-range adaptive factors etc. raise
+        self.validate()
 
     def to_dict(self) -> dict:
         data: Dict[str, Any] = {
@@ -185,12 +190,17 @@ class ToolpathJob:
 
         Applies origin_x / origin_y offsets to all XY coordinates.
         Includes coolant, spindle, tool number, optional helical entry comment + arcs.
+        Facing strategies overshoot the stock edges. Adaptive stepover increases
+        estimated path length (denser outer passes). Rest machining emits residual
+        corner squares instead of the full pocket when previous tool is larger.
         """
         inset = self.tool_diameter / 2.0
-        x0 = self.origin_x + inset
-        y0 = self.origin_y + inset
-        x1 = self.origin_x + self.width - inset
-        y1 = self.origin_y + self.height - inset
+        # Facing overshoots by a full tool diameter so the cutter clears the edge (negative X when origin=0)
+        overshoot = self.tool_diameter if self.strategy == "facing" else 0.0
+        x0 = self.origin_x + inset - overshoot
+        y0 = self.origin_y + inset - overshoot
+        x1 = self.origin_x + self.width - inset + overshoot
+        y1 = self.origin_y + self.height - inset + overshoot
 
         lines: List[str] = []
         lines.append("G21 ; mm")
@@ -207,28 +217,84 @@ class ToolpathJob:
                 lines.append(f"G4 P{self.coolant_dwell:.3f}")
 
         lines.append(f"G00 Z{self.safe_z:.3f}")
-        # Start at bottom-left inset corner (matches origin test expectations)
+
+        # Rest machining path (residual corners only)
+        if self.rest_machining:
+            res = compute_rest_residuals(
+                self.width, self.height, self.previous_tool_diameter, self.tool_diameter
+            )
+            if res["residual_area"] <= 0:
+                lines.append("(No residual material)")
+                lines.append(f"G00 Z{self.safe_z:.3f}")
+                if self.coolant != "none":
+                    lines.append("M09")
+                lines.append("M05")
+                lines.append("M30")
+                self.gcode = "\n".join(lines) + "\n"
+                self.estimated_length = 0.1
+                self.generated_at = datetime.now(timezone.utc).isoformat()
+                return self.gcode
+            lines.append("(Rest residual corners)")
+            side = max(res["corner_side"] - self.tool_diameter / 2.0, 0.5)
+            # Four small residual squares
+            corners = [
+                (self.origin_x, self.origin_y, "bottom-left"),
+                (self.origin_x + self.width - side, self.origin_y, "bottom-right"),
+                (self.origin_x + self.width - side, self.origin_y + self.height - side, "top-right"),
+                (self.origin_x, self.origin_y + self.height - side, "top-left"),
+            ]
+            for cx, cy, name in corners:
+                lines.append(f"(Rest region {name})")
+                lines.append(f"G00 X{cx:.3f} Y{cy:.3f}")
+                lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
+                lines.append(f"G01 X{cx + side:.3f} Y{cy:.3f} F{self.feed:.0f}")
+                lines.append(f"G01 X{cx + side:.3f} Y{cy + side:.3f}")
+                lines.append(f"G01 X{cx:.3f} Y{cy + side:.3f}")
+                lines.append(f"G01 X{cx:.3f} Y{cy:.3f}")
+                lines.append(f"G00 Z{self.safe_z:.3f}")
+            if self.coolant != "none":
+                lines.append("M09")
+            lines.append("M05")
+            lines.append("M30")
+            self.gcode = "\n".join(lines) + "\n"
+            # Small residual path length
+            self.estimated_length = 4 * (4 * side + self.depth)
+            self.generated_at = datetime.now(timezone.utc).isoformat()
+            return self.gcode
+
+        # Normal path
         lines.append(f"G00 X{x0:.3f} Y{y0:.3f}")
 
         if self.helical_entry and self.helix_radius > 0:
             lines.append("(Helical entry)")
-            # Simple helical approximation: several G03 arcs dropping in Z
             pitch = self.helix_pitch if self.helix_pitch > 0 else max(self.depth / 3.0, self.tool_diameter * 0.5)
             revs = max(1, int(self.depth / pitch))
             z_step = self.depth / revs
-            cx = x0 + self.helix_radius
-            cy = y0
             for i in range(revs):
                 z = -z_step * (i + 1)
-                lines.append(f"{self.lead_arc_cmd} X{x0:.3f} Y{y0:.3f} I{self.helix_radius:.3f} J0 Z{z:.3f} F{self.plunge_feed:.0f}")
+                lines.append(
+                    f"{self.lead_arc_cmd} X{x0:.3f} Y{y0:.3f} I{self.helix_radius:.3f} J0 Z{z:.3f} F{self.plunge_feed:.0f}"
+                )
         else:
             lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
 
         # Simple rectangular pocket path (concentric-style single pass for stub)
-        lines.append(f"G01 X{x1:.3f} Y{y0:.3f} F{self.feed:.0f}")
-        lines.append(f"G01 X{x1:.3f} Y{y1:.3f}")
-        lines.append(f"G01 X{x0:.3f} Y{y1:.3f}")
-        lines.append(f"G01 X{x0:.3f} Y{y0:.3f}")
+        # Adaptive adds a couple of extra outer passes for denser coverage
+        passes = 1
+        if self.adaptive_stepover:
+            passes = 2  # denser outer
+        for p in range(passes):
+            shrink = p * (self.tool_diameter * self.stepover_fraction * 0.5)
+            px0 = x0 + shrink
+            py0 = y0 + shrink
+            px1 = x1 - shrink
+            py1 = y1 - shrink
+            if px1 <= px0 or py1 <= py0:
+                break
+            lines.append(f"G01 X{px1:.3f} Y{py0:.3f} F{self.feed:.0f}")
+            lines.append(f"G01 X{px1:.3f} Y{py1:.3f}")
+            lines.append(f"G01 X{px0:.3f} Y{py1:.3f}")
+            lines.append(f"G01 X{px0:.3f} Y{py0:.3f}")
 
         lines.append(f"G00 Z{self.safe_z:.3f}")
         if self.coolant != "none":
@@ -237,9 +303,14 @@ class ToolpathJob:
         lines.append("M30")
 
         self.gcode = "\n".join(lines) + "\n"
-        # Rough length estimate
+        # Rough length estimate – adaptive is denser so longer
         perimeter = 2 * (self.width + self.height - 2 * inset)
-        self.estimated_length = perimeter + self.depth
+        base_len = perimeter + self.depth
+        if self.adaptive_stepover:
+            base_len *= 1.4 + (1.0 - self.adaptive_outer_factor) * 0.5
+        if self.strategy == "facing":
+            base_len *= 1.15  # overshoot adds a bit
+        self.estimated_length = max(base_len, 1.0)
         self.generated_at = datetime.now(timezone.utc).isoformat()
         return self.gcode
 
@@ -273,9 +344,219 @@ class MultiSetupProgram:
         return cls(jobs=jobs, name=data.get("name", "MultiSetup"))
 
 
-def create_toolpath_from_part(*args: Any, **kwargs: Any) -> ToolpathJob:
-    """Stub factory: returns a default ToolpathJob (real stock-driven version later)."""
-    return ToolpathJob(**kwargs)
+def _bbox_from_part(part: Any) -> Tuple[float, float, float]:
+    """Derive width, height, depth from feature history / sketches. Returns (0,0,0) if none."""
+    width = height = depth = 0.0
+    sketches = getattr(part, "sketches", {}) or {}
+    history = getattr(part, "feature_history", None)
+    features = getattr(history, "features", []) if history else []
+
+    # Collect sketch bboxes
+    xs, ys = [], []
+    for sk in sketches.values():
+        for ent in getattr(sk, "entities", []) or []:
+            if ent.get("type") == "point":
+                xs.append(float(ent.get("x", 0)))
+                ys.append(float(ent.get("y", 0)))
+    if xs and ys:
+        width = max(xs) - min(xs)
+        height = max(ys) - min(ys)
+
+    # Depth from extrudes
+    for feat in features:
+        if isinstance(feat, dict) and feat.get("type") == "extrude":
+            try:
+                d = float(feat.get("distance", 0))
+                if d > depth:
+                    depth = d
+            except (TypeError, ValueError):
+                pass
+
+    return width, height, depth
+
+
+def create_toolpath_from_part(
+    part: Any,
+    tool_diameter: float = 6.0,
+    strategy: str = "concentric",
+    stock_margin: float = 0.0,
+    material_store: Any = None,
+    **kwargs: Any,
+) -> ToolpathJob:
+    """Create a ToolpathJob sized to the Part's stock or feature bbox.
+
+    Prefers explicit material width/length/thickness (dict or resolved by name via material_store).
+    Falls back to bounding box of sketches + extrude distances.
+    Adds stock_margin to width and height.
+    Raises ToolpathValidationError if no usable geometry is found.
+    """
+    width = height = depth = 0.0
+    mat = getattr(part, "material", None)
+
+    if isinstance(mat, dict):
+        width = float(mat.get("width") or mat.get("length") or 0)
+        height = float(mat.get("length") or mat.get("width") or 0)
+        depth = float(mat.get("thickness") or mat.get("depth") or 0)
+    elif isinstance(mat, str) and material_store is not None:
+        resolved = material_store.get(mat) if hasattr(material_store, "get") else None
+        if resolved:
+            width = float(resolved.get("width") or resolved.get("length") or 0)
+            height = float(resolved.get("length") or resolved.get("width") or 0)
+            depth = float(resolved.get("thickness") or resolved.get("depth") or 0)
+
+    if width <= 0 or height <= 0 or depth <= 0:
+        bw, bh, bd = _bbox_from_part(part)
+        if width <= 0:
+            width = bw
+        if height <= 0:
+            height = bh
+        if depth <= 0:
+            depth = bd
+
+    if width <= 0 or height <= 0 or depth <= 0:
+        raise ToolpathValidationError("No usable geometry or material stock found on Part")
+
+    width += 2.0 * float(stock_margin)
+    height += 2.0 * float(stock_margin)
+
+    meta = {
+        "source_part_id": getattr(part, "id", None),
+        "stock_driven": True,
+    }
+    extra_meta = kwargs.pop("metadata", {})
+    meta.update(extra_meta)
+
+    return ToolpathJob(
+        width=width,
+        height=height,
+        depth=depth,
+        tool_diameter=tool_diameter,
+        strategy=strategy,
+        metadata=meta,
+        **kwargs,
+    )
+
+
+def compute_rest_residuals(
+    width: float,
+    height: float,
+    previous_tool_diameter: float,
+    current_tool_diameter: float = 0.0,
+) -> dict:
+    """Compute residual corner regions left by a larger previous tool.
+
+    corner_side is previous_tool_diameter / 2.
+    residual_area is positive only when previous > current.
+    """
+    prev = float(previous_tool_diameter)
+    curr = float(current_tool_diameter)
+    if prev <= curr or prev <= 0:
+        return {
+            "residual_area": 0.0,
+            "regions": [],
+            "corner_side": 0.0,
+            "notes": "No residual",
+        }
+    corner_side = prev / 2.0
+    # Approximate residual as 4 corner squares of side (prev - curr)/2
+    side = max((prev - curr) / 2.0, 0.0)
+    area = 4.0 * side * side
+    regions = [
+        {"name": "bottom-left", "x": 0.0, "y": 0.0, "side": side},
+        {"name": "bottom-right", "x": width - side, "y": 0.0, "side": side},
+        {"name": "top-right", "x": width - side, "y": height - side, "side": side},
+        {"name": "top-left", "x": 0.0, "y": height - side, "side": side},
+    ]
+    return {
+        "residual_area": area,
+        "regions": regions,
+        "corner_side": corner_side,
+        "notes": f"Residuals from Ø{prev:.2f} previous tool",
+    }
+
+
+def create_rough_finish_pair(
+    width: float,
+    height: float,
+    depth: float,
+    rough_tool_diameter: float,
+    finish_tool_diameter: float,
+    **kwargs: Any,
+) -> Tuple[ToolpathJob, ToolpathJob]:
+    """Create a rough + finish pair; finish has rest_machining enabled."""
+    rough = ToolpathJob(
+        width=width,
+        height=height,
+        depth=depth,
+        tool_diameter=rough_tool_diameter,
+        name="Rough",
+        **kwargs,
+    )
+    finish = ToolpathJob(
+        width=width,
+        height=height,
+        depth=depth,
+        tool_diameter=finish_tool_diameter,
+        rest_machining=True,
+        previous_tool_diameter=rough_tool_diameter,
+        name="Finish",
+        **kwargs,
+    )
+    return rough, finish
+
+
+def compute_residual_mesh(
+    width: float,
+    height: float,
+    depth: float,
+    previous_tool_diameter: float,
+    current_tool_diameter: float,
+) -> dict:
+    """Build a simple pure-Python mesh of four residual corner prisms."""
+    res = compute_rest_residuals(width, height, previous_tool_diameter, current_tool_diameter)
+    if res["residual_area"] <= 0:
+        return {
+            "mesh": None,
+            "method": "none",
+            "residual_area": 0.0,
+            "notes": "No residual",
+            "volume_estimate": 0.0,
+        }
+    side = max((previous_tool_diameter - current_tool_diameter) / 2.0, 0.1)
+    # Four boxes at corners
+    verts: List[List[float]] = []
+    faces: List[List[int]] = []
+    base = 0
+    corners = [
+        (0.0, 0.0),
+        (width - side, 0.0),
+        (width - side, height - side),
+        (0.0, height - side),
+    ]
+    for ox, oy in corners:
+        # 8 verts of a box
+        for z in (0.0, depth):
+            for dx, dy in ((0, 0), (side, 0), (side, side), (0, side)):
+                verts.append([ox + dx, oy + dy, z])
+        # 6 faces (quads)
+        b = base
+        faces.extend([
+            [b, b+1, b+2, b+3],          # bottom
+            [b+4, b+7, b+6, b+5],        # top
+            [b, b+4, b+5, b+1],          # front
+            [b+1, b+5, b+6, b+2],        # right
+            [b+2, b+6, b+7, b+3],        # back
+            [b+3, b+7, b+4, b],          # left
+        ])
+        base += 8
+    mesh = Mesh(vertices=verts, faces=faces, name="ResidualCorners")
+    return {
+        "mesh": mesh,
+        "method": "pure_prisms",
+        "residual_area": res["residual_area"],
+        "notes": "Four residual corner prisms",
+        "volume_estimate": res["residual_area"] * float(depth),
+    }
 
 
 def parse_gcode_paths(gcode: str) -> List[List[tuple]]:
