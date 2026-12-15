@@ -1,3 +1,5 @@
+- 2026-12-15: Toolpath preview now exposes tool number (Txx). G-code emits T + existing S/M03. Helix radius/pitch aliases added. Tests green.
+
 - 2026-12-14: Toolpath preview now exposes spindle speed (RPM) and safe-Z (display-unit aware). G-code emits S + M03. Tests green.
 
 - 2026-12-14: Toolpath preview now exposes plunge feed rate with display-unit conversion (mm/min ↔ in/min). Simple parse_gcode_paths helper added for 2D segments. Tests green.
