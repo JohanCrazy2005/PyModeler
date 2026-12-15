@@ -153,6 +153,12 @@
       "maximum": 99,
       "default": 1
     },
+    "coolant": {
+      "type": "string",
+      "enum": ["none", "flood", "mist"],
+      "default": "none",
+      "description": "Coolant mode. Emits M08 (flood), M07 (mist), or nothing; always ends with M09 if active."
+    },
     "rest_machining": {
       "type": "boolean",
       "default": false
