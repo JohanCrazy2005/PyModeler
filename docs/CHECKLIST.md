@@ -66,6 +66,7 @@ Mark items as they are completed and tested.
 - [x] Toolpath preview spindle speed (RPM) + safe-Z (display-unit aware)
 - [x] Toolpath preview tool number (T1–T99) emitted in G-code
 - [x] Toolpath coolant mode (none/flood/mist → M07/M08 + M09)
+- [x] Toolpath optional coolant dwell (G4 after M07/M08 when dwell > 0)
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
