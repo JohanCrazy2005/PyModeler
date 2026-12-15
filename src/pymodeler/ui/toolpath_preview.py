@@ -181,6 +181,16 @@ class ToolpathPreviewDialog(QDialog):
         self.tool_spin.valueChanged.connect(self._on_tool)
         form.addRow("Tool:", self.tool_spin)
 
+        self.coolant_combo = QComboBox()
+        self.coolant_combo.addItems(["none", "flood", "mist"])
+        coolant = str(getattr(job, "coolant", "none") or "none")
+        idx = self.coolant_combo.findText(coolant)
+        if idx >= 0:
+            self.coolant_combo.setCurrentIndex(idx)
+        self.coolant_combo.setToolTip("Coolant mode (none / flood=M08 / mist=M07). Ends with M09.")
+        self.coolant_combo.currentTextChanged.connect(self._on_coolant)
+        form.addRow("Coolant:", self.coolant_combo)
+
         self.safe_spin = QDoubleSpinBox()
         self.safe_spin.setRange(0.0, 200.0)
         self.safe_spin.setDecimals(2)
@@ -331,6 +341,10 @@ class ToolpathPreviewDialog(QDialog):
 
     def _on_tool(self, value: int) -> None:
         self.job.tool_number = int(value)
+        self._regenerate()
+
+    def _on_coolant(self, text: str) -> None:
+        self.job.coolant = text
         self._regenerate()
 
     def _on_safe(self, value: float) -> None:

@@ -1,4 +1,4 @@
-- 2026-12-15: Toolpath preview now exposes tool number (Txx). G-code emits T + existing S/M03. Helix radius/pitch aliases added. Tests green.
+- 2026-12-15: Toolpath gains coolant mode (none/flood/mist). G-code emits M08/M07 + M09. UI combo + tests green.
 
 - 2026-12-14: Toolpath preview now exposes spindle speed (RPM) and safe-Z (display-unit aware). G-code emits S + M03. Tests green.
 

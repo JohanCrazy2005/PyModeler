@@ -65,6 +65,7 @@ Mark items as they are completed and tested.
 - [x] Toolpath preview plunge feed rate respects display units (mm/min ↔ in/min)
 - [x] Toolpath preview spindle speed (RPM) + safe-Z (display-unit aware)
 - [x] Toolpath preview tool number (T1–T99) emitted in G-code
+- [x] Toolpath coolant mode (none/flood/mist → M07/M08 + M09)
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
