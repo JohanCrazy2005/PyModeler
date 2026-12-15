@@ -1,3 +1,4 @@
+- 2026-12-15: Restored full ToolpathJob.generate (origin offsets, coolant+dwell, helical stubs, schema validation). tests/test_toolpath.py green.
 - 2026-12-15: ToolpathJob gains origin_x/origin_y; generate offsets all XY. UI spinboxes + tests green.
 - 2026-12-15: ToolpathJob gains optional coolant_dwell; emits G4 Pxxx after M07/M08 when >0. Schema + UI spinbox + tests green.
 - 2026-12-15: MultiSetupDialog gains coolant combo so sample jobs can use none/flood/mist; list shows coolant. Tests green.
