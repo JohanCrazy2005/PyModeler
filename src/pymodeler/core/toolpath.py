@@ -66,6 +66,7 @@ class ToolpathJob:
         plunge_feed: float = 150.0,
         safe_z: float = 5.0,
         spindle_speed: int = 12000,
+        tool_number: int = 1,
         name: str = "Toolpath",
         helical_entry: bool = False,
         helical_radius: float = 2.0,
@@ -92,6 +93,7 @@ class ToolpathJob:
         self.plunge_feed = float(plunge_feed)
         self.safe_z = float(safe_z)
         self.spindle_speed = int(spindle_speed)
+        self.tool_number = int(tool_number)
         self.name = name
         self.helical_entry = helical_entry
         self.helical_radius = float(helical_radius)
@@ -103,7 +105,26 @@ class ToolpathJob:
         self.id = id_ or f"tp_{hex(id(self))}"
         self.gcode = gcode
         self.estimated_length = estimated_length
+        # Alias attributes for UI / legacy tests
+        self.adaptive_stepover = False
+        self.lead_arc_cmd = "G03"
         self.validate()
+
+    @property
+    def helix_radius(self) -> float:
+        return self.helical_radius
+
+    @helix_radius.setter
+    def helix_radius(self, value: float) -> None:
+        self.helical_radius = float(value)
+
+    @property
+    def helix_pitch(self) -> float:
+        return self.helical_pitch
+
+    @helix_pitch.setter
+    def helix_pitch(self, value: float) -> None:
+        self.helical_pitch = float(value)
 
     def to_dict(self) -> dict:
         data: Dict[str, Any] = {
@@ -119,6 +140,7 @@ class ToolpathJob:
             "plunge_feed": self.plunge_feed,
             "safe_z": self.safe_z,
             "spindle_speed": self.spindle_speed,
+            "tool_number": self.tool_number,
             "name": self.name,
             "helical_entry": self.helical_entry,
             "helix_radius": self.helical_radius,
@@ -154,6 +176,7 @@ class ToolpathJob:
             plunge_feed=data.get("plunge_feed", 150),
             safe_z=data.get("safe_z", 5),
             spindle_speed=data.get("spindle_speed", 12000),
+            tool_number=data.get("tool_number", 1),
             name=data.get("name", "Toolpath"),
             helical_entry=data.get("helical_entry", False),
             helical_radius=data.get("helix_radius", data.get("helical_radius", 2.0)),
@@ -169,7 +192,7 @@ class ToolpathJob:
 
     def generate(self) -> None:
         """Emit simple G-code for the rectangular feature."""
-        lines = ["G21", "G90", "G17", "S%d" % int(self.spindle_speed), "M03", "G00 Z%.3f" % self.safe_z]
+        lines = ["G21", "G90", "G17", "S%d" % int(self.spindle_speed), "M03", "T%d" % int(self.tool_number), "G00 Z%.3f" % self.safe_z]
         radius = self.tool_diameter / 2.0
         n_passes = max(1, int(math.ceil(self.depth / self.depth_of_cut)))
         z_step = self.depth / n_passes
