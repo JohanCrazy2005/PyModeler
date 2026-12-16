@@ -1,15 +1,15 @@
 # Next Steps
 
-Last updated after adding fastener position suggestion helpers to JoineryRules.
+Last updated after adding UI preview of fastener positions in JoineryRulesDialog.
 
 ## Just Completed
-- compute_fastener_positions(length, spacing, edge_distance) returns ordered centre positions along an edge.
-- JoineryRules.suggest_fastener_positions(length, rule_id= or rule=) uses a rule's spacing/edge_distance.
-- Handles short edges, missing spacing, and zero edge distance correctly.
-- Tests for both helpers added; joinery suite green.
+- JoineryRulesDialog gains "Preview Positions…" button.
+- Prompts for edge length (display-unit aware), shows ordered centres from the selected rule's spacing/edge_distance.
+- Handles missing spacing, short edges, and unit conversion cleanly.
+- No schema changes; existing helpers reused. Tests remain green.
 
 ## Immediate Next Priorities
-1. Optional: UI exposure of fastener positions (preview markers or auto-generate Hole features from a selected edge + rule).
+1. Optional: auto-generate Hole features from a selected edge + joinery rule (using the position helper).
 2. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
 3. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 4. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
