@@ -253,3 +253,23 @@ def test_import_rules_from_json_like(tmp_path):
     assert len(store.rules) == original_count + 1
     assert store.get_rule_by_name("Imported Template") is not None
     store.validate()
+
+
+def test_export_rules_list_roundtrip():
+    """export_rules_list produces a plain list that import_rules can re-ingest."""
+    store = create_default_joinery_rules()
+    exported = store.export_rules_list()
+    assert isinstance(exported, list)
+    assert len(exported) == len(store.rules)
+    assert all(isinstance(r, dict) and r.get("name") for r in exported)
+
+    # Fresh store can import the list
+    fresh = JoineryRules(name="Empty")
+    summary = fresh.import_rules(exported, overwrite=False)
+    assert summary["added"] == len(exported)
+    assert len(fresh.rules) == len(exported)
+    # Names match
+    exported_names = {r["name"] for r in exported}
+    fresh_names = {r["name"] for r in fresh.rules}
+    assert exported_names == fresh_names
+    fresh.validate()

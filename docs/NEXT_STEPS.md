@@ -1,12 +1,12 @@
 # Next Steps
 
-Last updated after exposing bulk import in the Joinery Rules dialog.
+Last updated after adding export of joinery rules as a plain JSON list.
 
 ## Just Completed
-- JoineryRulesDialog gains "Import Rules…" (JSON file of rule list) and "Paste JSON…" buttons.
-- Both call a shared _do_bulk_import that prompts for overwrite vs skip and uses import_rules(skip_invalid=True).
-- Summary dialog reports added / updated / skipped / errors.
-- Dialog tests updated (and a helper-level bulk-import test added). Core joinery tests still green.
+- JoineryRules.export_rules_list() returns a plain list of rule dicts.
+- JoineryRulesDialog gains "Export Rules…" button that writes that list to a JSON file.
+- Round-trip with Import Rules… / Paste JSON… is supported (ids preserved).
+- Tests for the helper and dialog attribute updated. Core joinery tests green.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -14,7 +14,7 @@ Last updated after exposing bulk import in the Joinery Rules dialog.
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: further unit polish (remaining labels, status bar if more rates exposed).
 5. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
-6. Optional: add export of current rules as a plain JSON list (for round-trip with import).
+6. Optional: deeper joinery integration (auto-suggest from selected faces / materials, apply rule to generate features).
 
 ## Constraints Reminder
 - Never break main.

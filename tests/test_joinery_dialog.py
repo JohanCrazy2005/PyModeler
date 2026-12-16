@@ -28,6 +28,7 @@ def test_joinery_dialog_creates(qapp):
     assert hasattr(dlg, "_import_rules")
     assert hasattr(dlg, "_paste_import")
     assert hasattr(dlg, "_do_bulk_import")
+    assert hasattr(dlg, "_export_rules")
     dlg.close()
 
 

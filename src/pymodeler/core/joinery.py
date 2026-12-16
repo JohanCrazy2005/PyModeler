@@ -298,6 +298,14 @@ class JoineryRules:
             raise
         return summary
 
+    def export_rules_list(self) -> List[dict]:
+        """Return the current rules as a plain list of dicts suitable for bulk import.
+
+        Each dict is a copy of the stored rule (including id). This format is the
+        exact input expected by import_rules, enabling round-trip export/import.
+        """
+        return [dict(r) for r in self.rules]
+
     def duplicate_rule(self, rule_id: str) -> Optional[dict]:
 
         """Create a copy of an existing rule with a new id and unique name.

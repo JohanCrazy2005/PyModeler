@@ -111,6 +111,10 @@ class JoineryRulesDialog(QDialog):
         paste_btn.clicked.connect(self._paste_import)
         action_row.addWidget(paste_btn)
 
+        export_btn = QPushButton("Export Rules\u2026")
+        export_btn.clicked.connect(self._export_rules)
+        action_row.addWidget(export_btn)
+
         reset_btn = QPushButton("Reset to Defaults")
         reset_btn.clicked.connect(self._reset_defaults)
         action_row.addWidget(reset_btn)
@@ -350,6 +354,27 @@ Errors ({len(summary['errors'])}):
                 msg += "
 ..."
         QMessageBox.information(self, "Import Complete", msg)
+
+    def _export_rules(self) -> None:
+        """Export the current rules as a plain JSON list for round-trip import."""
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export Joinery Rules (JSON list)",
+            self._current_path or "joinery_rules_list.json",
+            "JSON files (*.json);;All files (*)"
+        )
+        if not path:
+            return
+        try:
+            rules_list = self.rules.export_rules_list()
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(rules_list, f, indent=2)
+            QMessageBox.information(
+                self, "Exported",
+                f"Exported {len(rules_list)} rule(s) as a JSON list to {path}\n"
+                "(suitable for Import Rules… / Paste JSON…)"
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Export Failed", str(exc))
 
     def _reset_defaults(self) -> None:
         reply = QMessageBox.question(
