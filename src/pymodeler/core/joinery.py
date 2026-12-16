@@ -436,3 +436,58 @@ class JoineryRules:
             thickness=thickness,
             limit=limit,
         )
+
+    def suggest_fastener_positions(
+        self,
+        length: float,
+        rule_id: Optional[str] = None,
+        rule: Optional[dict] = None,
+    ) -> List[float]:
+        """Return recommended fastener centre positions along an edge for a rule.
+
+        Uses the rule's ``spacing`` and ``edge_distance`` (if present).
+        ``length`` is the edge length in mm. Either ``rule_id`` or a raw
+        ``rule`` dict may be supplied. Returns [] when the rule lacks usable
+        spacing or the edge is too short.
+        """
+        r = rule
+        if r is None and rule_id is not None:
+            r = self.get_rule(rule_id)
+        if not isinstance(r, dict):
+            return []
+        spacing = r.get("spacing")
+        edge_dist = r.get("edge_distance")
+        return compute_fastener_positions(length, spacing, edge_dist)
+
+
+def compute_fastener_positions(
+    length: float,
+    spacing: Optional[float] = None,
+    edge_distance: Optional[float] = None,
+) -> List[float]:
+    """Return ordered fastener centre positions along an edge of the given length.
+
+    Positions are measured from the start of the edge (0).
+    Starts at ``edge_distance`` (default 0) and steps by ``spacing`` until the
+    last position that still respects the trailing edge distance.
+
+    Returns an empty list if spacing is missing/non-positive or the usable
+    length is too short for even one fastener.
+    """
+    if spacing is None or spacing <= 0:
+        return []
+    start = float(edge_distance or 0.0)
+    end_margin = float(edge_distance or 0.0)
+    if length <= start + end_margin + 1e-6:
+        return []
+    positions: List[float] = []
+    pos = start
+    limit = length - end_margin
+    # Guard against infinite loop on tiny spacing
+    max_steps = int(length / max(spacing, 1e-6)) + 2
+    steps = 0
+    while pos <= limit + 1e-6 and steps < max_steps:
+        positions.append(round(pos, 6))  # tidy floating point
+        pos += spacing
+        steps += 1
+    return positions
