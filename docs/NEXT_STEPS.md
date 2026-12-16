@@ -1,12 +1,12 @@
 # Next Steps
 
-Last updated after adding auto-generation of Hole features from a joinery rule + edge.
+Last updated after adding viewport edge selection → generate holes directly from a joinery rule.
 
 ## Just Completed
-- JoineryRules.generate_hole_features: builds HoleFeature list from edge length/start/direction + rule (diameter, depth, positions).
-- JoineryRulesDialog gains "Generate Holes…" button.
-- Prompts for edge length (display-unit aware) and through-all choice; adds holes to active Part feature history when parent has current_part.
-- Handles missing data cleanly. Tests green.
+- edge_geometry_from_selection helper extracts length/start/direction from selected mesh edge(s).
+- JoineryRulesDialog gains "Generate Holes…" (manual length) and "Generate from Edge…" (viewport selection) buttons.
+- Both paths call generate_hole_features and add HoleFeatures to the active Part feature history when available.
+- Tests cover the geometry extraction + hole generation path. Tests green.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -15,7 +15,7 @@ Last updated after adding auto-generation of Hole features from a joinery rule +
 4. Optional: further unit polish (remaining labels, status bar if more rates exposed).
 5. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
 6. Optional: deeper joinery integration (auto-suggest from selected faces / materials, apply rule to generate features from real selected edges).
-7. Optional: viewport edge selection → generate holes directly (pick edge, choose rule).
+7. Optional: multi-edge chain support for hole generation (currently single edge / simple open chain).
 
 ## Constraints Reminder
 - Never break main.

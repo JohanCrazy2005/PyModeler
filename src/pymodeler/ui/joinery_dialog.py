@@ -120,6 +120,16 @@ class JoineryRulesDialog(QDialog):
         preview_btn.clicked.connect(self._preview_positions)
         action_row.addWidget(preview_btn)
 
+        gen_btn = QPushButton("Generate Holes…")
+        gen_btn.setToolTip("Generate Hole features along an edge using the selected rule")
+        gen_btn.clicked.connect(self._generate_holes)
+        action_row.addWidget(gen_btn)
+
+        gen_edge_btn = QPushButton("Generate from Edge…")
+        gen_edge_btn.setToolTip("Generate holes from the currently selected viewport edge using the selected rule")
+        gen_edge_btn.clicked.connect(self._generate_from_edge)
+        action_row.addWidget(gen_edge_btn)
+
         reset_btn = QPushButton("Reset to Defaults")
         reset_btn.clicked.connect(self._reset_defaults)
         action_row.addWidget(reset_btn)
@@ -431,6 +441,143 @@ class JoineryRulesDialog(QDialog):
             f"Suggested centres for '{rule.get('name', '')}'{detail_str}\n"
             f"on a {length_display:.3g}{unit_suffix(unit)} edge ({len(positions)} fastener(s)):\n\n"
             f"{pos_str}{unit_suffix(unit)}",
+        )
+
+
+    def _generate_holes(self) -> None:
+        """Prompt for edge length and generate Hole features for the selected rule."""
+        rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
+        if len(rows) != 1:
+            QMessageBox.information(self, "Generate Holes", "Select exactly one rule first.")
+            return
+        row = rows[0]
+        if not (0 <= row < len(self._row_to_id)):
+            return
+        rid = self._row_to_id[row]
+        rule = self.rules.get_rule(rid) if rid else None
+        if not rule:
+            QMessageBox.warning(self, "Generate Holes", "Could not find the selected rule.")
+            return
+
+        unit = get_display_unit()
+        default_len = to_display(200.0, unit)
+        length_display, ok = QInputDialog.getDouble(
+            self,
+            "Edge Length",
+            f"Edge length{unit_suffix(unit)}:",
+            default_len,
+            0.0,
+            to_display(5000.0, unit),
+            3 if unit == "in" else 1,
+        )
+        if not ok:
+            return
+        length_mm = from_display(length_display, unit)
+
+        through, ok = QInputDialog.getItem(
+            self, "Hole Extent", "Extent:", ["blind", "through_all"], 0, False
+        )
+        if not ok:
+            return
+        through_all = through == "through_all"
+
+        holes = self.rules.generate_hole_features(
+            length_mm, rule_id=rid, through_all=through_all
+        )
+        if not holes:
+            QMessageBox.information(
+                self, "Generate Holes",
+                "No holes generated (rule may lack spacing or edge is too short)."
+            )
+            return
+
+        self._add_holes_to_part(holes, rule.get("name", "Joinery"))
+
+    def _generate_from_edge(self) -> None:
+        """Generate holes from the currently selected viewport edge."""
+        rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
+        if len(rows) != 1:
+            QMessageBox.information(self, "Generate from Edge", "Select exactly one rule first.")
+            return
+        row = rows[0]
+        if not (0 <= row < len(self._row_to_id)):
+            return
+        rid = self._row_to_id[row]
+        rule = self.rules.get_rule(rid) if rid else None
+        if not rule:
+            QMessageBox.warning(self, "Generate from Edge", "Could not find the selected rule.")
+            return
+
+        parent = self.parent()
+        if not parent or not hasattr(parent, "viewport"):
+            QMessageBox.information(self, "No Viewport", "Cannot access viewport selection.")
+            return
+        vp = parent.viewport
+        if not vp.selected_edge_indices:
+            QMessageBox.information(
+                self, "No Edge",
+                "Select an edge in the viewport first (Edge selection mode)."
+            )
+            return
+
+        data = vp._active_mesh_world()
+        if data is None:
+            QMessageBox.warning(self, "No Mesh", "No mesh available for edge extraction.")
+            return
+        _, _, obj = data
+        mesh = obj.mesh
+
+        from pymodeler.core.sketch import edge_geometry_from_selection
+        geom = edge_geometry_from_selection(mesh, list(vp.selected_edge_indices))
+        if not geom:
+            QMessageBox.warning(
+                self, "No Edge Geometry",
+                "Selected edges do not form a usable straight edge."
+            )
+            return
+
+        through, ok = QInputDialog.getItem(
+            self, "Hole Extent", "Extent:", ["blind", "through_all"], 0, False
+        )
+        if not ok:
+            return
+        through_all = through == "through_all"
+
+        holes = self.rules.generate_hole_features(
+            geom["length"],
+            start=geom["start"],
+            direction=geom["direction"],
+            rule_id=rid,
+            through_all=through_all,
+        )
+        if not holes:
+            QMessageBox.information(
+                self, "Generate from Edge",
+                "No holes generated for the selected edge."
+            )
+            return
+
+        self._add_holes_to_part(holes, rule.get("name", "Joinery"))
+
+    def _add_holes_to_part(self, holes, rule_name: str) -> None:
+        """Add generated HoleFeatures to the active Part if available."""
+        parent = self.parent()
+        part = getattr(parent, "current_part", None) if parent else None
+        if part is None or not hasattr(part, "feature_history"):
+            QMessageBox.information(
+                self, "Holes Generated",
+                f"Generated {len(holes)} hole(s) for '{rule_name}' but no active Part to add them to."
+            )
+            return
+        hist = part.feature_history
+        for h in holes:
+            hist.add_hole(h)
+        # Refresh UI if present
+        if parent and hasattr(parent, "feature_tree"):
+            parent.feature_tree.refresh()
+        QMessageBox.information(
+            self, "Holes Added",
+            f"Added {len(holes)} hole feature(s) for '{rule_name}' to the active Part."
         )
 
     def _reset_defaults(self) -> None:

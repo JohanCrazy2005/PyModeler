@@ -760,3 +760,34 @@ def find_face_edge_index(mesh, face_index: int, unique_edge_index: int) -> Optio
         if {a, b} == {va, vb}:
             return i
     return None
+
+
+def edge_geometry_from_selection(mesh, edge_indices: List[int]) -> Optional[dict]:
+    """Extract length, start point and unit direction from selected mesh edge(s).
+
+    For a single edge (or a simple open chain that extract_polyline_from_mesh_edges
+    accepts), returns a dict with:
+      - length: float (mm)
+      - start: list[float]  (first vertex)
+      - direction: list[float]  (unit vector from start toward end)
+
+    Returns None if no usable straight-ish edge can be extracted.
+    """
+    pts = extract_polyline_from_mesh_edges(mesh, edge_indices)
+    if len(pts) < 2:
+        return None
+    import math
+    start = list(pts[0])
+    end = list(pts[-1])
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+    dz = end[2] - start[2]
+    length = math.sqrt(dx*dx + dy*dy + dz*dz)
+    if length < 1e-6:
+        return None
+    direction = [dx / length, dy / length, dz / length]
+    return {
+        "length": length,
+        "start": start,
+        "direction": direction,
+    }

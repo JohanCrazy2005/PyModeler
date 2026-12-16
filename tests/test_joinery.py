@@ -314,3 +314,39 @@ def test_suggest_fastener_positions():
     # Missing rule
     assert store.suggest_fastener_positions(100.0, rule_id="nope") == []
     assert store.suggest_fastener_positions(100.0) == []
+
+
+def test_edge_geometry_and_generate_holes():
+    from pymodeler.core.mesh import Mesh
+    from pymodeler.core.sketch import edge_geometry_from_selection
+    from pymodeler.core.joinery import JoineryRules
+
+    verts = [[0.0, 0.0, 0.0], [200.0, 0.0, 0.0], [200.0, 5.0, 0.0], [0.0, 5.0, 0.0]]
+    faces = [[0, 1, 2, 3]]
+    mesh = Mesh(vertices=verts, faces=faces, name="test_plate")
+    geom = edge_geometry_from_selection(mesh, [0])
+    assert geom is not None
+    assert abs(geom["length"] - 200.0) < 1e-6
+    assert geom["start"] == [0.0, 0.0, 0.0]
+    assert abs(geom["direction"][0] - 1.0) < 1e-6
+
+    store = JoineryRules()
+    store.add_rule({
+        "name": "Test Dowel",
+        "joint_type": "dowel",
+        "fastener_diameter": 8.0,
+        "fastener_length": 25.0,
+        "spacing": 50.0,
+        "edge_distance": 20.0,
+    })
+    rid = store.rules[0]["id"]
+    holes = store.generate_hole_features(
+        geom["length"],
+        start=geom["start"],
+        direction=geom["direction"],
+        rule_id=rid,
+    )
+    assert len(holes) == 4
+    assert abs(holes[0].center[0] - 20.0) < 1e-6
+    assert holes[0].diameter == 8.0
+    assert holes[0].depth == 25.0
