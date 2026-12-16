@@ -57,6 +57,7 @@ Mark items as they are completed and tested.
 - [x] Joinery Rules export as plain JSON list (Export Rules… for round-trip with import)
 - [x] Joinery Rules fastener position suggestion (compute_fastener_positions + suggest_fastener_positions from spacing/edge_distance)
 - [x] Joinery Rules UI preview of fastener positions (Preview Positions… button in dialog; display-unit aware)
+- [x] Joinery Rules auto-generate Hole features from edge + rule (generate_hole_features + Generate Holes… button; adds to active Part when available)
 
 
 ## Phase 3 – Viewport & Interaction
