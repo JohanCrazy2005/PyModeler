@@ -1,3 +1,5 @@
+- 2026-12-16: JoineryRules gains fastener position helpers (compute_fastener_positions + suggest_fastener_positions). Tests green.
+
 - 2026-12-16: JoineryRules gains export_rules_list + dialog Export Rules… button (plain JSON list for round-trip import). Tests green.
 
 - 2026-12-16: JoineryRulesDialog exposes bulk import (Import Rules… JSON list file + Paste JSON… with overwrite/skip prompt and summary). Tests green.
