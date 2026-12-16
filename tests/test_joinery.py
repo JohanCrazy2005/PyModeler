@@ -273,3 +273,44 @@ def test_export_rules_list_roundtrip():
     fresh_names = {r["name"] for r in fresh.rules}
     assert exported_names == fresh_names
     fresh.validate()
+
+
+def test_compute_fastener_positions():
+    from pymodeler.core.joinery import compute_fastener_positions
+
+    # Basic case: length 200, spacing 50, edge 20 → 20, 70, 120, 170
+    pos = compute_fastener_positions(200.0, spacing=50.0, edge_distance=20.0)
+    assert pos == [20.0, 70.0, 120.0, 170.0]
+
+    # Too short for even one
+    assert compute_fastener_positions(30.0, spacing=50.0, edge_distance=20.0) == []
+
+    # No spacing
+    assert compute_fastener_positions(100.0, spacing=None, edge_distance=10.0) == []
+    assert compute_fastener_positions(100.0, spacing=0.0) == []
+
+    # Zero edge distance
+    pos2 = compute_fastener_positions(100.0, spacing=40.0, edge_distance=0.0)
+    assert pos2 == [0.0, 40.0, 80.0]
+
+
+def test_suggest_fastener_positions():
+    store = create_default_joinery_rules()
+    # 18mm Dowel has spacing 64, edge 20
+    rule = store.get_rule_by_name("18mm Dowel Joint")
+    assert rule is not None
+    rid = rule["id"]
+    pos = store.suggest_fastener_positions(300.0, rule_id=rid)
+    # 20, 84, 148, 212, 276
+    assert pos[0] == 20.0
+    assert pos[-1] <= 280.0
+    assert all(p >= 20.0 and p <= 280.0 for p in pos)
+    assert len(pos) >= 4
+
+    # Via raw rule dict
+    pos2 = store.suggest_fastener_positions(100.0, rule={"spacing": 30.0, "edge_distance": 10.0})
+    assert pos2 == [10.0, 40.0, 70.0]
+
+    # Missing rule
+    assert store.suggest_fastener_positions(100.0, rule_id="nope") == []
+    assert store.suggest_fastener_positions(100.0) == []
