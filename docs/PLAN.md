@@ -1,3 +1,5 @@
+- 2026-12-16: JoineryRulesDialog gains Preview Positions… button (edge-length prompt, display-unit aware centres from spacing/edge_distance). Tests green.
+
 - 2026-12-16: JoineryRules gains fastener position helpers (compute_fastener_positions + suggest_fastener_positions). Tests green.
 
 - 2026-12-16: JoineryRules gains export_rules_list + dialog Export Rules… button (plain JSON list for round-trip import). Tests green.
