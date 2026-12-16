@@ -53,6 +53,7 @@ Mark items as they are completed and tested.
 - [x] Joinery Rules in-dialog editing of individual rule fields
 - [x] Joinery Rules duplicate selected rule (new id + unique " (copy)" name)
 - [x] Joinery Rules bulk import (import_rules: add/overwrite/skip by name, optional skip_invalid, single validation + rollback)
+- [x] Joinery Rules dialog bulk import UI (Import Rules… file of JSON list + Paste JSON… with overwrite prompt + summary)
 
 
 ## Phase 3 – Viewport & Interaction

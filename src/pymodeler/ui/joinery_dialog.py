@@ -3,11 +3,12 @@
 Displays the joinery rule library and lets the user filter
 suggestions by material category and stock thickness.
 Supports save / load of user-edited rule libraries as JSON,
-plus simple add / remove / edit / reset.
+plus simple add / remove / edit / reset / bulk import (file or paste).
 """
 
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 from PyQt6.QtWidgets import (
@@ -101,6 +102,14 @@ class JoineryRulesDialog(QDialog):
         load_btn = QPushButton("Load\u2026")
         load_btn.clicked.connect(self._load)
         action_row.addWidget(load_btn)
+
+        import_btn = QPushButton("Import Rules\u2026")
+        import_btn.clicked.connect(self._import_rules)
+        action_row.addWidget(import_btn)
+
+        paste_btn = QPushButton("Paste JSON\u2026")
+        paste_btn.clicked.connect(self._paste_import)
+        action_row.addWidget(paste_btn)
 
         reset_btn = QPushButton("Reset to Defaults")
         reset_btn.clicked.connect(self._reset_defaults)
@@ -277,6 +286,70 @@ class JoineryRulesDialog(QDialog):
             QMessageBox.information(self, "Loaded", f"Rules loaded from {path}")
         except Exception as exc:
             QMessageBox.critical(self, "Load Failed", str(exc))
+
+    def _import_rules(self) -> None:
+        """Load a JSON file containing a list of rule dicts and bulk-import them."""
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Import Joinery Rules (JSON list)",
+            self._current_path or "",
+            "JSON files (*.json);;All files (*)"
+        )
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            self._do_bulk_import(data)
+        except Exception as exc:
+            QMessageBox.critical(self, "Import Failed", str(exc))
+
+    def _paste_import(self) -> None:
+        """Paste a JSON list of rules and bulk-import them."""
+        text, ok = QInputDialog.getMultiLineText(
+            self, "Paste JSON Rules",
+            "Paste a JSON array of rule objects:",
+            ""
+        )
+        if not ok or not text.strip():
+            return
+        try:
+            data = json.loads(text)
+            self._do_bulk_import(data)
+        except Exception as exc:
+            QMessageBox.critical(self, "Import Failed", str(exc))
+
+    def _do_bulk_import(self, data) -> None:
+        if not isinstance(data, list):
+            raise ValueError("Expected a JSON array of rule objects")
+        reply = QMessageBox.question(
+            self, "Overwrite existing?",
+            "Overwrite rules that have the same name?
+"
+            "(No = skip duplicates; invalid entries will be skipped)",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        overwrite = reply == QMessageBox.StandardButton.Yes
+        summary = self.rules.import_rules(
+            data, overwrite=overwrite, skip_invalid=True
+        )
+        self._refresh_suggestions()
+        msg = (
+            f"Added: {summary['added']}
+"
+            f"Updated: {summary['updated']}
+"
+            f"Skipped: {summary['skipped']}"
+        )
+        if summary.get("errors"):
+            msg += f"
+
+Errors ({len(summary['errors'])}):
+" + "
+".join(summary["errors"][:5])
+            if len(summary["errors"]) > 5:
+                msg += "
+..."
+        QMessageBox.information(self, "Import Complete", msg)
 
     def _reset_defaults(self) -> None:
         reply = QMessageBox.question(

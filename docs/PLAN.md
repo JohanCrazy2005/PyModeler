@@ -1,3 +1,5 @@
+- 2026-12-16: JoineryRulesDialog exposes bulk import (Import Rules… JSON list file + Paste JSON… with overwrite/skip prompt and summary). Tests green.
+
 - 2026-12-16: JoineryRules gains import_rules bulk helper (add/overwrite/skip by name, optional skip_invalid, single validation + rollback). Tests green.
 
 # Plan
