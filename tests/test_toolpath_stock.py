@@ -41,6 +41,24 @@ def test_facing_strategy_generate():
     assert restored.gcode
 
 
+def test_create_toolpath_from_part_prefers_body_mesh():
+    """When Part.recompute yields a real mesh, stock bbox comes from its vertices."""
+    sketch = create_rectangle_sketch(width=40.0, height=20.0, name="Base")
+    hist = FeatureHistory()
+    hist.add_extrude(ExtrudeFeature(sketch_id=sketch.id, distance=5.0))
+    part = Part(name="Plate", sketches={sketch.id: sketch}, feature_history=hist)
+
+    body = part.recompute()
+    assert body is not None
+    assert len(body.vertices) >= 8
+
+    job = create_toolpath_from_part(part, tool_diameter=6.0)
+    assert job.width == pytest.approx(40.0)
+    assert job.height == pytest.approx(20.0)
+    assert job.depth == pytest.approx(5.0)
+    assert job.metadata.get("bbox_source") == "body_mesh"
+
+
 def test_create_toolpath_from_part_bbox():
     sketch = create_rectangle_sketch(width=40.0, height=20.0, name="Base")
     hist = FeatureHistory()
@@ -59,6 +77,7 @@ def test_create_toolpath_from_part_bbox():
     assert job.strategy == "concentric"
     assert job.metadata.get("source_part_id") == part.id
     assert job.metadata.get("stock_driven") is True
+    assert job.metadata.get("bbox_source") == "body_mesh"
     job.generate()
     assert job.gcode
     job.validate()

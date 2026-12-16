@@ -1,12 +1,12 @@
 # Next Steps
 
-Last updated after fixing ExtrudeFeature profile extraction so Part.recompute returns real meshes.
+Last updated after making create_toolpath_from_part prefer the real recomputed Part body mesh AABB.
 
 ## Just Completed
-- Replaced stub extract_simple_profiles with a real implementation that detects closed line loops, circles, near-full arcs, and partial arcs (discretized and joined into polygons).
-- Nested polygons are correctly assigned as holes of the containing outer profile.
-- ExtrudeFeature.generate_mesh now produces proper box/cylinder meshes from sketches.
-- Part.recompute returns real geometry (e.g. 8-vertex box for a rectangular extrude). Profile extraction tests and recompute paths are green.
+- _bbox_from_part now first calls part.recompute() / uses part.body and computes width/height/depth from the solid mesh vertices when available.
+- Falls back to the previous sketch-point + extrude-distance logic only when no body mesh exists.
+- create_toolpath_from_part records bbox_source ("body_mesh" or "sketch_fallback") in metadata.
+- New test verifies preference for the real body mesh; all stock toolpath tests pass.
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -14,7 +14,7 @@ Last updated after fixing ExtrudeFeature profile extraction so Part.recompute re
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: further joinery polish (bulk import, rule templates, etc.).
 5. Optional: further unit polish (remaining labels, status bar if more rates exposed).
-6. Optional: use the real recomputed Part body mesh for stock bbox in create_toolpath_from_part instead of the sketch/feature-history fallback.
+6. Optional: use body mesh AABB more broadly (shop drawings, cut lists, nesting stock, etc.).
 
 ## Constraints Reminder
 - Never break main.

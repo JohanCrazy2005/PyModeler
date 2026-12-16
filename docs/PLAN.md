@@ -1,6 +1,8 @@
-- 2026-12-16: Fixed extract_simple_profiles so ExtrudeFeature.generate_mesh and Part.recompute return real meshes from closed profiles (polygons, circles, arcs, nested holes). Tests green.
+- 2026-12-16: create_toolpath_from_part now prefers the recomputed Part body mesh AABB for stock dimensions (falls back to sketch extents). Tests green.
 
 # Plan
+
+- 2026-12-16: Fixed extract_simple_profiles so ExtrudeFeature.generate_mesh and Part.recompute return real meshes from closed profiles (polygons, circles, arcs, nested holes). Tests green.
 
 - 2026-12-15: Added optional center lines to shop-drawing orthographic views (CENTER layer). Tests green.
 - 2026-12-15: Added optional isometric view to shop-drawing export (30-degree edge projection). Tests green.

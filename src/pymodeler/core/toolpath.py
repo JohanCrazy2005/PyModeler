@@ -163,25 +163,50 @@ def create_rough_finish_pair(width, height, depth, rough_tool_diameter=10.0, fin
     return rough, finish
 
 def _bbox_from_part(part):
-    w=h=d=0.0
+    """Return (width, height, depth) from the Part.
+
+    Prefer the recomputed solid body mesh AABB when available.
+    Fall back to sketch point extents + max extrude distance.
+    """
+    # Prefer real recomputed body mesh
+    try:
+        body = getattr(part, "body", None)
+        if body is None and hasattr(part, "recompute"):
+            body = part.recompute()
+        if body is not None and getattr(body, "vertices", None):
+            xs = [float(v[0]) for v in body.vertices if len(v) >= 1]
+            ys = [float(v[1]) for v in body.vertices if len(v) >= 2]
+            zs = [float(v[2]) for v in body.vertices if len(v) >= 3]
+            if xs and ys and zs:
+                return max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)
+    except Exception:
+        pass
+
+    # Fallback: sketch points + extrude distances
+    w = h = d = 0.0
     sketches = getattr(part, "sketches", {}) or {}
     history = getattr(part, "feature_history", None)
     features = getattr(history, "features", []) if history else []
     xs, ys = [], []
     for sk in sketches.values():
         for ent in (getattr(sk, "entities", None) or []):
-            if isinstance(ent, dict) and ent.get("type")=="point":
-                xs.append(float(ent.get("x",0))); ys.append(float(ent.get("y",0)))
+            if isinstance(ent, dict) and ent.get("type") == "point":
+                xs.append(float(ent.get("x", 0)))
+                ys.append(float(ent.get("y", 0)))
         if not xs and hasattr(sk, "to_dict"):
             for ent in sk.to_dict().get("entities", []):
-                if ent.get("type")=="point":
-                    xs.append(float(ent.get("x",0))); ys.append(float(ent.get("y",0)))
-    if xs and ys: w, h = max(xs)-min(xs), max(ys)-min(ys)
+                if ent.get("type") == "point":
+                    xs.append(float(ent.get("x", 0)))
+                    ys.append(float(ent.get("y", 0)))
+    if xs and ys:
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
     for feat in features:
-        fd = feat if isinstance(feat, dict) else (feat.to_dict() if hasattr(feat,"to_dict") else {})
-        if fd.get("type")=="extrude":
-            try: d = max(d, abs(float(fd.get("distance",0))))
-            except Exception: pass
+        fd = feat if isinstance(feat, dict) else (feat.to_dict() if hasattr(feat, "to_dict") else {})
+        if fd.get("type") == "extrude":
+            try:
+                d = max(d, abs(float(fd.get("distance", 0))))
+            except Exception:
+                pass
     return w, h, d
 
 def create_toolpath_from_part(part, tool_diameter=6.0, strategy="concentric", stock_margin=0.0, material_store=None, **kwargs):
@@ -201,7 +226,16 @@ def create_toolpath_from_part(part, tool_diameter=6.0, strategy="concentric", st
         raise ToolpathValidationError("No usable geometry or material stock found on Part")
     if not (isinstance(mat, dict) and mat.get("width") and mat.get("length") and mat.get("thickness")):
         width += 2*float(stock_margin); height += 2*float(stock_margin)
-    meta = {"source_part_id": getattr(part,"id",None), "stock_driven": True}
+    meta = {"source_part_id": getattr(part, "id", None), "stock_driven": True}
+    # Record whether dimensions came from the solid body
+    try:
+        body = getattr(part, "body", None) or (part.recompute() if hasattr(part, "recompute") else None)
+        if body is not None and getattr(body, "vertices", None):
+            meta["bbox_source"] = "body_mesh"
+        else:
+            meta["bbox_source"] = "sketch_fallback"
+    except Exception:
+        meta["bbox_source"] = "unknown"
     meta.update(kwargs.pop("metadata", {}) or {})
     return ToolpathJob(width=width, height=height, depth=depth, tool_diameter=tool_diameter, strategy=strategy, metadata=meta, **kwargs)
 
