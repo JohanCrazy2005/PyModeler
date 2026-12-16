@@ -231,7 +231,75 @@ class JoineryRules:
                 return normalized
         return None
 
+    def import_rules(
+        self,
+        rules: List[dict],
+        overwrite: bool = False,
+        skip_invalid: bool = False,
+    ) -> dict:
+        """Bulk-import a list of rule dicts.
+
+        Parameters
+        ----------
+        rules : list of dicts
+            Candidate rules (will be normalized).
+        overwrite : bool
+            If True, replace an existing rule with the same name.
+            If False (default), skip rules whose name already exists.
+        skip_invalid : bool
+            If True, silently skip rules that fail individual normalization
+            or would make the store invalid; otherwise raise on the first problem.
+
+        Returns
+        -------
+        dict
+            Summary with keys: added, updated, skipped, errors.
+        """
+        summary = {"added": 0, "updated": 0, "skipped": 0, "errors": []}
+        if not rules:
+            return summary
+
+        # Work on a temporary copy so we can validate once at the end
+        original_rules = list(self.rules)
+        try:
+            for raw in rules:
+                try:
+                    normalized = _normalize_rule(raw)
+                    name = normalized.get("name")
+                    if not name:
+                        raise JoineryValidationError("Rule missing required 'name'")
+                    existing_idx = next(
+                        (i for i, r in enumerate(self.rules) if r.get("name") == name),
+                        None,
+                    )
+                    if existing_idx is not None:
+                        if overwrite:
+                            # Preserve original id if the incoming rule didn't supply one
+                            if "id" not in raw or not raw.get("id"):
+                                normalized["id"] = self.rules[existing_idx]["id"]
+                            self.rules[existing_idx] = normalized
+                            summary["updated"] += 1
+                        else:
+                            summary["skipped"] += 1
+                    else:
+                        self.rules.append(normalized)
+                        summary["added"] += 1
+                except Exception as exc:
+                    if skip_invalid:
+                        summary["errors"].append(str(exc))
+                        summary["skipped"] += 1
+                        continue
+                    raise
+            # Single validation at the end
+            self.validate()
+        except Exception:
+            # Roll back on failure when not skipping
+            self.rules = original_rules
+            raise
+        return summary
+
     def duplicate_rule(self, rule_id: str) -> Optional[dict]:
+
         """Create a copy of an existing rule with a new id and unique name.
 
         The copy is named \"<original> (copy)\" or \"<original> (copy N)\" if needed

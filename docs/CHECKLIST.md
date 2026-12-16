@@ -52,6 +52,8 @@ Mark items as they are completed and tested.
 - [x] Joinery Rules persistence (save/load JSON) + simple add/remove in dialog
 - [x] Joinery Rules in-dialog editing of individual rule fields
 - [x] Joinery Rules duplicate selected rule (new id + unique " (copy)" name)
+- [x] Joinery Rules bulk import (import_rules: add/overwrite/skip by name, optional skip_invalid, single validation + rollback)
+
 
 ## Phase 3 – Viewport & Interaction
 - [x] moderngl viewport basics (grid, axes, meshes) + toolpath/stock overlay drawing

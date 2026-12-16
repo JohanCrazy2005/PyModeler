@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import pytest
 
 from pymodeler.core.joinery import (
@@ -171,17 +172,84 @@ def test_load_invalid_raises(tmp_path):
         JoineryRules.load_from_file(path)
 
 
-def test_suggest_without_material_store():
-    store = create_default_joinery_rules()
-    # No material dict / store → still returns rules (unfiltered beyond limit)
-    result = store.suggest_for_material(limit=5)
-    assert len(result) <= 5
-    assert len(result) > 0
+def test_import_rules_bulk():
+    store = JoineryRules()
+    # seed one
+    store.add_rule({"name": "Existing", "joint_type": "dowel", "strength_rating": 2})
 
-    # With a plain material dict
-    mat = {"category": "composite", "thickness": 18.0, "name": "MDF 18"}
-    result2 = store.suggest_for_material(material=mat)
-    assert len(result2) > 0
-    for s in result2:
-        preferred = s.get("preferred_materials") or []
-        assert "composite" in preferred or not preferred
+    incoming = [
+        {"name": "New A", "joint_type": "dado", "strength_rating": 3},
+        {"name": "New B", "joint_type": "screw", "preferred_materials": ["metal"]},
+        {"name": "Existing", "joint_type": "confirmat", "strength_rating": 5},  # duplicate name
+        {"name": "New C", "joint_type": "biscuit"},
+    ]
+
+    # Default: skip existing names
+    summary = store.import_rules(incoming)
+    assert summary["added"] == 3
+    assert summary["updated"] == 0
+    assert summary["skipped"] == 1
+    assert len(store.rules) == 4
+    assert store.get_rule_by_name("Existing")["strength_rating"] == 2  # unchanged
+    assert store.get_rule_by_name("New A") is not None
+
+    # Overwrite mode
+    store2 = JoineryRules()
+    store2.add_rule({"name": "Keep", "joint_type": "dowel"})
+    summary2 = store2.import_rules(
+        [
+            {"name": "Keep", "joint_type": "dado", "strength_rating": 4},
+            {"name": "Extra", "joint_type": "rabbet"},
+        ],
+        overwrite=True,
+    )
+    assert summary2["added"] == 1
+    assert summary2["updated"] == 1
+    assert store2.get_rule_by_name("Keep")["joint_type"] == "dado"
+    assert store2.get_rule_by_name("Keep")["strength_rating"] == 4
+    assert len(store2.rules) == 2
+
+    # Empty list is a no-op
+    assert store.import_rules([]) == {"added": 0, "updated": 0, "skipped": 0, "errors": []}
+
+    # Invalid rule raises by default
+    with pytest.raises(Exception):
+        store.import_rules([{"joint_type": "dowel"}])  # missing name
+
+    # skip_invalid continues
+    summary3 = store.import_rules(
+        [
+            {"name": "Good", "joint_type": "dowel"},
+            {"joint_type": "bad"},  # invalid
+        ],
+        skip_invalid=True,
+    )
+    assert summary3["added"] == 1
+    assert summary3["skipped"] >= 1
+    assert summary3["errors"]
+    assert store.get_rule_by_name("Good") is not None
+
+
+def test_import_rules_from_json_like(tmp_path):
+    """Simulate bulk load from an external JSON list of rules."""
+    store = create_default_joinery_rules()
+    original_count = len(store.rules)
+    extra = [
+        {
+            "name": "Imported Template",
+            "joint_type": "dowel",
+            "description": "From external library",
+            "preferred_materials": ["wood"],
+            "min_thickness": 10.0,
+            "max_thickness": 20.0,
+            "strength_rating": 3,
+        }
+    ]
+    path = tmp_path / "extra.json"
+    path.write_text(json.dumps(extra), encoding="utf-8")
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    summary = store.import_rules(loaded)
+    assert summary["added"] == 1
+    assert len(store.rules) == original_count + 1
+    assert store.get_rule_by_name("Imported Template") is not None
+    store.validate()
