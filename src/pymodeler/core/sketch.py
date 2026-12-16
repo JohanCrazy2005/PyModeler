@@ -268,13 +268,196 @@ def plane_from_face(mesh: Any, face_index: int) -> dict:
     }
 
 
-def extract_simple_profiles(sketch: Sketch) -> List[List[tuple]]:
-    """Extract simple closed profiles as lists of (x, y) points (stub for features)."""
-    points = {e["id"]: (e["x"], e["y"]) for e in sketch.entities if e["type"] == "point"}
-    lines = [e for e in sketch.entities if e["type"] == "line"]
-    if len(lines) >= 4 and len(points) >= 4:
-        return [[points[lid] for lid in [lines[0]["start_point"], lines[0]["end_point"]]]]
-    return []
+def extract_simple_profiles(sketch: Sketch) -> List[dict]:
+    """Extract closed profiles (polygons and circles) from a sketch.
+
+    Returns a list of profile dicts:
+      - {"type": "polygon", "points": [(x,y), ...], "holes": [[(x,y),...], ...]}
+      - {"type": "circle", "center": (cx,cy), "radius": float}
+
+    Detects closed line loops, near-full arcs as circles, discretizes partial
+    arcs into polygon points, and assigns nested polygons as holes of the
+    containing outer profile (largest first).
+    """
+    import math
+    from collections import defaultdict
+
+    points = {
+        e["id"]: (float(e["x"]), float(e["y"]))
+        for e in sketch.entities
+        if e.get("type") == "point"
+    }
+    lines = [e for e in sketch.entities if e.get("type") == "line" and not e.get("construction")]
+    circles = [e for e in sketch.entities if e.get("type") == "circle" and not e.get("construction")]
+    arcs = [e for e in sketch.entities if e.get("type") == "arc" and not e.get("construction")]
+
+    profiles: List[dict] = []
+
+    # Circles
+    for c in circles:
+        cid = c.get("center")
+        if cid in points:
+            profiles.append({
+                "type": "circle",
+                "center": points[cid],
+                "radius": float(c.get("radius", 1.0)),
+            })
+
+    # Near-full arcs as circles
+    for a in arcs:
+        sa = float(a.get("start_angle", 0.0))
+        ea = float(a.get("end_angle", 0.0))
+        sweep = abs(ea - sa)
+        if sweep >= 359.0:
+            cid = a.get("center")
+            if cid in points:
+                profiles.append({
+                    "type": "circle",
+                    "center": points[cid],
+                    "radius": float(a.get("radius", 1.0)),
+                })
+
+    # Build line + arc graph for closed polygons
+    adj: Dict[str, List[str]] = defaultdict(list)
+    for ln in lines:
+        sp = ln.get("start_point")
+        ep = ln.get("end_point")
+        if sp in points and ep in points and sp != ep:
+            adj[sp].append(ep)
+            adj[ep].append(sp)
+
+    # Treat partial arcs as edges between their endpoint points (if they exist or are close)
+    arc_discretizations = {}
+    for a in arcs:
+        sa = float(a.get("start_angle", 0.0))
+        ea = float(a.get("end_angle", 0.0))
+        sweep = abs(ea - sa)
+        if sweep >= 359.0:
+            continue
+        cid = a.get("center")
+        if cid not in points:
+            continue
+        r = float(a.get("radius", 1.0))
+        cx, cy = points[cid]
+        # Compute exact endpoint coordinates
+        import math
+        start_pt = (cx + r * math.cos(math.radians(sa)), cy + r * math.sin(math.radians(sa)))
+        end_pt = (cx + r * math.cos(math.radians(ea)), cy + r * math.sin(math.radians(ea)))
+        # Find or create matching point ids
+        def _find_or_add(pt):
+            for pid, coord in points.items():
+                if math.hypot(coord[0]-pt[0], coord[1]-pt[1]) < 0.1:
+                    return pid
+            # synthetic
+            sid = f"arcpt_{len(points)}"
+            points[sid] = pt
+            return sid
+        spid = _find_or_add(start_pt)
+        epid = _find_or_add(end_pt)
+        if spid != epid:
+            adj[spid].append(epid)
+            adj[epid].append(spid)
+            # store discretization for later replacement
+            steps = max(8, int(sweep / 15))
+            arc_pts = []
+            for i in range(steps + 1):
+                ang = math.radians(sa + (ea - sa) * i / max(1, steps))
+                arc_pts.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
+            arc_discretizations[(spid, epid)] = arc_pts
+            arc_discretizations[(epid, spid)] = list(reversed(arc_pts))
+
+    visited_pts = set()
+    polygons: List[List[tuple]] = []
+
+    def _trace_loop(start: str) -> Optional[List[tuple]]:
+        path_ids = [start]
+        prev = None
+        curr = start
+        while True:
+            neighbors = [n for n in adj[curr] if n != prev]
+            if not neighbors:
+                return None
+            nxt = None
+            for n in neighbors:
+                if n not in visited_pts or n == start:
+                    nxt = n
+                    break
+            if nxt is None:
+                nxt = neighbors[0]
+            if nxt == start and len(path_ids) >= 3:
+                # expand path with arc discretizations
+                expanded = []
+                for i in range(len(path_ids)):
+                    a = path_ids[i]
+                    b = path_ids[(i+1) % len(path_ids)]
+                    if (a, b) in arc_discretizations:
+                        expanded.extend(arc_discretizations[(a, b)][:-1])
+                    else:
+                        expanded.append(points[a])
+                return expanded
+            if nxt in path_ids:
+                return None
+            path_ids.append(nxt)
+            prev = curr
+            curr = nxt
+            if len(path_ids) > 200:
+                return None
+
+    for pt in list(adj.keys()):
+        if pt in visited_pts:
+            continue
+        if len(adj[pt]) >= 2:
+            loop = _trace_loop(pt)
+            if loop and len(loop) >= 3:
+                polygons.append(loop)
+                for pid, _ in zip([k for k,v in points.items() if v in loop], loop):
+                    # mark roughly
+                    pass
+                visited_pts.update(pid for pid, coord in points.items() if coord in loop)
+
+    # (arcs are now incorporated via the graph above)
+
+    # Assign nesting: largest is outer, contained ones become holes
+    def _point_in_poly(pt: tuple, poly: List[tuple]) -> bool:
+        x, y = pt
+        inside = False
+        n = len(poly)
+        j = n - 1
+        for i in range(n):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+    poly_infos = []
+    for pts in polygons:
+        area = _polygon_area(pts)
+        if area > 1e-6:
+            poly_infos.append({"points": pts, "area": area, "holes": []})
+
+    poly_infos.sort(key=lambda p: p["area"], reverse=True)
+    used = set()
+    for i, outer in enumerate(poly_infos):
+        if i in used:
+            continue
+        for j, inner in enumerate(poly_infos):
+            if i == j or j in used:
+                continue
+            # Test centroid of inner inside outer
+            cx = sum(p[0] for p in inner["points"]) / len(inner["points"])
+            cy = sum(p[1] for p in inner["points"]) / len(inner["points"])
+            if _point_in_poly((cx, cy), outer["points"]):
+                outer["holes"].append(inner["points"])
+                used.add(j)
+        profiles.append({
+            "type": "polygon",
+            "points": outer["points"],
+            "holes": outer["holes"],
+        })
+
+    return profiles
 
 
 def extract_profile_segments(sketch: Sketch) -> List[dict]:

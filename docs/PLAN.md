@@ -1,3 +1,5 @@
+- 2026-12-16: Fixed extract_simple_profiles so ExtrudeFeature.generate_mesh and Part.recompute return real meshes from closed profiles (polygons, circles, arcs, nested holes). Tests green.
+
 # Plan
 
 - 2026-12-15: Added optional center lines to shop-drawing orthographic views (CENTER layer). Tests green.

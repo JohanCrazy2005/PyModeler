@@ -17,7 +17,7 @@ Mark items as they are completed and tested.
 - [x] Sketch schema + data model
 - [x] Basic 2D sketch editor UI
 - [x] Parameter / variables system
-- [x] Extrude feature
+- [x] Extrude feature (real mesh from profiles)
 - [x] Feature history / timeline data model (includes sketch placeholders)
 - [x] Revolve, Sweep, Loft features
 - [x] Fillet / Chamfer / Shell / Hole
