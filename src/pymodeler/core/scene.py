@@ -118,6 +118,30 @@ class Transform:
         world = (mat @ homo.T).T
         return world[:, :3].copy()
 
+    def inverse_transform_points(self, points: "np.ndarray") -> "np.ndarray":
+        """Transform world-space points back to local space using the inverse matrix.
+
+        Returns a new (N,3) float32 array of local-space positions.
+        """
+        import numpy as np
+
+        pts = np.asarray(points, dtype=np.float32)
+        if pts.size == 0:
+            return pts.reshape(0, 3)
+        if pts.ndim == 1:
+            pts = pts.reshape(1, 3)
+        mat = self.matrix()
+        try:
+            inv = np.linalg.inv(mat)
+        except np.linalg.LinAlgError:
+            # Degenerate scale; return points unchanged
+            return pts.copy()
+        ones = np.ones((pts.shape[0], 1), dtype=np.float32)
+        homo = np.hstack([pts, ones])
+        local = (inv @ homo.T).T
+        return local[:, :3].copy()
+
+
 
 class SceneObject:
     """An object in the scene that holds a Mesh and a Transform."""

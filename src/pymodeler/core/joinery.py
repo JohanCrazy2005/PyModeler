@@ -683,3 +683,24 @@ def compute_fastener_positions(
         pos += spacing
         steps += 1
     return positions
+
+
+def place_holes_into_parts(holes, obj, part) -> int:
+    """Transform world-space hole centers to the object's local space and add
+    the HoleFeatures to the given Part's feature history.
+
+    Returns the number of holes successfully added.
+    """
+    import numpy as np
+
+    if not holes or part is None:
+        return 0
+    added = 0
+    for hole in holes:
+        if getattr(hole, "center", None) is not None:
+            world_center = np.asarray(hole.center, dtype=float)
+            local_center = obj.transform.inverse_transform_points(world_center)
+            hole.center = [float(v) for v in local_center.ravel()]
+        part.feature_history.add_hole(hole)
+        added += 1
+    return added

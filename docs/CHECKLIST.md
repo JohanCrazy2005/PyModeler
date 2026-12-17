@@ -33,7 +33,7 @@ Mark items as they are completed and tested.
 - [x] Configurations
 - [x] Joinery rules library + HoleFeature generation from edges
 - [x] Multi-component edge selection for joinery
-- [x] Multi-body joinery hole generation (world-space centers across SceneObjects)
+- [x] Multi-body joinery hole generation (world-space centers across SceneObjects; holes placed into each SceneObject's Part with world→local center transform)
 
 ## Phase 3 – Drawings & Export
 - [x] Shop drawings (orthographic + optional isometric, center lines)
