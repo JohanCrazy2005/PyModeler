@@ -33,7 +33,7 @@ Mark items as they are completed and tested.
 - [x] Configurations
 - [x] Joinery rules library + HoleFeature generation from edges
 - [x] Multi-component edge selection for joinery
-- [x] Multi-body joinery hole generation (world-space centers across SceneObjects; holes placed into each SceneObject's Part with world→local center transform)
+- [x] Multi-body joinery hole generation (world-space centers across SceneObjects; holes placed into each SceneObject's Part with world→local center and direction transforms)
 
 ## Phase 3 – Drawings & Export
 - [x] Shop drawings (orthographic + optional isometric, center lines)
@@ -43,7 +43,6 @@ Mark items as they are completed and tested.
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
 - [x] Multi-setup CAM (full MultiSetupProgram with G54-G62 offsets, tool changes, coolant persistence, schema round-trip; MultiSetupDialog exposes per-job coolant selection)
-- [x] Stock-driven helpers, facing, rough/finish, helical entry, lead arcs
 - [ ] Full B-Rep sheet-metal unfold (optional CadQuery path)
 - [ ] Rest machining / residual analysis polish
 - [ ] True analytic STEP / B-Rep writer
