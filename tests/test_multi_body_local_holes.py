@@ -68,3 +68,29 @@ def test_place_holes_uses_correct_part_for_translated_body():
         c = f["center"]
         # Local x should be around 0–10, not 150
         assert c[0] < 20.0
+
+
+def test_place_holes_transforms_direction_for_rotated_body():
+    """Direction vectors of holes are transformed into the local frame of a rotated SceneObject."""
+    part = Part(name="Rotated")
+    # 90 degree rotation around Z: world +X becomes local -Y? Wait, check matrix.
+    # From earlier: rotation Z 90 deg: world X -> local Y? Let's compute expected.
+    # matrix linear: [[0, -1, 0], [1, 0, 0], [0, 0, 1]] so world_dir * inv should...
+    obj = SceneObject(
+        "Rot",
+        create_cube(size=50.0),
+        Transform(rotation=[0.0, 0.0, np.pi / 2]),
+    )
+    obj.metadata["part"] = part
+
+    # World direction along +X
+    hole = HoleFeature(diameter=5.0, center=[0.0, 0.0, 0.0], direction=[1.0, 0.0, 0.0])
+    added = place_holes_into_parts([hole], obj, part)
+    assert added == 1
+
+    stored = part.feature_history.features[0]
+    local_dir = np.asarray(stored["direction"], dtype=float)
+    # Inverse of Z-90 rotation maps world +X to local -Y (or +Y depending on convention).
+    # From inv linear [[0,1,0], [-1,0,0], [0,0,1]]: [1,0,0] -> [0, -1, 0]
+    expected = np.array([0.0, -1.0, 0.0])
+    assert np.allclose(local_dir / np.linalg.norm(local_dir), expected, atol=1e-5)
