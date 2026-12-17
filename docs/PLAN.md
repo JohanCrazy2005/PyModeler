@@ -10,7 +10,7 @@ Sketches, parameters, Extrude/Revolve/Hole, feature history, basic fillet/chamfe
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers (complete)
 Part model, assemblies + mates, cut lists, BOM, materials, configurations, joinery rules library,
-multi-component / multi-body edge selection and hole generation (including correct per-Part local placement).
+multi-component / multi-body edge selection and hole generation (including correct per-Part local placement of centers and directions).
 
 ## Phase 3 – Drawings & Export (complete)
 Shop drawings (ortho + iso), DXF export, STEP export stub.
