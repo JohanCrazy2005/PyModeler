@@ -350,3 +350,57 @@ def test_edge_geometry_and_generate_holes():
     assert abs(holes[0].center[0] - 20.0) < 1e-6
     assert holes[0].diameter == 8.0
     assert holes[0].depth == 25.0
+
+
+def test_multi_edge_chain_hole_placement():
+    """Holes are placed along path length of a multi-edge chain, not the chord."""
+    from pymodeler.core.mesh import Mesh
+    from pymodeler.core.sketch import edge_geometry_from_selection
+    from pymodeler.core.joinery import JoineryRules
+
+    # L-shaped plate: two edges forming an L (0->1 along X 100mm, 1->2 along Y 100mm)
+    verts = [
+        [0.0, 0.0, 0.0],
+        [100.0, 0.0, 0.0],
+        [100.0, 100.0, 0.0],
+        [0.0, 100.0, 0.0],
+    ]
+    faces = [[0, 1, 2, 3]]
+    mesh = Mesh(vertices=verts, faces=faces, name="l_plate")
+    # Unique edges: we need the two that form the L. 
+    # unique_edges sorted: (0,1), (0,3), (1,2), (2,3) roughly
+    # Select the chain 0-1-2. Find indices of edges (0,1) and (1,2)
+    from pymodeler.render.viewport import extract_unique_edges
+    unique = extract_unique_edges(mesh.faces)
+    # unique is list of (min,max) pairs sorted
+    idx_01 = next(i for i, e in enumerate(unique) if set(e) == {0, 1})
+    idx_12 = next(i for i, e in enumerate(unique) if set(e) == {1, 2})
+    geom = edge_geometry_from_selection(mesh, [idx_01, idx_12])
+    assert geom is not None
+    assert abs(geom["length"] - 200.0) < 1e-4  # path length 100+100
+    assert "polyline" in geom
+    assert len(geom["polyline"]) == 3
+
+    store = JoineryRules()
+    store.add_rule({
+        "name": "L Dowel",
+        "joint_type": "dowel",
+        "fastener_diameter": 6.0,
+        "fastener_length": 20.0,
+        "spacing": 80.0,
+        "edge_distance": 30.0,
+    })
+    rid = store.rules[0]["id"]
+    # Path positions: 30, 110  (30+80)  — 110 is 10 mm into the second segment
+    holes = store.generate_hole_features(
+        polyline=geom["polyline"],
+        rule_id=rid,
+    )
+    assert len(holes) == 2
+    # First hole at 30 mm along X
+    assert abs(holes[0].center[0] - 30.0) < 1e-3
+    assert abs(holes[0].center[1] - 0.0) < 1e-3
+    # Second hole at 110 mm path = 10 mm along Y from (100,0)
+    assert abs(holes[1].center[0] - 100.0) < 1e-3
+    assert abs(holes[1].center[1] - 10.0) < 1e-3
+    assert holes[0].diameter == 6.0

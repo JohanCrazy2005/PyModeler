@@ -544,9 +544,10 @@ class JoineryRulesDialog(QDialog):
         through_all = through == "through_all"
 
         holes = self.rules.generate_hole_features(
-            geom["length"],
+            length=geom["length"],
             start=geom["start"],
             direction=geom["direction"],
+            polyline=geom.get("polyline"),
             rule_id=rid,
             through_all=through_all,
         )
