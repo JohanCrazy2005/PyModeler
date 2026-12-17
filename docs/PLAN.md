@@ -16,8 +16,9 @@ multi-component / multi-body edge selection and hole generation (including corre
 Shop drawings (ortho + iso), DXF export, STEP export stub.
 
 ## Phase 4 – CAM & Advanced Manufacturing (mostly complete)
-Toolpath model, multi-setup CAM, stock-driven helpers, facing/rough/finish, helical entry, lead arcs.
-Remaining optional items: full B-Rep sheet-metal unfold, residual analysis polish, true analytic STEP/B-Rep writer.
+Toolpath model, multi-setup CAM, stock-driven helpers, facing/rough/finish, helical entry, lead arcs,
+simple rest-machining residual radial inset for finish passes.
+Remaining optional items: full B-Rep sheet-metal unfold, true residual volume analysis, true analytic STEP/B-Rep writer.
 
 ## Ongoing / Future
 - Performance and large-assembly handling

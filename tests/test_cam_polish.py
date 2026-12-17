@@ -116,3 +116,40 @@ def test_rough_finish_in_multi_setup():
     assert "Roughing pass" in gcode
     assert "Finishing pass" in gcode
     assert prog.gcode is not None
+
+
+def test_rest_machining_residual_inset_and_comment():
+    """Rest machining increases inset by residual and emits a G-code comment."""
+    finish = ToolpathJob(
+        operation="pocket",
+        width=50,
+        height=40,
+        depth=5,
+        tool_diameter=6.0,
+        tool_number=2,
+        rest_machining=True,
+        previous_tool_diameter=12.0,
+        name="Finish with rest",
+    )
+    gcode = finish.generate()
+    assert "Rest machining residual" in gcode
+    assert "prev tool 12.00" in gcode
+    # Residual = (12-6)/2 = 3.0; inset becomes 3 + 3 = 6
+    # Start point should be origin + 6
+    assert "G00 X6.000 Y6.000" in gcode or "X6.000 Y6.000" in gcode
+    assert finish.estimated_length > 0
+    finish.validate()
+
+    # Without rest, start is at tool_radius = 3
+    normal = ToolpathJob(
+        operation="pocket",
+        width=50,
+        height=40,
+        depth=5,
+        tool_diameter=6.0,
+        tool_number=1,
+        name="Normal",
+    )
+    normal_gcode = normal.generate()
+    assert "Rest machining" not in normal_gcode
+    assert "G00 X3.000 Y3.000" in normal_gcode or "X3.000 Y3.000" in normal_gcode

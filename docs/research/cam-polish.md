@@ -1,6 +1,6 @@
-# CAM Polish: Tool Changes, Rough/Finish Sequencing
+# CAM Polish: Tool Changes, Rough/Finish Sequencing, Rest Machining
 
-## Research Notes (2026-12-06)
+## Research Notes (2026-12-06 / updated 2026-12-17)
 
 Fusion 360 / Autodesk Fusion and similar CAM packages support:
 
@@ -13,6 +13,7 @@ Fusion 360 / Autodesk Fusion and similar CAM packages support:
 - Added optional `tool_number` (1–99, default 1) to ToolpathJob schema and class.
 - Improved `MultiSetupProgram.generate()` to emit proper tool-change sequences (M05 / G00 Zsafe / M06 Tn / Sxxx M03) when tool number or diameter changes between jobs.
 - Added `create_rough_finish_pair()` helper that returns a rough + finish ToolpathJob pair with distinct tools, stepovers, and DOCs.
-- Tests cover schema round-trip, invalid tool numbers, multi-setup tool-change G-code, and the helper.
+- Rest machining polish: when `rest_machining=True` and `previous_tool_diameter > tool_diameter`, the finish path inset is increased by the approximate residual radial stock `(prev - current)/2`. A comment is emitted in the G-code and estimated length is slightly adjusted. This is a simple geometric approximation suitable for the rectangular pocket stub.
+- Tests cover schema round-trip, invalid tool numbers, multi-setup tool-change G-code, the helper, and residual-aware inset / G-code comment.
 
-Rest machining (true residual calculation) remains a future polish item.
+True residual volume analysis against a stock model remains a future polish item (requires a geometry kernel or explicit stock mesh).

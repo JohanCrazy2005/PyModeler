@@ -1,11 +1,12 @@
 # Next Steps
 
-Last updated after adding direction-vector transform support when placing joinery holes into local Parts.
+Last updated after polishing rest machining residual inset for finish toolpaths.
 
 ## Just Completed
-- Added `Transform.inverse_transform_vectors` (inverse linear part only) for world→local direction conversion.
-- Extended `place_holes_into_parts` so that HoleFeature.direction vectors are also transformed into the SceneObject's local frame (normalized to preserve original magnitude).
-- Added `test_place_holes_transforms_direction_for_rotated_body` covering a 90° Z-rotation case. All local-placement tests pass.
+- When `ToolpathJob.rest_machining=True` and `previous_tool_diameter > tool_diameter`, the finish path inset is increased by the approximate residual radial stock `(prev - current)/2`.
+- A G-code comment documents the residual and previous tool; estimated length is slightly adjusted.
+- New test `test_rest_machining_residual_inset_and_comment` covers the behavior. Research note in `docs/research/cam-polish.md` updated.
+- CHECKLIST Phase 4 rest-machining item marked complete (simple geometric approximation).
 
 ## Immediate Next Priorities
 1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
@@ -14,7 +15,7 @@ Last updated after adding direction-vector transform support when placing joiner
 4. Optional: further unit polish (remaining labels, status bar if more rates exposed).
 5. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
 6. Optional: deeper joinery integration (auto-suggest from selected faces / materials).
-7. Optional: residual analysis / rest machining polish for CAM.
+7. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
 
 ## Constraints Reminder
 - Never break main.

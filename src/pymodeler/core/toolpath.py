@@ -84,6 +84,12 @@ class ToolpathJob:
 
     def generate(self) -> str:
         inset = self.tool_diameter / 2.0
+        residual = 0.0
+        if self.rest_machining and self.previous_tool_diameter > self.tool_diameter:
+            # Approximate residual stock left by previous larger tool (radial)
+            residual = (self.previous_tool_diameter - self.tool_diameter) / 2.0
+            # Shift the finish path inward so it only cleans the residual material
+            inset += residual
         overshoot = self.tool_diameter if self.strategy == "facing" else 0.0
         x0 = self.origin_x + inset - overshoot
         y0 = self.origin_y + inset - overshoot
@@ -91,6 +97,8 @@ class ToolpathJob:
         y1 = self.origin_y + self.height - inset + overshoot
         lines = ["G21", "G90", f"T{self.tool_number} M06", f"(T{self.tool_number} diam {self.tool_diameter:.2f})",
                  f"S{self.spindle_speed} M03"]
+        if self.rest_machining and residual > 0:
+            lines.append(f"(Rest machining residual ~{residual:.3f} from prev tool {self.previous_tool_diameter:.2f})")
         if self.coolant == "flood":
             lines.append("M08")
             if self.coolant_dwell > 0: lines.append(f"G4 P{self.coolant_dwell:.3f}")
@@ -114,6 +122,9 @@ class ToolpathJob:
         base = 2*(self.width+self.height) + self.depth
         if self.adaptive_stepover: base *= 1.4 + (1.0 - self.adaptive_outer_factor)*0.5
         if self.strategy == "facing": base *= 1.15
+        if residual > 0:
+            # Slightly longer path because the finish contour is tighter
+            base *= 1.05
         self.estimated_length = max(base, 1.0)
         self.generated_at = datetime.now(timezone.utc).isoformat()
         return self.gcode
