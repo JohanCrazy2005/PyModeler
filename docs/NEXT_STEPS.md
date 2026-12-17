@@ -1,15 +1,15 @@
 # Next Steps
 
-Last updated after polishing rest machining residual inset for finish toolpaths.
+Last updated after improving STEP writer topology with EDGE_LOOP / EDGE_CURVE entities.
 
 ## Just Completed
-- When `ToolpathJob.rest_machining=True` and `previous_tool_diameter > tool_diameter`, the finish path inset is increased by the approximate residual radial stock `(prev - current)/2`.
-- A G-code comment documents the residual and previous tool; estimated length is slightly adjusted.
-- New test `test_rest_machining_residual_inset_and_comment` covers the behavior. Research note in `docs/research/cam-polish.md` updated.
-- CHECKLIST Phase 4 rest-machining item marked complete (simple geometric approximation).
+- Enhanced the pure-Python faceted STEP exporter to emit proper EDGE_LOOP topology: LINE + EDGE_CURVE + ORIENTED_EDGE for each face edge instead of simple POLY_LOOP.
+- This improves CAD importer recognition of the solid while remaining a kernel-free stub.
+- Tests updated and passing (`test_step.py` asserts EDGE_LOOP / EDGE_CURVE / LINE presence and edge counts).
+- CHECKLIST Phase 3 STEP item remains a stub; true analytic B-Rep still optional / future.
 
 ## Immediate Next Priorities
-1. Optional: improve STEP writer (analytic edges, better topology, true B-Rep) once a geometry kernel is present.
+1. Optional: further STEP polish (shared edges across faces, true analytic surfaces) once a geometry kernel is present.
 2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: further unit polish (remaining labels, status bar if more rates exposed).
