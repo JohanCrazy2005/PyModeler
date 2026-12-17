@@ -461,28 +461,35 @@ class JoineryRules:
 
     def generate_hole_features(
         self,
-        length: float,
+        length: Optional[float] = None,
         start: Optional[List[float]] = None,
         direction: Optional[List[float]] = None,
+        polyline: Optional[List[List[float]]] = None,
         rule_id: Optional[str] = None,
         rule: Optional[dict] = None,
         depth_override: Optional[float] = None,
         through_all: bool = False,
     ) -> List["HoleFeature"]:
-        """Generate HoleFeature instances for fasteners along a straight edge.
+        """Generate HoleFeature instances for fasteners along a straight edge or polyline chain.
 
         Uses ``suggest_fastener_positions`` / ``compute_fastener_positions``
         and the rule's ``fastener_diameter`` (falls back to 5 mm) and
         ``fastener_length`` (or ``depth_override``) for hole depth.
 
+        When ``polyline`` (ordered list of points) is supplied with length >= 2,
+        holes are placed along the path length (sum of segments). Otherwise the
+        classic straight-edge mode (length + start + direction) is used.
+
         Parameters
         ----------
-        length : float
-            Edge length in mm.
+        length : float, optional
+            Edge / path length in mm (required for straight mode; computed from polyline if omitted).
         start : list of float, optional
             Starting point of the edge [x, y, z]. Defaults to [0, 0, 0].
         direction : list of float, optional
             Direction vector of the edge (will be normalized). Defaults to [1, 0, 0].
+        polyline : list of points, optional
+            Ordered vertices of a multi-edge chain. Enables path-length placement.
         rule_id / rule :
             Source rule (same as suggest_fastener_positions).
         depth_override : float, optional
@@ -502,6 +509,15 @@ class JoineryRules:
         if r is None and rule_id is not None:
             r = self.get_rule(rule_id)
         if not isinstance(r, dict):
+            return []
+
+        # Prefer polyline path-length placement when available
+        if polyline and len(polyline) >= 2:
+            return self._generate_holes_along_polyline(
+                polyline, r, depth_override, through_all
+            )
+
+        if length is None or length <= 0:
             return []
 
         positions = self.suggest_fastener_positions(length, rule=r)
@@ -538,6 +554,81 @@ class JoineryRules:
                 start_pt[0] + pos * dir_unit[0],
                 start_pt[1] + pos * dir_unit[1],
                 start_pt[2] + pos * dir_unit[2],
+            ]
+            hole = HoleFeature(
+                diameter=diameter,
+                depth=depth,
+                name=f"{rule_name} Hole {i + 1}",
+                center=center,
+                operation="cut",
+                extent="through_all" if through_all else "blind",
+            )
+            holes.append(hole)
+        return holes
+
+    def _generate_holes_along_polyline(
+        self,
+        polyline: List[List[float]],
+        rule: dict,
+        depth_override: Optional[float],
+        through_all: bool,
+    ) -> List["HoleFeature"]:
+        """Place holes along an ordered polyline using cumulative path length."""
+        from .features_core_b import HoleFeature
+        import math
+
+        if len(polyline) < 2:
+            return []
+
+        # Compute segment lengths and cumulative distances
+        seg_lengths = []
+        cum = [0.0]
+        for i in range(len(polyline) - 1):
+            a, b = polyline[i], polyline[i + 1]
+            dx = b[0] - a[0]
+            dy = b[1] - a[1]
+            dz = b[2] - a[2]
+            sl = math.sqrt(dx * dx + dy * dy + dz * dz)
+            seg_lengths.append(sl)
+            cum.append(cum[-1] + sl)
+        total_len = cum[-1]
+        if total_len < 1e-6:
+            return []
+
+        positions = self.suggest_fastener_positions(total_len, rule=rule)
+        if not positions:
+            return []
+
+        diameter = rule.get("fastener_diameter")
+        if diameter is None or diameter <= 0:
+            diameter = 5.0
+
+        if depth_override is not None and depth_override > 0:
+            depth = depth_override
+        else:
+            depth = rule.get("fastener_length") or 20.0
+            if depth <= 0:
+                depth = 20.0
+
+        rule_name = rule.get("name", "Joinery")
+        holes: List[HoleFeature] = []
+        for i, pos in enumerate(positions):
+            # Find the segment that contains this cumulative distance
+            seg_idx = 0
+            while seg_idx < len(seg_lengths) - 1 and cum[seg_idx + 1] < pos - 1e-9:
+                seg_idx += 1
+            a = polyline[seg_idx]
+            b = polyline[seg_idx + 1]
+            sl = seg_lengths[seg_idx]
+            if sl < 1e-9:
+                t = 0.0
+            else:
+                t = (pos - cum[seg_idx]) / sl
+                t = max(0.0, min(1.0, t))
+            center = [
+                a[0] + t * (b[0] - a[0]),
+                a[1] + t * (b[1] - a[1]),
+                a[2] + t * (b[2] - a[2]),
             ]
             hole = HoleFeature(
                 diameter=diameter,
