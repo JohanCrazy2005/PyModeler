@@ -141,6 +141,26 @@ class Transform:
         local = (inv @ homo.T).T
         return local[:, :3].copy()
 
+    def inverse_transform_vectors(self, vectors: "np.ndarray") -> "np.ndarray":
+        """Transform world-space direction vectors to local space using the inverse linear part.
+
+        Translation is ignored. Non-uniform scale is applied via the inverse of the 3x3 linear matrix
+        (which includes scale). Returns a new (N,3) float32 array.
+        """
+        import numpy as np
+
+        vecs = np.asarray(vectors, dtype=np.float32)
+        if vecs.size == 0:
+            return vecs.reshape(0, 3)
+        if vecs.ndim == 1:
+            vecs = vecs.reshape(1, 3)
+        mat = self.matrix()
+        try:
+            inv3 = np.linalg.inv(mat[:3, :3])
+        except np.linalg.LinAlgError:
+            return vecs.copy()
+        local = (inv3 @ vecs.T).T
+        return local.astype(np.float32).copy()
 
 
 class SceneObject:

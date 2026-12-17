@@ -686,8 +686,11 @@ def compute_fastener_positions(
 
 
 def place_holes_into_parts(holes, obj, part) -> int:
-    """Transform world-space hole centers to the object's local space and add
+    """Transform world-space hole centers (and directions) to the object's local space and add
     the HoleFeatures to the given Part's feature history.
+
+    Direction vectors are transformed by the inverse linear part of the SceneObject transform
+    so that non-axis-aligned holes remain correctly oriented after placement into a rotated Part.
 
     Returns the number of holes successfully added.
     """
@@ -701,6 +704,14 @@ def place_holes_into_parts(holes, obj, part) -> int:
             world_center = np.asarray(hole.center, dtype=float)
             local_center = obj.transform.inverse_transform_points(world_center)
             hole.center = [float(v) for v in local_center.ravel()]
+        if getattr(hole, "direction", None) is not None:
+            world_dir = np.asarray(hole.direction, dtype=float)
+            local_dir = obj.transform.inverse_transform_vectors(world_dir)
+            # Keep a reasonable magnitude; normalize if near-zero after transform
+            nrm = float(np.linalg.norm(local_dir))
+            if nrm > 1e-8:
+                local_dir = local_dir / nrm * np.linalg.norm(world_dir)
+            hole.direction = [float(v) for v in local_dir.ravel()]
         part.feature_history.add_hole(hole)
         added += 1
     return added
