@@ -1,3 +1,5 @@
+- 2026-12-16: Multi-edge chain support for joinery hole generation (polyline path-length placement). Tests green.
+
 - 2026-12-16: JoineryRulesDialog gains Generate from Edge… (viewport selection → edge_geometry_from_selection + generate_hole_features). Tests green.
 
 - 2026-12-16: JoineryRulesDialog gains Preview Positions… button (edge-length prompt, display-unit aware centres from spacing/edge_distance). Tests green.
