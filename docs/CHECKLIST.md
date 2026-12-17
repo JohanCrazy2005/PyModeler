@@ -60,6 +60,7 @@ Mark items as they are completed and tested.
 - [x] Joinery Rules auto-generate Hole features from edge + rule (generate_hole_features + Generate Holes… button; adds to active Part when available)
 - [x] Joinery Rules viewport edge selection → generate holes directly (Generate from Edge… button; uses selected mesh edge length/start/direction)
 - [x] Joinery Rules multi-edge chain support (path-length polyline placement for open chains)
+- [x] Joinery Rules closed-loop support (perimeter placement on simple closed edge cycles)
 
 
 ## Phase 3 – Viewport & Interaction
