@@ -104,14 +104,38 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
         vert_ids.append(eid)
         eid += 1
 
-    # Faces as simple POLY_LOOP + FACE (faceted stub)
+    # Faces with proper EDGE_LOOP topology (LINE + EDGE_CURVE + ORIENTED_EDGE)
+    # for better CAD importer recognition of the faceted solid.
     face_ids: list[int] = []
     for face in mesh.faces:
         if len(face) < 3:
             continue
-        # POLY_LOOP of the vertex points
-        pts = ",".join(f"#{vert_ids[i]}" for i in face)
-        lines.append(f"#{eid}=POLY_LOOP('',({pts}));")
+        n = len(face)
+        oriented_edges: list[int] = []
+        for i in range(n):
+            a = face[i]
+            b = face[(i + 1) % n]
+            p1 = vert_ids[a]
+            p2 = vert_ids[b]
+            # VECTOR for the direction (optional but improves completeness)
+            lines.append(f"#{eid}=VECTOR('',#{p1},1.);")
+            vec = eid
+            eid += 1
+            # LINE between the two points
+            lines.append(f"#{eid}=LINE('',#{p1},#{vec});")
+            line = eid
+            eid += 1
+            # EDGE_CURVE
+            lines.append(f"#{eid}=EDGE_CURVE('',#{p1},#{p2},#{line},.T.);")
+            edge_curve = eid
+            eid += 1
+            # ORIENTED_EDGE
+            lines.append(f"#{eid}=ORIENTED_EDGE('',*,*,#{edge_curve},.T.);")
+            oriented_edges.append(eid)
+            eid += 1
+        # EDGE_LOOP from the oriented edges
+        edges_list = ",".join(f"#{oe}" for oe in oriented_edges)
+        lines.append(f"#{eid}=EDGE_LOOP('',({edges_list}));")
         loop = eid
         eid += 1
         lines.append(f"#{eid}=FACE_OUTER_BOUND('',#{loop},.T.);")
@@ -152,7 +176,8 @@ def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
     - Explicit SI_UNIT (.MILLI., .METRE.) + geometric representation context
     - Product / shape definition
     - CARTESIAN_POINT for every vertex
-    - Simple FACE / POLY_LOOP style entries for each triangular face
+    - EDGE_LOOP / EDGE_CURVE / LINE topology for each face (improved faceted B-Rep)
+    - FACE / FACE_OUTER_BOUND / CLOSED_SHELL / MANIFOLD_SOLID_BREP
 
     The result is a documented stub suitable for round-trip testing and
     later replacement by a real kernel-backed exporter.

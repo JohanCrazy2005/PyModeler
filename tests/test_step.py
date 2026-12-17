@@ -44,11 +44,17 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
     assert "GEOMETRIC_REPRESENTATION_CONTEXT" in text
     assert "CARTESIAN_POINT" in text
     assert "FACE" in text
+    assert "EDGE_LOOP" in text
+    assert "EDGE_CURVE" in text
+    assert "ORIENTED_EDGE" in text
+    assert "LINE" in text
     assert "MANIFOLD_SOLID_BREP" in text
     # 8 vertices
     assert text.count("CARTESIAN_POINT") == 8
     # 12 triangular faces
     assert text.count("FACE(") >= 12
+    # Each triangle has 3 edges
+    assert text.count("EDGE_CURVE") >= 36
 
 
 def test_export_mesh_to_step_str_matches_file(tmp_path: Path):
@@ -58,6 +64,8 @@ def test_export_mesh_to_step_str_matches_file(tmp_path: Path):
     assert "Units: millimeters" in content
     assert "SI_UNIT(.MILLI.,.METRE.)" in content
     assert content.count("CARTESIAN_POINT") == 8
+    assert "EDGE_LOOP" in content
+    assert "EDGE_CURVE" in content
 
     out = tmp_path / "cube.stp"
     export_mesh_to_step(mesh, out)
