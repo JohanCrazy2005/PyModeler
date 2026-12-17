@@ -494,7 +494,7 @@ class JoineryRulesDialog(QDialog):
         self._add_holes_to_part(holes, rule.get("name", "Joinery"))
 
     def _generate_from_edge(self) -> None:
-        """Generate holes from the currently selected viewport edge."""
+        """Generate holes from currently selected viewport edges (supports multiple disconnected components)."""
         rows = sorted({idx.row() for idx in self.table.selectedIndexes()})
         if len(rows) != 1:
             QMessageBox.information(self, "Generate from Edge", "Select exactly one rule first.")
@@ -527,12 +527,12 @@ class JoineryRulesDialog(QDialog):
         _, _, obj = data
         mesh = obj.mesh
 
-        from pymodeler.core.sketch import edge_geometry_from_selection
-        geom = edge_geometry_from_selection(mesh, list(vp.selected_edge_indices))
-        if not geom:
+        from pymodeler.core.sketch import edge_geometries_from_selection
+        geoms = edge_geometries_from_selection(mesh, list(vp.selected_edge_indices))
+        if not geoms:
             QMessageBox.warning(
                 self, "No Edge Geometry",
-                "Selected edges do not form a usable open chain or closed loop."
+                "Selected edges do not form any usable open chain or closed loop."
             )
             return
 
@@ -543,23 +543,27 @@ class JoineryRulesDialog(QDialog):
             return
         through_all = through == "through_all"
 
-        holes = self.rules.generate_hole_features(
-            length=geom["length"],
-            start=geom["start"],
-            direction=geom["direction"],
-            polyline=geom.get("polyline"),
-            closed=geom.get("closed", False),
-            rule_id=rid,
-            through_all=through_all,
-        )
-        if not holes:
+        all_holes = []
+        for geom in geoms:
+            holes = self.rules.generate_hole_features(
+                length=geom["length"],
+                start=geom["start"],
+                direction=geom["direction"],
+                polyline=geom.get("polyline"),
+                closed=geom.get("closed", False),
+                rule_id=rid,
+                through_all=through_all,
+            )
+            all_holes.extend(holes)
+
+        if not all_holes:
             QMessageBox.information(
                 self, "Generate from Edge",
-                "No holes generated for the selected edge."
+                f"No holes generated for the {len(geoms)} component(s)."
             )
             return
 
-        self._add_holes_to_part(holes, rule.get("name", "Joinery"))
+        self._add_holes_to_part(all_holes, rule.get("name", "Joinery"))
 
     def _add_holes_to_part(self, holes, rule_name: str) -> None:
         """Add generated HoleFeatures to the active Part if available."""

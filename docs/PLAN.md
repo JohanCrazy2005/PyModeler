@@ -48,3 +48,4 @@ Phase 4 CAM polish and sheet-metal manufacturing helpers; keep parametric core s
 1. Keep helical entry and lead-arc UI polished; ensure ToolpathJob stays schema-validatable and tests green.
 2. B-Rep sheet-metal unfold (optional CadQuery: flat length + flat plate + flange-box folded approx; true path+sweep refined with exact arcs + volume check).
 3. Continue research-first for any new major feature area.
+- 2026-12-17: Restored sketch.py after accidental wipe; multi-component edge geometries confirmed. Tests green.
