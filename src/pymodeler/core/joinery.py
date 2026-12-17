@@ -465,6 +465,7 @@ class JoineryRules:
         start: Optional[List[float]] = None,
         direction: Optional[List[float]] = None,
         polyline: Optional[List[List[float]]] = None,
+        closed: bool = False,
         rule_id: Optional[str] = None,
         rule: Optional[dict] = None,
         depth_override: Optional[float] = None,
@@ -477,8 +478,9 @@ class JoineryRules:
         ``fastener_length`` (or ``depth_override``) for hole depth.
 
         When ``polyline`` (ordered list of points) is supplied with length >= 2,
-        holes are placed along the path length (sum of segments). Otherwise the
-        classic straight-edge mode (length + start + direction) is used.
+        holes are placed along the path length (sum of segments). For closed
+        loops pass ``closed=True`` so the closing segment is included.
+        Otherwise the classic straight-edge mode (length + start + direction) is used.
 
         Parameters
         ----------
@@ -514,7 +516,7 @@ class JoineryRules:
         # Prefer polyline path-length placement when available
         if polyline and len(polyline) >= 2:
             return self._generate_holes_along_polyline(
-                polyline, r, depth_override, through_all
+                polyline, r, depth_override, through_all, closed=closed
             )
 
         if length is None or length <= 0:
@@ -572,8 +574,13 @@ class JoineryRules:
         rule: dict,
         depth_override: Optional[float],
         through_all: bool,
+        closed: bool = False,
     ) -> List["HoleFeature"]:
-        """Place holes along an ordered polyline using cumulative path length."""
+        """Place holes along an ordered polyline using cumulative path length.
+
+        When ``closed`` is True the final segment from last point back to the
+        first is included in the path length and hole placement.
+        """
         from .features_core_b import HoleFeature
         import math
 
@@ -583,8 +590,11 @@ class JoineryRules:
         # Compute segment lengths and cumulative distances
         seg_lengths = []
         cum = [0.0]
-        for i in range(len(polyline) - 1):
-            a, b = polyline[i], polyline[i + 1]
+        n = len(polyline)
+        segs = n if closed else n - 1
+        for i in range(segs):
+            a = polyline[i]
+            b = polyline[(i + 1) % n]
             dx = b[0] - a[0]
             dy = b[1] - a[1]
             dz = b[2] - a[2]
@@ -618,7 +628,7 @@ class JoineryRules:
             while seg_idx < len(seg_lengths) - 1 and cum[seg_idx + 1] < pos - 1e-9:
                 seg_idx += 1
             a = polyline[seg_idx]
-            b = polyline[seg_idx + 1]
+            b = polyline[(seg_idx + 1) % n]
             sl = seg_lengths[seg_idx]
             if sl < 1e-9:
                 t = 0.0

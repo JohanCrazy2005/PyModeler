@@ -657,6 +657,33 @@ def extract_polyline_from_mesh_edges(mesh, edge_indices: List[int]) -> List[List
         adj[b].append(a)
 
     ends = [v for v, neigh in adj.items() if len(neigh) == 1]
+    # Simple closed loop: every selected vertex has degree 2 and forms a single cycle
+    if len(ends) == 0 and len(selected) >= 3:
+        degrees_ok = all(len(neigh) == 2 for neigh in adj.values())
+        if degrees_ok and len(adj) == len(selected):
+            start = next(iter(adj))
+            path = [start]
+            prev = None
+            curr = start
+            visited = {start}
+            while True:
+                neighbors = [n for n in adj[curr] if n != prev]
+                if not neighbors:
+                    break
+                next_v = neighbors[0]
+                if next_v == start and len(path) >= 3:
+                    # closed successfully
+                    break
+                if next_v in visited:
+                    break
+                path.append(next_v)
+                visited.add(next_v)
+                prev = curr
+                curr = next_v
+            if len(path) >= 3 and len(visited) == len(adj):
+                return [verts[i].tolist() for i in path]
+        return []
+
     if len(ends) != 2 and len(selected) > 1:
         return []
     if len(selected) == 1:
@@ -765,12 +792,13 @@ def find_face_edge_index(mesh, face_index: int, unique_edge_index: int) -> Optio
 def edge_geometry_from_selection(mesh, edge_indices: List[int]) -> Optional[dict]:
     """Extract length, start point, direction and polyline from selected mesh edge(s).
 
-    For a single edge or simple open chain accepted by extract_polyline_from_mesh_edges,
-    returns a dict with:
-      - length: float (path length in mm, sum of segments)
+    For a single edge, simple open chain, or simple closed loop accepted by
+    extract_polyline_from_mesh_edges, returns a dict with:
+      - length: float (path / perimeter length in mm, sum of segments; includes closing edge when closed)
       - start: list[float]  (first vertex)
-      - direction: list[float]  (unit vector of the first segment, or overall chord if single)
-      - polyline: list[list[float]]  (ordered points along the chain)
+      - direction: list[float]  (unit vector of the first segment)
+      - polyline: list[list[float]]  (ordered points along the chain; does not repeat start when closed)
+      - closed: bool  (True for simple closed loops)
 
     Returns None if no usable edge/chain can be extracted.
     """
@@ -779,16 +807,35 @@ def edge_geometry_from_selection(mesh, edge_indices: List[int]) -> Optional[dict
         return None
     import math
     start = list(pts[0])
-    # Path length (sum of segment lengths) so multi-edge chains place holes correctly
+    # Detect closed loop: extract returns open points for a cycle (no repeated start)
+    # and the selection formed a pure cycle.
+    closed = False
+    if len(pts) >= 3:
+        # Cheap check: if the selected edges form a cycle we already returned a path of unique verts
+        # We mark closed when the path length (unique verts) equals the number of selected edges
+        # and first/last are connected (guaranteed by the extractor for cycles).
+        from collections import defaultdict
+        # Re-use the same unique-edge list to know selection size
+        from pymodeler.render.viewport import extract_unique_edges
+        unique = extract_unique_edges(mesh.faces)
+        selected_count = sum(1 for i in edge_indices if 0 <= i < len(unique))
+        if selected_count == len(pts):
+            closed = True
+
+    # Path length (sum of segment lengths). Include closing segment for closed loops.
     length = 0.0
-    for i in range(len(pts) - 1):
-        dx = pts[i+1][0] - pts[i][0]
-        dy = pts[i+1][1] - pts[i][1]
-        dz = pts[i+1][2] - pts[i][2]
+    n = len(pts)
+    segs = n if closed else n - 1
+    for i in range(segs):
+        a = pts[i]
+        b = pts[(i + 1) % n]
+        dx = b[0] - a[0]
+        dy = b[1] - a[1]
+        dz = b[2] - a[2]
         length += math.sqrt(dx*dx + dy*dy + dz*dz)
     if length < 1e-6:
         return None
-    # Direction of first segment (or overall for single edge)
+    # Direction of first segment
     end0 = list(pts[1])
     dx = end0[0] - start[0]
     dy = end0[1] - start[1]
@@ -800,4 +847,5 @@ def edge_geometry_from_selection(mesh, edge_indices: List[int]) -> Optional[dict
         "start": start,
         "direction": direction,
         "polyline": [list(p) for p in pts],
+        "closed": closed,
     }

@@ -404,3 +404,46 @@ def test_multi_edge_chain_hole_placement():
     assert abs(holes[1].center[0] - 100.0) < 1e-3
     assert abs(holes[1].center[1] - 10.0) < 1e-3
     assert holes[0].diameter == 6.0
+
+
+def test_closed_loop_hole_generation():
+    """Closed rectangular boundary places holes around the full perimeter."""
+    from pymodeler.core.mesh import Mesh
+    from pymodeler.core.sketch import edge_geometry_from_selection
+    from pymodeler.render.viewport import extract_unique_edges
+    from pymodeler.core.joinery import JoineryRules
+
+    # 100 x 50 rectangle → perimeter 300
+    verts = [[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [100.0, 50.0, 0.0], [0.0, 50.0, 0.0]]
+    faces = [[0, 1, 2, 3]]
+    mesh = Mesh(vertices=verts, faces=faces, name="rect")
+    unique = extract_unique_edges(mesh.faces)
+    all_idx = list(range(len(unique)))
+    geom = edge_geometry_from_selection(mesh, all_idx)
+    assert geom is not None
+    assert geom.get("closed") is True
+    assert abs(geom["length"] - 300.0) < 1e-4
+    assert len(geom["polyline"]) == 4
+
+    store = JoineryRules()
+    store.add_rule({
+        "name": "Perimeter Dowels",
+        "joint_type": "dowel",
+        "fastener_diameter": 5.0,
+        "fastener_length": 15.0,
+        "spacing": 80.0,
+        "edge_distance": 15.0,
+    })
+    rid = store.rules[0]["id"]
+    holes = store.generate_hole_features(
+        length=geom["length"],
+        polyline=geom["polyline"],
+        closed=True,
+        rule_id=rid,
+    )
+    # Usable length 300 - 2*15 = 270; spacing 80 → positions 15, 95, 175, 255
+    assert len(holes) >= 3
+    # First hole should be 15 mm along the first edge (x direction)
+    assert abs(holes[0].center[0] - 15.0) < 1e-3
+    assert abs(holes[0].center[1] - 0.0) < 1e-3
+    assert holes[0].diameter == 5.0

@@ -532,7 +532,7 @@ class JoineryRulesDialog(QDialog):
         if not geom:
             QMessageBox.warning(
                 self, "No Edge Geometry",
-                "Selected edges do not form a usable straight edge."
+                "Selected edges do not form a usable open chain or closed loop."
             )
             return
 
@@ -548,6 +548,7 @@ class JoineryRulesDialog(QDialog):
             start=geom["start"],
             direction=geom["direction"],
             polyline=geom.get("polyline"),
+            closed=geom.get("closed", False),
             rule_id=rid,
             through_all=through_all,
         )
