@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover
     cq = None  # type: ignore
     _CADQUERY_AVAILABLE = False
 
-from .sheet_metal import bend_allowance, compute_flat_length
+from .sheet_metal import bend_allowance, compute_flat_length, generate_flat_pattern_polyline
 
 
 def is_cadquery_available() -> bool:
@@ -226,7 +226,8 @@ def get_brep_status() -> Dict[str, Any]:
             "centerline path points with exact arc ends",
             "optional swept constant-thickness solid (CadQuery)",
             "volume verification vs thickness*width*flat_length",
-            "pure-Python flat-pattern preview mesh (always)",
+            "pure-Python rectangular flat-pattern preview mesh (always)",
+            "pure-Python shaped flat-pattern preview mesh following path (always)",
         ],
     }
 
@@ -249,8 +250,13 @@ def make_flat_preview_mesh(
 
     flat_len = compute_flat_length(flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor)
     if flat_len <= 0 or width <= 0 or thickness <= 0:
-        # degenerate but valid empty-ish mesh
-        return Mesh(vertices=[[0, 0, 0]], faces=[], name=name)
+        # minimal valid mesh
+        return Mesh(
+            vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+            faces=[[0, 1, 2]],
+            name=name,
+            metadata={"flat_length": flat_len, "width": width, "thickness": thickness, "degenerate": True},
+        )
 
     # Axis-aligned box centered at origin
     hx, hy, hz = flat_len / 2.0, width / 2.0, thickness / 2.0
@@ -274,3 +280,118 @@ def make_flat_preview_mesh(
         [3, 7, 4], [3, 4, 0],  # left
     ]
     return Mesh(vertices=vertices, faces=faces, name=name, metadata={"flat_length": flat_len, "width": width, "thickness": thickness})
+
+
+def make_shaped_flat_preview_mesh(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float = 0.33,
+    width: float = 50.0,
+    samples_per_bend: int = 6,
+    name: str = "ShapedFlatPreview",
+) -> "Mesh":
+    """Pure-Python shaped flat-pattern preview mesh that follows the unfolded path.
+
+    Builds a thin strip of the given width extruded by thickness, with the centerline
+    following the true flat pattern (straight flanges + sampled bend arcs).
+    Always available; no geometry kernel required. Schema-validated.
+    """
+    from .mesh import Mesh
+
+    flat_len = compute_flat_length(flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor)
+    if flat_len <= 0 or width <= 0 or thickness <= 0 or not flange_lengths:
+        return Mesh(
+            vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+            faces=[[0, 1, 2]],
+            name=name,
+            metadata={"flat_length": flat_len, "width": width, "thickness": thickness, "degenerate": True},
+        )
+
+    # Centerline in XY
+    pts = generate_flat_pattern_polyline(
+        flange_lengths,
+        bend_angles_deg,
+        thickness=thickness,
+        radius=bend_radius,
+        k_factor=k_factor,
+        samples_per_bend=samples_per_bend,
+    )
+    if len(pts) < 2:
+        return Mesh(
+            vertices=[[0, 0, 0], [1, 0, 0], [0, 1, 0]],
+            faces=[[0, 1, 2]],
+            name=name,
+            metadata={"flat_length": flat_len, "degenerate": True},
+        )
+
+    half_w = width / 2.0
+    half_t = thickness / 2.0
+    vertices: List[List[float]] = []
+    faces: List[List[int]] = []
+
+    # For each centerline point, compute local perpendicular (in XY) and create left/right at ±half_w,
+    # then top/bottom at ±half_t in Z.
+    n = len(pts)
+    for i, (cx, cy) in enumerate(pts):
+        # Tangent direction
+        if i == 0:
+            dx = pts[1][0] - cx
+            dy = pts[1][1] - cy
+        elif i == n - 1:
+            dx = cx - pts[i - 1][0]
+            dy = cy - pts[i - 1][1]
+        else:
+            dx = pts[i + 1][0] - pts[i - 1][0]
+            dy = pts[i + 1][1] - pts[i - 1][1]
+        length = math.hypot(dx, dy) or 1.0
+        # Perpendicular (rotate 90 deg)
+        px, py = -dy / length, dx / length
+
+        # Four vertices per centerline point: bottom-left, bottom-right, top-left, top-right
+        bl = [cx - px * half_w, cy - py * half_w, -half_t]
+        br = [cx + px * half_w, cy + py * half_w, -half_t]
+        tl = [cx - px * half_w, cy - py * half_w, +half_t]
+        tr = [cx + px * half_w, cy + py * half_w, +half_t]
+        base = len(vertices)
+        vertices.extend([bl, br, tl, tr])
+
+        if i > 0:
+            # Previous base
+            prev = base - 4
+            # Bottom face (quad → 2 tris)
+            faces.append([prev + 0, prev + 1, base + 1])
+            faces.append([prev + 0, base + 1, base + 0])
+            # Top face
+            faces.append([prev + 2, base + 2, base + 3])
+            faces.append([prev + 2, base + 3, prev + 3])
+            # Left side
+            faces.append([prev + 0, base + 0, base + 2])
+            faces.append([prev + 0, base + 2, prev + 2])
+            # Right side
+            faces.append([prev + 1, prev + 3, base + 3])
+            faces.append([prev + 1, base + 3, base + 1])
+
+    # Cap the ends (start and end)
+    if n >= 2:
+        # Start cap
+        faces.append([0, 2, 3])
+        faces.append([0, 3, 1])
+        # End cap
+        end = (n - 1) * 4
+        faces.append([end + 0, end + 1, end + 3])
+        faces.append([end + 0, end + 3, end + 2])
+
+    return Mesh(
+        vertices=vertices,
+        faces=faces,
+        name=name,
+        metadata={
+            "flat_length": flat_len,
+            "width": width,
+            "thickness": thickness,
+            "shaped": True,
+            "centerline_points": len(pts),
+        },
+    )
