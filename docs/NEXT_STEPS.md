@@ -1,12 +1,13 @@
 # Next Steps
 
-Last updated after restoring full Sketch model (was placeholder) and adding sample flat-preview mesh to viewport.
+Last updated after adding shaped path-following pure-Python flat-preview mesh (follows unfolded centerline with sampled bend arcs) and exposing it via Manufacturing menu.
 
 ## Just Completed
-- Restored complete functional `sketch.py` (entities, constraints incl. symmetric, dimensions, validation, create_rectangle_sketch, extract_simple_profiles, UI helper stubs). Schema updated with `symmetric` constraint type.
-- Basic sketch tests and constraint solver tests all pass.
-- Added Manufacturing menu action "Add Sample Flat Preview to Viewport" that creates a pure-Python flat-pattern box mesh (L-bracket sample) and adds it as a schema-validated SceneObject to the viewport scene.
-- Main window now owns a Scene and wires it to the ViewportWidget.
+- Added `make_shaped_flat_preview_mesh` in sheet_metal_brep.py: builds a thin constant-thickness strip whose centerline follows the true flat pattern (straight flanges + arc samples). Schema-validated Mesh, always available.
+- Fixed degenerate case of rectangular preview to always produce a valid Mesh.
+- Updated get_brep_status capabilities list.
+- Added Manufacturing → "Add Shaped Flat Preview to Viewport" action that places a sample L-bracket shaped mesh into the scene.
+- New unit tests for both rectangular and shaped preview meshes (including degenerate handling and validation).
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
@@ -14,7 +15,7 @@ Last updated after restoring full Sketch model (was placeholder) and adding samp
 3. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
-6. Optional: Full B-Rep sheet-metal unfold polish (preview mesh now placeable in viewport; next: optional CadQuery preview solid export).
+6. Optional: Full B-Rep sheet-metal unfold polish (shaped preview mesh now in UI; next: optional CadQuery preview solid export or multi-body shaped meshes).
 7. Optional: Performance / large assembly handling.
 8. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback, additional geometric types).
 
