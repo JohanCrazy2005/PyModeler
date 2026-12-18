@@ -8,6 +8,8 @@ from pymodeler.core.sheet_metal_brep import (
     is_cadquery_available,
     unfold_linear_chain,
     get_brep_status,
+    make_flat_preview_mesh,
+    make_shaped_flat_preview_mesh,
 )
 from pymodeler.core.sheet_metal import compute_flat_length, bend_allowance
 
@@ -77,6 +79,7 @@ def test_unfold_and_status():
     status = get_brep_status()
     assert "cadquery_available" in status
     assert isinstance(status["capabilities"], list)
+    assert any("shaped" in c.lower() for c in status["capabilities"])
 
 
 def test_volume_ok_flag_when_possible():
@@ -88,3 +91,35 @@ def test_volume_ok_flag_when_possible():
         assert res["volume_ok"] is not None
     # always safe
     assert res["expected_volume"] == pytest.approx(res["thickness"] * res["width"] * res["flat_length"])
+
+
+def test_rectangular_flat_preview_mesh():
+    mesh = make_flat_preview_mesh([50.0, 40.0], [90.0], 1.5, 1.5, 0.33, width=30.0)
+    assert len(mesh.vertices) >= 8
+    assert len(mesh.faces) >= 12
+    assert "flat_length" in mesh.metadata
+    mesh.validate()
+
+
+def test_shaped_flat_preview_mesh():
+    mesh = make_shaped_flat_preview_mesh(
+        flange_lengths=[50.0, 40.0],
+        bend_angles_deg=[90.0],
+        thickness=1.5,
+        bend_radius=1.5,
+        k_factor=0.33,
+        width=30.0,
+    )
+    assert len(mesh.vertices) > 8  # more than a simple box
+    assert len(mesh.faces) > 12
+    assert mesh.metadata.get("shaped") is True
+    assert mesh.metadata.get("centerline_points", 0) > 2
+    flat_len = mesh.metadata["flat_length"]
+    assert flat_len > 90.0  # 50+40 + BA
+    mesh.validate()
+
+
+def test_shaped_flat_preview_degenerate():
+    mesh = make_shaped_flat_preview_mesh([], [], 1.0, 1.0)
+    assert mesh.metadata.get("degenerate") is True
+    mesh.validate()
