@@ -29,6 +29,7 @@ from pymodeler.core.joinery import (
     create_default_joinery_rules,
     place_holes_into_parts,
     estimate_thickness_from_mesh,
+    estimate_thickness_from_faces,
 )
 from pymodeler.core.display_units import get_display_unit, to_display, from_display, unit_suffix
 from pymodeler.core.features_core_b import HoleFeature
@@ -76,7 +77,7 @@ class JoineryRulesDialog(QDialog):
         filter_row.addWidget(refresh_btn)
 
         auto_btn = QPushButton("Auto from selection")
-        auto_btn.setToolTip("Estimate thickness (and material if available) from the current part body or viewport mesh AABB")
+        auto_btn.setToolTip("Estimate thickness (and material if available) from selected faces, part body, or viewport mesh AABB")
         auto_btn.clicked.connect(self._auto_from_selection)
         filter_row.addWidget(auto_btn)
         filter_row.addStretch()
@@ -153,9 +154,10 @@ class JoineryRulesDialog(QDialog):
             self.table.setItem(row, 5, QTableWidgetItem(str(r.get("strength_rating", ""))))
 
     def _auto_from_selection(self) -> None:
-        """Estimate thickness from selected body AABB and refresh suggestions.
+        """Estimate thickness from selected faces or body AABB and refresh suggestions.
 
-        Prefers the current Part's body; falls back to the viewport active mesh.
+        Prefers selected faces (via estimate_thickness_from_faces) when the viewport
+        is in face mode and has a selection; otherwise uses the whole-body AABB.
         Also sets material category when the Part exposes one.
         """
         parent = self._parent
@@ -165,6 +167,7 @@ class JoineryRulesDialog(QDialog):
 
         mesh = None
         material_cat = None
+        face_indices = None
         # Prefer current part body
         if hasattr(parent, "current_part") and parent.current_part is not None:
             try:
@@ -188,7 +191,14 @@ class JoineryRulesDialog(QDialog):
                     except Exception:
                         pass
 
-        thickness_mm = estimate_thickness_from_mesh(mesh)
+        # Prefer selected faces when available
+        if hasattr(parent, "viewport"):
+            vp = parent.viewport
+            if getattr(vp, "selection_mode", None) == "face" and getattr(vp, "selected_face_indices", None):
+                face_indices = list(vp.selected_face_indices)
+
+        thickness_mm = estimate_thickness_from_faces(mesh, face_indices)
+        source = "selected faces" if face_indices else "body AABB"
         if thickness_mm <= 0:
             QMessageBox.information(
                 self,
@@ -208,7 +218,7 @@ class JoineryRulesDialog(QDialog):
             self,
             "Auto Suggest",
             f"Estimated thickness {to_display(thickness_mm, unit):.3g}{unit_suffix(unit)} "
-            f"from body AABB (smallest dimension).",
+            f"from {source} (smallest dimension).",
         )
 
     def _save(self) -> None:
