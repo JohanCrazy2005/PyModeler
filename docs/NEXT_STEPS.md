@@ -1,15 +1,15 @@
 # Next Steps
 
-Last updated after adding face-based thickness estimation for Joinery Rules auto-suggest.
+Last updated after improving faceted STEP export with shared edges across faces.
 
 ## Just Completed
-- Added pure helper `estimate_thickness_from_faces` that uses the AABB of vertices belonging to the given face indices.
-- Single planar faces (min dim ~0) automatically fall back to the whole-mesh AABB estimate.
-- JoineryRulesDialog "Auto from selection" now prefers selected faces when the viewport is in face mode and has a selection; otherwise uses the body/mesh AABB.
-- Pure-Python tests cover both-sides, single-face fallback, and empty selection.
+- Restored full `joinery.py` (previous commit had accidentally replaced it with a placeholder) and confirmed `estimate_thickness_from_faces` is present and tested.
+- Enhanced faceted STEP exporter to emit each unique undirected edge only once as a shared `EDGE_CURVE`. Faces reference it via correctly oriented `ORIENTED_EDGE`.
+- Cube test now asserts exactly 18 shared `EDGE_CURVE` entities (instead of ≥36) and 36 `ORIENTED_EDGE` references.
+- Pure-Python tests for STEP export and joinery thickness estimation pass.
 
 ## Immediate Next Priorities
-1. Optional: further STEP polish (shared edges across faces, true analytic surfaces) once a geometry kernel is present.
+1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
 2. Optional: expose swept solid or flat plate in UI preview when CadQuery available.
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: further unit polish (remaining labels, status bar if more rates exposed).

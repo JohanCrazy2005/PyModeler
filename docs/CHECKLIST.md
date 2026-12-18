@@ -40,7 +40,7 @@ Mark items as they are completed and tested.
 ## Phase 3 – Drawings & Export
 - [x] Shop drawings (orthographic + optional isometric, center lines)
 - [x] DXF export (profiles, dimensions)
-- [x] STEP export stub (faceted; now with EDGE_LOOP / EDGE_CURVE topology for better importer recognition)
+- [x] STEP export stub (faceted; now with shared EDGE_CURVE topology across faces for better importer recognition)
 
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation

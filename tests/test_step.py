@@ -53,8 +53,10 @@ def test_export_mesh_to_step_writes_valid_header(tmp_path: Path):
     assert text.count("CARTESIAN_POINT") == 8
     # 12 triangular faces
     assert text.count("FACE(") >= 12
-    # Each triangle has 3 edges
-    assert text.count("EDGE_CURVE") >= 36
+    # Shared edges: cube has 18 unique edges (12 faces * 3 / 2)
+    assert text.count("EDGE_CURVE") == 18
+    # Each face still has 3 ORIENTED_EDGE references
+    assert text.count("ORIENTED_EDGE") == 36
 
 
 def test_export_mesh_to_step_str_matches_file(tmp_path: Path):

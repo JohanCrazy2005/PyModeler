@@ -104,8 +104,41 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
         vert_ids.append(eid)
         eid += 1
 
-    # Faces with proper EDGE_LOOP topology (LINE + EDGE_CURVE + ORIENTED_EDGE)
-    # for better CAD importer recognition of the faceted solid.
+    # Shared unique edges for proper faceted B-Rep topology.
+    # Each undirected edge is emitted once as EDGE_CURVE; faces reference it
+    # via ORIENTED_EDGE with the correct orientation.
+    unique_edges: dict[tuple[int, int], int] = {}  # (min_v, max_v) -> edge_curve_id
+    # Also store the canonical direction (from -> to) used when creating the EDGE_CURVE
+    edge_direction: dict[tuple[int, int], tuple[int, int]] = {}
+
+    # First pass: collect all unique undirected edges
+    for face in mesh.faces:
+        if len(face) < 3:
+            continue
+        n = len(face)
+        for i in range(n):
+            a = face[i]
+            b = face[(i + 1) % n]
+            key = (min(a, b), max(a, b))
+            if key not in unique_edges:
+                # Create supporting geometry for this unique edge
+                p_from = vert_ids[key[0]]
+                p_to = vert_ids[key[1]]
+                # VECTOR from p_from toward p_to (magnitude 1 for simplicity)
+                lines.append(f"#{eid}=VECTOR('',#{p_from},1.);")
+                vec = eid
+                eid += 1
+                lines.append(f"#{eid}=LINE('',#{p_from},#{vec});")
+                line = eid
+                eid += 1
+                # EDGE_CURVE oriented from key[0] -> key[1]
+                lines.append(f"#{eid}=EDGE_CURVE('',#{p_from},#{p_to},#{line},.T.);")
+                edge_curve = eid
+                unique_edges[key] = edge_curve
+                edge_direction[key] = (key[0], key[1])
+                eid += 1
+
+    # Second pass: build faces using oriented references to shared edges
     face_ids: list[int] = []
     for face in mesh.faces:
         if len(face) < 3:
@@ -115,22 +148,12 @@ def _generate_step_lines(mesh: Mesh) -> list[str]:
         for i in range(n):
             a = face[i]
             b = face[(i + 1) % n]
-            p1 = vert_ids[a]
-            p2 = vert_ids[b]
-            # VECTOR for the direction (optional but improves completeness)
-            lines.append(f"#{eid}=VECTOR('',#{p1},1.);")
-            vec = eid
-            eid += 1
-            # LINE between the two points
-            lines.append(f"#{eid}=LINE('',#{p1},#{vec});")
-            line = eid
-            eid += 1
-            # EDGE_CURVE
-            lines.append(f"#{eid}=EDGE_CURVE('',#{p1},#{p2},#{line},.T.);")
-            edge_curve = eid
-            eid += 1
-            # ORIENTED_EDGE
-            lines.append(f"#{eid}=ORIENTED_EDGE('',*,*,#{edge_curve},.T.);")
+            key = (min(a, b), max(a, b))
+            edge_curve = unique_edges[key]
+            # Determine if the face direction matches the EDGE_CURVE orientation
+            # EDGE_CURVE is always key[0] -> key[1]
+            orientation = ".T." if (a, b) == edge_direction[key] else ".F."
+            lines.append(f"#{eid}=ORIENTED_EDGE('',*,*,#{edge_curve},{orientation});")
             oriented_edges.append(eid)
             eid += 1
         # EDGE_LOOP from the oriented edges
@@ -176,7 +199,7 @@ def export_mesh_to_step(mesh: Mesh, path: str | Path) -> None:
     - Explicit SI_UNIT (.MILLI., .METRE.) + geometric representation context
     - Product / shape definition
     - CARTESIAN_POINT for every vertex
-    - EDGE_LOOP / EDGE_CURVE / LINE topology for each face (improved faceted B-Rep)
+    - EDGE_LOOP / shared EDGE_CURVE / LINE topology for each face (improved faceted B-Rep with shared edges)
     - FACE / FACE_OUTER_BOUND / CLOSED_SHELL / MANIFOLD_SOLID_BREP
 
     The result is a documented stub suitable for round-trip testing and

@@ -13,7 +13,7 @@ Part model, assemblies + mates, cut lists, BOM, materials, configurations, joine
 multi-component / multi-body edge selection and hole generation (including correct per-Part local placement of centers and directions).
 
 ## Phase 3 – Drawings & Export (complete)
-Shop drawings (ortho + iso), DXF export, STEP export stub (faceted with improved EDGE_LOOP topology).
+Shop drawings (ortho + iso), DXF export, STEP export stub (faceted with shared EDGE_CURVE topology).
 
 ## Phase 4 – CAM & Advanced Manufacturing (mostly complete)
 Toolpath model, multi-setup CAM, stock-driven helpers, facing/rough/finish, helical entry, lead arcs,
