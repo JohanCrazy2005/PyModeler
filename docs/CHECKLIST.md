@@ -45,7 +45,7 @@ Mark items as they are completed and tested.
 ## Phase 4 – CAM & Advanced Manufacturing
 - [x] Toolpath data model + simple 2.5D generation
 - [x] Multi-setup CAM (full MultiSetupProgram with G54-G62 offsets, tool changes, coolant persistence, schema round-trip; MultiSetupDialog exposes per-job coolant selection)
-- [ ] Full B-Rep sheet-metal unfold (optional CadQuery path) — status + pure-Python flat-preview mesh now in Help menu; sweep + volume check available when CadQuery present
+- [ ] Full B-Rep sheet-metal unfold (optional CadQuery path) — status + pure-Python rectangular + shaped path-following flat-preview meshes now in Manufacturing menu; sweep + volume check available when CadQuery present
 - [x] Rest machining / residual analysis polish (simple residual radial inset + G-code comment when previous_tool_diameter > current; true volume residual still optional)
 - [ ] True analytic STEP / B-Rep writer
 
