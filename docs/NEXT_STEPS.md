@@ -1,11 +1,12 @@
 # Next Steps
 
-Last updated after adding Sketch constraint convenience methods (add_horizontal, add_coincident, add_constraint, get_entity, etc.).
+Last updated after adding equal_radius geometric constraint support.
 
 ## Just Completed
-- Added missing convenience methods on `Sketch` (`add_constraint`, `add_horizontal`, `add_vertical`, `add_coincident`, `add_parallel`, `add_perpendicular`, `add_equal`, `add_tangent`, `add_midpoint`, `add_concentric`, `add_collinear`, `add_fixed`, and `get_entity`).
-- These make the geometric constraint solver fully usable from tests and UI code without manual dict construction.
-- Constraint solver tests (and related sketch / parametric tests) now pass cleanly.
+- Restored full sketch.py (including extract_simple_profiles and helpers) that had been accidentally truncated.
+- Added `equal_radius` constraint type to the sketch schema, Sketch convenience method (`add_equal_radius`), and residual computation in the Gauss-Newton solver.
+- New test `test_equal_radius` verifies two circles are driven to identical radii.
+- Constraint solver tests (14) all pass.
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
@@ -15,7 +16,7 @@ Last updated after adding Sketch constraint convenience methods (add_horizontal,
 5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
 6. Optional: Full B-Rep sheet-metal unfold polish (preview mesh done; next: optional CadQuery preview solid export or UI mesh viewport).
 7. Optional: Performance / large assembly handling.
-8. Optional: continue expanding the full constraint solver (symmetric, equal-radius, better redundancy reporting, UI visual feedback).
+8. Optional: continue expanding the full constraint solver (symmetric, better redundancy reporting, UI visual feedback).
 
 ## Constraints Reminder
 - Never break main.
