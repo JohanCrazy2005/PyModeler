@@ -21,7 +21,7 @@ Mark items as they are completed and tested.
 - [x] Revolve feature
 - [x] Hole feature
 - [x] Fillet / Chamfer stubs
-- [x] Constraint solver stub + visual feedback (convenience methods on Sketch now present; solver usable; equal_radius added)
+- [x] Constraint solver stub + visual feedback (convenience methods on Sketch now present; solver usable; equal_radius + symmetric added)
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers
 - [x] Geometry kernel status reporter (UI Help menu + helper)
@@ -52,4 +52,4 @@ Mark items as they are completed and tested.
 ## Ongoing
 - [x] Research notes under docs/research/ before major features
 - [ ] Performance / large assembly handling
-- [ ] Full constraint solver (helpers + equal_radius complete; remaining: symmetric, more types, UI feedback polish)
+- [ ] Full constraint solver (helpers + equal_radius + symmetric complete; remaining: more types, better redundancy reporting, UI feedback polish)
