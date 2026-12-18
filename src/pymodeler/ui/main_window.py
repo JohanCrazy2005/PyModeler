@@ -28,6 +28,7 @@ from pymodeler.io.step import export_mesh_to_step, choose_mesh_for_step_export
 from pymodeler.core.mesh import create_cube
 from PyQt6.QtWidgets import QFileDialog
 from pymodeler.core.display_units import get_display_unit, set_display_unit, to_display, from_display, unit_suffix
+from pymodeler.core.sheet_metal_brep import get_brep_status, build_folded_linear_chain_sweep, is_cadquery_available
 
 
 def parse_polyline_points(text: str) -> list:
@@ -255,6 +256,7 @@ class MainWindow(QMainWindow):
 
         help_menu = menubar.addMenu("&Help")
         help_menu.addAction("Geometry Kernel Status\u2026", self.show_geometry_kernel_status)
+        help_menu.addAction("Sheet Metal B-Rep Status\u2026", self.show_sheet_metal_brep_status)
         help_menu.addAction("Toggle Display Units (mm / in)", self.toggle_display_units)
 
         # Status bar with display unit
@@ -507,6 +509,46 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             "Geometry Kernel Status",
+            "\n".join(lines),
+        )
+
+    def show_sheet_metal_brep_status(self) -> None:
+        """Show CadQuery B-Rep sheet-metal status and a sample linear-chain result."""
+        status = get_brep_status()
+        # Sample L-bracket style linear chain
+        sample = build_folded_linear_chain_sweep(
+            flange_lengths=[50.0, 40.0],
+            bend_angles_deg=[90.0],
+            thickness=1.5,
+            bend_radius=1.5,
+            k_factor=0.33,
+            width=30.0,
+        )
+        lines = [
+            f"CadQuery available: {'yes' if status.get('cadquery_available') else 'no'}",
+            "",
+            "Capabilities:",
+        ]
+        for cap in status.get("capabilities", []):
+            lines.append(f"  • {cap}")
+        lines += [
+            "",
+            "Sample linear-chain (50 + 90° + 40 mm, t=1.5):",
+            f"  Flat length: {sample.get('flat_length', 0):.3f} mm",
+            f"  Expected volume: {sample.get('expected_volume', 0):.1f} mm³",
+            f"  Swept solid: {'yes' if sample.get('swept') else 'no'}",
+        ]
+        if sample.get("volume") is not None:
+            lines.append(f"  Computed volume: {sample['volume']:.1f} mm³")
+        if sample.get("volume_ok") is not None:
+            lines.append(f"  Volume OK (±5%): {'yes' if sample['volume_ok'] else 'no'}")
+        if sample.get("error"):
+            lines.append(f"  Note: {sample['error']}")
+        lines.append("")
+        lines.append("Pure-Python flat length and path always available; sweep requires CadQuery.")
+        QMessageBox.information(
+            self,
+            "Sheet Metal B-Rep Status",
             "\n".join(lines),
         )
 
