@@ -142,7 +142,8 @@
             "midpoint",
             "fixed",
             "concentric",
-            "collinear"
+            "collinear",
+            "symmetric"
           ]
         },
         "entities": {

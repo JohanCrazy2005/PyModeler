@@ -61,3 +61,21 @@ def test_flat_preview_mesh_always_valid():
 def test_brep_status_includes_preview():
     status = get_brep_status()
     assert any("preview mesh" in c.lower() for c in status["capabilities"])
+
+
+def test_flat_preview_can_be_added_to_scene():
+    """Pure-Python preview mesh is schema-valid and can be added to a Scene."""
+    from pymodeler.core.scene import Scene, SceneObject
+
+    mesh = make_flat_preview_mesh(
+        [50.0, 40.0], [90.0], 1.5, 1.5, 0.33, width=30.0, name="TestFlat"
+    )
+    mesh.validate()
+    scene = Scene(name="Test")
+    obj = SceneObject(name="FlatPreview", mesh=mesh)
+    scene.add_object(obj)
+    scene.select(obj)
+    scene.validate()  # must pass schema
+    assert scene.get_object("FlatPreview") is not None
+    assert len(scene.objects) == 1
+    assert scene.selected_objects()[0].name == "FlatPreview"

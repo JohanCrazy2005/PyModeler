@@ -34,6 +34,7 @@ from pymodeler.core.sheet_metal_brep import (
     is_cadquery_available,
     make_flat_preview_mesh,
 )
+from pymodeler.core.scene import Scene, SceneObject
 
 
 def parse_polyline_points(text: str) -> list:
@@ -217,6 +218,10 @@ class MainWindow(QMainWindow):
         self.viewport = ViewportWidget()
         self.setCentralWidget(self.viewport)
 
+        # Scene for viewport objects (meshes, previews, etc.)
+        self.scene = Scene(name="Main")
+        self.viewport.set_scene(self.scene)
+
         self.parts: list[Part] = [Part(name="Part 1")]
         self.current_part: Part = self.parts[0]
 
@@ -256,6 +261,7 @@ class MainWindow(QMainWindow):
         mfg.addAction("Rough + Finish Pair\u2026", self.show_rough_finish)
         mfg.addAction("Branched Flat Pattern\u2026", self.show_branched_flat_pattern)
         mfg.addAction("Contour Flange Flat Pattern\u2026", self.show_contour_flange_flat_pattern)
+        mfg.addAction("Add Sample Flat Preview to Viewport", self.add_sample_flat_preview)
         mfg.addAction("Joinery Rules\u2026", self.show_joinery_rules)
         mfg.addAction("Export Shop Drawing\u2026", self.export_shop_drawing)
 
@@ -360,6 +366,49 @@ class MainWindow(QMainWindow):
                     break
         dlg = ContourFlangeFlatPatternDialog(self, feature=feat)
         dlg.exec()
+
+    def add_sample_flat_preview(self) -> None:
+        """Create a sample pure-Python flat-pattern preview mesh and add it to the viewport scene.
+
+        Uses a simple L-bracket linear chain (50 mm + 90° + 40 mm, t=1.5 mm, width=30 mm).
+        The mesh is always generated (no geometry kernel required). It is added as a SceneObject
+        so the user can select/inspect it; schema validation is performed.
+        """
+        try:
+            mesh = make_flat_preview_mesh(
+                flange_lengths=[50.0, 40.0],
+                bend_angles_deg=[90.0],
+                thickness=1.5,
+                bend_radius=1.5,
+                k_factor=0.33,
+                width=30.0,
+                name="SampleFlatPreview",
+            )
+            # Ensure unique name if already present
+            base_name = "SampleFlatPreview"
+            name = base_name
+            i = 1
+            while self.scene.get_object(name) is not None:
+                name = f"{base_name}_{i}"
+                i += 1
+            obj = SceneObject(name=name, mesh=mesh)
+            self.scene.add_object(obj)
+            self.scene.select(obj, clear=True)
+            # Validate the scene (schema-driven)
+            self.scene.validate()
+            flat_len = mesh.metadata.get("flat_length", 0)
+            QMessageBox.information(
+                self,
+                "Flat Preview Added",
+                f"Added pure-Python flat-pattern preview '{name}' to the viewport.\n"
+                f"Size: {flat_len:.2f} × 30.0 × 1.5 mm\n"
+                f"Vertices: {len(mesh.vertices)}  Faces: {len(mesh.faces)}\n"
+                f"Select it in the viewport to inspect.",
+            )
+            if hasattr(self.viewport, "update"):
+                self.viewport.update()
+        except Exception as exc:
+            QMessageBox.critical(self, "Flat Preview Error", str(exc))
 
     def show_joinery_rules(self) -> None:
         """Open the joinery rules viewer / suggester."""

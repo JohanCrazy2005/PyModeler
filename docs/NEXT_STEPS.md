@@ -1,13 +1,12 @@
 # Next Steps
 
-Last updated after restoring full Sketch model and adding symmetric constraint.
+Last updated after restoring full Sketch model (was placeholder) and adding sample flat-preview mesh to viewport.
 
 ## Just Completed
-- Restored complete `sketch.py` (entities, constraints, dimensions, validation, create_rectangle_sketch, extract_simple_profiles with line loops + arc splicing, hole nesting).
-- Added `symmetric` constraint type to the sketch schema, Sketch convenience method (`add_symmetric`), and residual computation in the Gauss-Newton solver (midpoint on axis + connecting vector perpendicular to axis).
-- New test `test_symmetric_points_about_axis` verifies mirror behavior.
-- Basic sketch tests and constraint solver tests (including equal_radius) all pass.
-- Profile extraction tests (rectangle, nested holes, arc-joined loop) pass.
+- Restored complete functional `sketch.py` (entities, constraints incl. symmetric, dimensions, validation, create_rectangle_sketch, extract_simple_profiles, UI helper stubs). Schema updated with `symmetric` constraint type.
+- Basic sketch tests and constraint solver tests all pass.
+- Added Manufacturing menu action "Add Sample Flat Preview to Viewport" that creates a pure-Python flat-pattern box mesh (L-bracket sample) and adds it as a schema-validated SceneObject to the viewport scene.
+- Main window now owns a Scene and wires it to the ViewportWidget.
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
@@ -15,7 +14,7 @@ Last updated after restoring full Sketch model and adding symmetric constraint.
 3. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
-6. Optional: Full B-Rep sheet-metal unfold polish (preview mesh done; next: optional CadQuery preview solid export or UI mesh viewport).
+6. Optional: Full B-Rep sheet-metal unfold polish (preview mesh now placeable in viewport; next: optional CadQuery preview solid export).
 7. Optional: Performance / large assembly handling.
 8. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback, additional geometric types).
 
