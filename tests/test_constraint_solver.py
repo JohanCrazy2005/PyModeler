@@ -112,6 +112,20 @@ def test_concentric():
     assert abs(a["y"] - b["y"]) < 0.05
 
 
+
+def test_equal_radius():
+    sk = Sketch()
+    c1 = sk.add_point(0, 0, fixed=True)
+    c2 = sk.add_point(10, 0, fixed=True)
+    cir1 = sk.add_circle(c1, 2.0)
+    cir2 = sk.add_circle(c2, 5.0)
+    sk.add_equal_radius(cir1, cir2)
+    res = solve_sketch(sk, max_nfev=50)
+    assert res["success"] or res["residual_norm"] < 1e-3
+    r1 = sk.get_entity(cir1)["radius"]
+    r2 = sk.get_entity(cir2)["radius"]
+    assert abs(r1 - r2) < 1e-4
+
 class TestConstraintSolver(unittest.TestCase):
     def test_horizontal_vertical_rectangle(self):
         test_horizontal_vertical_rectangle()
@@ -130,6 +144,9 @@ class TestConstraintSolver(unittest.TestCase):
 
     def test_concentric(self):
         test_concentric()
+
+    def test_equal_radius(self):
+        test_equal_radius()
 
 
 if __name__ == "__main__":
