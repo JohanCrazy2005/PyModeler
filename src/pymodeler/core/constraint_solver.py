@@ -3,7 +3,7 @@
 Uses a Gauss-Newton style iteration with numerical Jacobian (numpy only).
 Supports horizontal, vertical, coincident (incl. arc endpoints via parameters),
 parallel, perpendicular, equal, tangent (line-circle + circle-circle external/internal),
-concentric, midpoint, collinear, fixed, plus driving dimensions.
+concentric, equal_radius, midpoint, collinear, fixed, plus driving dimensions.
 Reports residual norms, Jacobian rank, DOF status, and candidate redundant
 constraints via greedy maximal independent-set residual pruning (QR/null-space style).
 """
@@ -178,6 +178,15 @@ def _compute_residuals(
             p2x, p2y = _get_point_coords(state, c2["center"])
             residuals.append(p1x - p2x)
             residuals.append(p1y - p2y)
+
+        elif ctype == "equal_radius":
+            # equal radius for circles or arcs
+            e1 = state[ents[0]]
+            e2 = state[ents[1]]
+            if e1.get("type") in ("circle", "arc") and e2.get("type") in ("circle", "arc"):
+                residuals.append(float(e1["radius"]) - float(e2["radius"]))
+            else:
+                residuals.append(0.0)  # no-op if not applicable
 
         elif ctype == "midpoint":
             # midpoint of line equals point
