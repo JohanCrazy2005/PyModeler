@@ -1,8 +1,9 @@
 """Tests for display unit helpers."""
 
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 from pymodeler.core.display_units import (
     get_display_unit,
+    set_display_unit,
     to_display,
     from_display,
     unit_suffix,
@@ -36,3 +37,18 @@ def test_roundtrip():
         disp = to_display(original)
         back = from_display(disp)
         assert abs(back - original) < 1e-6
+
+
+def test_set_display_unit_persists_and_normalizes():
+    mock_settings = MagicMock()
+    with patch("pymodeler.core.display_units.QSettings", return_value=mock_settings):
+        assert set_display_unit("in") == "in"
+        mock_settings.setValue.assert_called_with("display_unit", "in")
+
+        mock_settings.reset_mock()
+        assert set_display_unit("mm") == "mm"
+        mock_settings.setValue.assert_called_with("display_unit", "mm")
+
+        mock_settings.reset_mock()
+        assert set_display_unit("bogus") == "mm"
+        mock_settings.setValue.assert_called_with("display_unit", "mm")

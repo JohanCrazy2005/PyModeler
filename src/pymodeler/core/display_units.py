@@ -17,6 +17,17 @@ def get_display_unit() -> str:
     return unit if unit in ("mm", "in") else "mm"
 
 
+def set_display_unit(unit: str) -> str:
+    """Persist a display unit preference ('mm' or 'in').
+
+    Invalid values are coerced to 'mm'. Returns the unit that was stored.
+    """
+    normalized = unit if unit in ("mm", "in") else "mm"
+    settings = QSettings("PyModeler", "PyModeler")
+    settings.setValue("display_unit", normalized)
+    return normalized
+
+
 def to_display(mm_value: float, unit: str | None = None) -> float:
     """Convert a base (mm) value to the current display unit."""
     u = unit or get_display_unit()
