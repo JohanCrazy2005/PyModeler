@@ -226,5 +226,51 @@ def get_brep_status() -> Dict[str, Any]:
             "centerline path points with exact arc ends",
             "optional swept constant-thickness solid (CadQuery)",
             "volume verification vs thickness*width*flat_length",
+            "pure-Python flat-pattern preview mesh (always)",
         ],
     }
+
+
+def make_flat_preview_mesh(
+    flange_lengths: Sequence[float],
+    bend_angles_deg: Sequence[float],
+    thickness: float,
+    bend_radius: float,
+    k_factor: float = 0.33,
+    width: float = 50.0,
+    name: str = "FlatPreview",
+) -> "Mesh":
+    """Pure-Python rectangular flat-pattern preview mesh (always available).
+
+    Creates a simple box of size flat_length (X) × width (Y) × thickness (Z).
+    Useful for quick visual confirmation of unfold length without a geometry kernel.
+    """
+    from .mesh import Mesh  # local import to avoid circulars at module load
+
+    flat_len = compute_flat_length(flange_lengths, bend_angles_deg, thickness, bend_radius, k_factor)
+    if flat_len <= 0 or width <= 0 or thickness <= 0:
+        # degenerate but valid empty-ish mesh
+        return Mesh(vertices=[[0, 0, 0]], faces=[], name=name)
+
+    # Axis-aligned box centered at origin
+    hx, hy, hz = flat_len / 2.0, width / 2.0, thickness / 2.0
+    vertices = [
+        [-hx, -hy, -hz],
+        [hx, -hy, -hz],
+        [hx, hy, -hz],
+        [-hx, hy, -hz],
+        [-hx, -hy, hz],
+        [hx, -hy, hz],
+        [hx, hy, hz],
+        [-hx, hy, hz],
+    ]
+    # 12 triangles (two per face), consistent winding
+    faces = [
+        [0, 1, 2], [0, 2, 3],  # bottom
+        [4, 6, 5], [4, 7, 6],  # top
+        [0, 4, 5], [0, 5, 1],  # front
+        [1, 5, 6], [1, 6, 2],  # right
+        [2, 6, 7], [2, 7, 3],  # back
+        [3, 7, 4], [3, 4, 0],  # left
+    ]
+    return Mesh(vertices=vertices, faces=faces, name=name, metadata={"flat_length": flat_len, "width": width, "thickness": thickness})

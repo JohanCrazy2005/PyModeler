@@ -18,7 +18,7 @@ Shop drawings (ortho + iso), DXF export, STEP export stub (faceted with shared E
 ## Phase 4 – CAM & Advanced Manufacturing (mostly complete)
 Toolpath model, multi-setup CAM, stock-driven helpers, facing/rough/finish, helical entry, lead arcs,
 simple rest-machining residual radial inset for finish passes.
-Remaining optional items: full B-Rep sheet-metal unfold (status exposed in UI; CadQuery sweep + volume check present), true residual volume analysis, true analytic STEP/B-Rep writer.
+Remaining optional items: full B-Rep sheet-metal unfold (status + pure-Python flat-preview mesh exposed in UI; CadQuery sweep + volume check present), true residual volume analysis, true analytic STEP/B-Rep writer.
 
 ## Ongoing / Future
 - Performance and large-assembly handling

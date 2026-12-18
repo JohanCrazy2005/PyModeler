@@ -28,7 +28,12 @@ from pymodeler.io.step import export_mesh_to_step, choose_mesh_for_step_export
 from pymodeler.core.mesh import create_cube
 from PyQt6.QtWidgets import QFileDialog
 from pymodeler.core.display_units import get_display_unit, set_display_unit, to_display, from_display, unit_suffix
-from pymodeler.core.sheet_metal_brep import get_brep_status, build_folded_linear_chain_sweep, is_cadquery_available
+from pymodeler.core.sheet_metal_brep import (
+    get_brep_status,
+    build_folded_linear_chain_sweep,
+    is_cadquery_available,
+    make_flat_preview_mesh,
+)
 
 
 def parse_polyline_points(text: str) -> list:
@@ -524,6 +529,9 @@ class MainWindow(QMainWindow):
             k_factor=0.33,
             width=30.0,
         )
+        preview = make_flat_preview_mesh(
+            [50.0, 40.0], [90.0], 1.5, 1.5, 0.33, width=30.0, name="SampleFlatPreview"
+        )
         lines = [
             f"CadQuery available: {'yes' if status.get('cadquery_available') else 'no'}",
             "",
@@ -537,6 +545,8 @@ class MainWindow(QMainWindow):
             f"  Flat length: {sample.get('flat_length', 0):.3f} mm",
             f"  Expected volume: {sample.get('expected_volume', 0):.1f} mm³",
             f"  Swept solid: {'yes' if sample.get('swept') else 'no'}",
+            f"  Preview mesh: {len(preview.vertices)} verts, {len(preview.faces)} faces "
+            f"(box {preview.metadata.get('flat_length', 0):.1f} × {preview.metadata.get('width', 0):.1f} × {preview.metadata.get('thickness', 0):.1f} mm)",
         ]
         if sample.get("volume") is not None:
             lines.append(f"  Computed volume: {sample['volume']:.1f} mm³")

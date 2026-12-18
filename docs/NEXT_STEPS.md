@@ -1,12 +1,11 @@
 # Next Steps
 
-Last updated after exposing Sheet Metal B-Rep status in the Help menu.
+Last updated after adding pure-Python flat-pattern preview mesh to Sheet Metal B-Rep status.
 
 ## Just Completed
-- Added Help → “Sheet Metal B-Rep Status…” menu item.
-- Dialog shows CadQuery availability, capabilities list, and a sample linear-chain (50 + 90° + 40 mm) flat length / expected volume / sweep result.
-- Pure-Python path always works; sweep reported only when CadQuery is present.
-- New tests cover status keys and sample safety. All sheet-metal B-Rep tests green.
+- Added `make_flat_preview_mesh()` in sheet_metal_brep.py: always-available rectangular box mesh of the unfolded flat length × width × thickness.
+- Help → “Sheet Metal B-Rep Status…” now reports preview mesh vertex/face counts and dimensions for the sample chain.
+- New tests verify mesh schema validity, bounding box, and capability list. All green.
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
@@ -14,7 +13,7 @@ Last updated after exposing Sheet Metal B-Rep status in the Help menu.
 3. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
-6. Optional: Full B-Rep sheet-metal unfold polish / UI exposure of CadQuery path results (status now shown; next: optional preview mesh).
+6. Optional: Full B-Rep sheet-metal unfold polish (preview mesh done; next: optional CadQuery preview solid export or UI mesh viewport).
 7. Optional: Performance / large assembly handling.
 
 ## Constraints Reminder
