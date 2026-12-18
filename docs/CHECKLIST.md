@@ -35,6 +35,7 @@ Mark items as they are completed and tested.
 - [x] Multi-component edge selection for joinery
 - [x] Multi-body joinery hole generation (world-space centers across SceneObjects; holes placed into each SceneObject's Part with world→local center and direction transforms)
 - [x] Joinery auto-thickness from body AABB + display-unit thickness filter in dialog
+- [x] Joinery auto-thickness from selected faces (falls back to body AABB when single planar face)
 
 ## Phase 3 – Drawings & Export
 - [x] Shop drawings (orthographic + optional isometric, center lines)
