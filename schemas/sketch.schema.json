@@ -137,6 +137,7 @@
             "parallel",
             "perpendicular",
             "equal",
+            "equal_radius",
             "tangent",
             "midpoint",
             "fixed",
