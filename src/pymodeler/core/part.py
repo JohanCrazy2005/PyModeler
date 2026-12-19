@@ -204,5 +204,23 @@ class Part:
         """Alias for body property (compatibility with older tests)."""
         return self.body
 
+    def get_body_aabb(self) -> Optional[tuple]:
+        """Return AABB of the recomputed body mesh, or None if no body.
+
+        Convenience that uses Mesh.get_aabb(). Prefer this over sketch extents
+        when the solid geometry is available.
+        """
+        body = self.body
+        if body is None:
+            return None
+        return body.get_aabb()
+
+    def get_body_thickness_estimate(self, axis: str = "auto") -> Optional[float]:
+        """Thickness estimate from body AABB (smallest dimension by default)."""
+        body = self.body
+        if body is None:
+            return None
+        return body.get_thickness_estimate(axis)
+
     def __repr__(self) -> str:
         return f"<Part id={self.id!r} name={self.name!r} features={len(self.feature_history.features)}>"
