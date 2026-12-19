@@ -143,7 +143,8 @@
             "fixed",
             "concentric",
             "collinear",
-            "symmetric"
+            "symmetric",
+            "equal_distance"
           ]
         },
         "entities": {

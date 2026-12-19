@@ -6,7 +6,7 @@ Living high-level plan. See CHECKLIST.md for detailed status and NEXT_STEPS.md f
 Repository skeleton, JSON schemas for Mesh/Scene, validated core types, PyQt6 shell, CI.
 
 ## Phase 1 – Parametric Core (complete)
-Sketches (full model restored), parameters, Extrude/Revolve/Hole, feature history, basic fillet/chamfer, constraint solver (incl. equal_radius and symmetric).
+Sketches (full model restored), parameters, Extrude/Revolve/Hole, feature history, basic fillet/chamfer, constraint solver (incl. equal_radius, symmetric, and equal_distance).
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers (complete)
 Part model, assemblies + mates, cut lists, BOM, materials, configurations, joinery rules library,
