@@ -1,21 +1,22 @@
 # Next Steps
 
-Last updated after implementing the missing Mesh AABB helpers (get_aabb, get_aabb_size, get_thickness_estimate) so the previously added Part wrappers and tests actually work.
+Last updated after routing joinery auto-thickness, CAM stock sizing, and shop-drawing extents through the shared Mesh/Part AABB helpers (get_aabb / get_aabb_size / get_thickness_estimate / get_body_aabb).
 
 ## Just Completed
-- Implemented Mesh.get_aabb() (returns (mins, maxs)), get_aabb_size(), and get_thickness_estimate(axis="auto"|x|y|z).
-- Confirmed Part.get_body_aabb() / get_body_thickness_estimate() now function correctly against a body mesh.
-- Existing tests/test_mesh_aabb.py (cube, thin plate, Part helpers) now pass.
+- Refactored `estimate_thickness_from_mesh` (joinery) to call `Mesh.get_thickness_estimate()`.
+- Refactored shop-drawing `_mesh_bbox` / `_mesh_mins` to use `Mesh.get_aabb_size()` / `get_aabb()`.
+- Refactored CAM `_bbox_from_part` to prefer `Part.get_body_aabb()` / body `get_aabb_size()`, with sketch+extrude fallback only when no body exists.
+- Added tests for sketch-fallback stock sizing and direct body-AABB path (`tests/test_toolpath_stock.py`).
+- All related tests pass (mesh AABB, joinery auto, toolpath stock, shop drawing).
 
 ## Immediate Next Priorities
-1. Use the body AABB helpers in joinery auto-thickness, CAM stock sizing, and shop-drawing extent calculations wherever sketch extents are still used as fallback.
-2. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
-3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
-5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
-6. Optional: Full B-Rep sheet-metal unfold polish (multi-body shaped previews now in UI; next: optional CadQuery preview solid export or branched multi-body meshes).
-7. Optional: Performance / large assembly handling.
-8. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback, additional geometric types).
+1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
+2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
+3. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
+4. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
+5. Optional: Full B-Rep sheet-metal unfold polish (multi-body shaped previews now in UI; next: optional CadQuery preview solid export or branched multi-body meshes).
+6. Optional: Performance / large assembly handling.
+7. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback, additional geometric types).
 
 ## Constraints Reminder
 - Never break main.

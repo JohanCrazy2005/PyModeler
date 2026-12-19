@@ -52,5 +52,6 @@ Mark items as they are completed and tested.
 ## Ongoing
 - [x] Research notes under docs/research/ before major features
 - [x] Body mesh AABB helpers (Mesh.get_aabb / get_thickness_estimate + Part wrappers) for replacing sketch-extent fallbacks
+- [x] Joinery auto-thickness, CAM stock sizing, and shop-drawing extents routed through shared AABB helpers (sketch fallback only when no body)
 - [ ] Performance / large assembly handling
 - [ ] Full constraint solver (helpers + equal_radius + symmetric complete; remaining: more types, better redundancy reporting, UI feedback polish)
