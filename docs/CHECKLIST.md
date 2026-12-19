@@ -55,4 +55,4 @@ Mark items as they are completed and tested.
 - [x] AABB helpers wired into CAM stock sizing, shop-drawing extents, and cut-list bounding boxes
 - [x] Joinery auto-thickness, CAM stock sizing, and shop-drawing extents routed through shared AABB helpers (sketch fallback only when no body)
 - [ ] Performance / large assembly handling
-- [ ] Full constraint solver (helpers + equal_radius + symmetric + equal_distance residual now complete; remaining: more types, better redundancy reporting, UI feedback polish)
+- [ ] Full constraint solver (helpers + equal_radius + symmetric + equal_distance residual now complete; remaining: more types such as offset, better redundancy reporting, UI visual feedback polish)
