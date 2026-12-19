@@ -167,6 +167,10 @@ class Sketch:
         """Symmetric constraint: two points mirrored across a line axis."""
         return self.add_constraint("symmetric", [point_a, point_b, axis_line])
 
+    def add_equal_distance(self, a: str, b: str, c: str, d: str) -> str:
+        """Equal-distance constraint: dist(a,b) == dist(c,d)."""
+        return self.add_constraint("equal_distance", [a, b, c, d])
+
     def add_dimension(self, dtype: str, value: float | str, entities: Sequence[str], driven: bool = False) -> str:
         did = _new_id("d")
         self.dimensions.append({

@@ -150,6 +150,25 @@ def test_symmetric():
     assert abs((ea["x"] + eb["x"]) / 2.0) < 0.05
 
 
+def test_equal_distance():
+    sk = Sketch()
+    # two segments that should become equal length
+    a = sk.add_point(0, 0, fixed=True)
+    b = sk.add_point(5, 0)
+    c = sk.add_point(0, 2, fixed=True)
+    d = sk.add_point(3, 2)  # initially shorter
+    sk.add_equal_distance(a, b, c, d)
+    # pin one end so solution is unique
+    sk.add_dimension("ordinate", 5.0, [b], driven=False)
+    res = solve_sketch(sk, max_nfev=60)
+    assert res["success"] or res["residual_norm"] < 1e-3
+    eb = sk.get_entity(b)
+    ed = sk.get_entity(d)
+    dist1 = math.hypot(eb["x"] - 0, eb["y"] - 0)
+    dist2 = math.hypot(ed["x"] - 0, ed["y"] - 2)
+    assert abs(dist1 - dist2) < 0.05
+
+
 class TestConstraintSolver(unittest.TestCase):
     def test_horizontal_vertical_rectangle(self):
         test_horizontal_vertical_rectangle()
@@ -174,6 +193,9 @@ class TestConstraintSolver(unittest.TestCase):
 
     def test_symmetric(self):
         test_symmetric()
+
+    def test_equal_distance(self):
+        test_equal_distance()
 
 
 if __name__ == "__main__":
