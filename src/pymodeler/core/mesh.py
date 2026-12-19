@@ -574,6 +574,42 @@ class Mesh:
         )
 
 
+    def get_aabb(self) -> tuple[list[float], list[float]]:
+        """Return axis-aligned bounding box as (mins, maxs), each length-3 lists.
+
+        Uses all vertices. Empty mesh returns zero box.
+        """
+        import numpy as np
+        if not self.vertices:
+            z = [0.0, 0.0, 0.0]
+            return z[:], z[:]
+        arr = np.asarray(self.vertices, dtype=float)
+        mins = arr.min(axis=0).tolist()
+        maxs = arr.max(axis=0).tolist()
+        return mins, maxs
+
+    def get_aabb_size(self) -> list[float]:
+        """Return [dx, dy, dz] size of the AABB."""
+        mins, maxs = self.get_aabb()
+        return [maxs[i] - mins[i] for i in range(3)]
+
+    def get_thickness_estimate(self, axis: str = "auto") -> float:
+        """Estimate thickness from AABB dimensions.
+
+        axis: 'x', 'y', 'z', or 'auto' (smallest dimension, useful for thin plates).
+        """
+        sizes = self.get_aabb_size()
+        axis = (axis or "auto").lower()
+        if axis == "x":
+            return float(sizes[0])
+        if axis == "y":
+            return float(sizes[1])
+        if axis == "z":
+            return float(sizes[2])
+        # auto: smallest
+        return float(min(sizes)) if sizes else 0.0
+
+
 def create_cube(size: float = 2.0, name: str = "Cube") -> Mesh:
     """Create a unit cube centered at origin, scaled by size/2."""
     s = size / 2.0

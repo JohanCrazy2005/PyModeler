@@ -1,15 +1,14 @@
 # Next Steps
 
-Last updated after adding Mesh/Part AABB helpers (get_aabb, get_aabb_size, get_thickness_estimate) so body extents can replace sketch-extent fallbacks.
+Last updated after implementing the missing Mesh AABB helpers (get_aabb, get_aabb_size, get_thickness_estimate) so the previously added Part wrappers and tests actually work.
 
 ## Just Completed
-- Added Mesh.get_aabb(), get_aabb_size(), and get_thickness_estimate() (smallest AABB dimension or named axis).
-- Added Part.get_body_aabb() and get_body_thickness_estimate() convenience methods.
-- New unit tests in tests/test_mesh_aabb.py covering cubes, thin plates, and Part helpers.
-- All related core tests remain green.
+- Implemented Mesh.get_aabb() (returns (mins, maxs)), get_aabb_size(), and get_thickness_estimate(axis="auto"|x|y|z).
+- Confirmed Part.get_body_aabb() / get_body_thickness_estimate() now function correctly against a body mesh.
+- Existing tests/test_mesh_aabb.py (cube, thin plate, Part helpers) now pass.
 
 ## Immediate Next Priorities
-1. Optional: use the new body AABB helpers in joinery auto-thickness, CAM stock, and shop-drawing extent calculations where sketch extents are still used.
+1. Use the body AABB helpers in joinery auto-thickness, CAM stock sizing, and shop-drawing extent calculations wherever sketch extents are still used as fallback.
 2. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
