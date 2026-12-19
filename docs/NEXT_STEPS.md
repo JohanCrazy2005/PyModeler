@@ -1,14 +1,14 @@
 # Next Steps
 
-Last updated after implementing equal_distance residual in the constraint solver.
+Last updated after completing equal_distance residual and adding offset constraint residual + schema support.
 
 ## Just Completed
-- Implemented equal_distance residual (dist(A,B) == dist(C,D)) in constraint_solver.py.
-- Confirmed existing schema enum, Sketch.add_equal_distance, and unit test now pass.
-- All constraint solver tests pass.
+- Implemented missing equal_distance residual (dist(A,B) == dist(C,D)) in constraint_solver.py so the existing unit test now passes.
+- Added "offset" geometric constraint type: schema enum, Sketch.add_offset convenience, residual (parallel + fixed separation distance), and unit test.
+- All constraint solver tests pass (10/10).
 
 ## Immediate Next Priorities
-1. Optional: continue expanding the full constraint solver (additional geometric types such as offset, better redundancy reporting, UI visual feedback for equal_distance / symmetric and other types).
+1. Optional: continue expanding the full constraint solver (additional geometric types, better redundancy reporting polish, UI visual feedback for equal_distance / symmetric / offset).
 2. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
