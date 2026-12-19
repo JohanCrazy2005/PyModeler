@@ -21,7 +21,7 @@ Mark items as they are completed and tested.
 - [x] Revolve feature
 - [x] Hole feature
 - [x] Fillet / Chamfer stubs
-- [x] Constraint solver stub + visual feedback (convenience methods on Sketch now present; solver usable; equal_radius + symmetric added; full Sketch model restored)
+- [x] Constraint solver stub + visual feedback (convenience methods on Sketch now present; solver usable; equal_radius + symmetric residual now complete; full Sketch model restored)
 
 ## Phase 2 – Parts, Assemblies & Manufacturing Helpers
 - [x] Geometry kernel status reporter (UI Help menu + helper)
@@ -55,4 +55,4 @@ Mark items as they are completed and tested.
 - [x] AABB helpers wired into CAM stock sizing, shop-drawing extents, and cut-list bounding boxes
 - [x] Joinery auto-thickness, CAM stock sizing, and shop-drawing extents routed through shared AABB helpers (sketch fallback only when no body)
 - [ ] Performance / large assembly handling
-- [ ] Full constraint solver (helpers + equal_radius + symmetric complete; remaining: more types, better redundancy reporting, UI feedback polish)
+- [ ] Full constraint solver (helpers + equal_radius + symmetric residual now complete; remaining: more types, better redundancy reporting, UI feedback polish)
