@@ -126,6 +126,30 @@ def test_equal_radius():
     r2 = sk.get_entity(cir2)["radius"]
     assert abs(r1 - r2) < 1e-4
 
+
+def test_symmetric():
+    sk = Sketch()
+    # vertical axis along x=0
+    p_axis1 = sk.add_point(0, -5, fixed=True)
+    p_axis2 = sk.add_point(0, 5, fixed=True)
+    axis = sk.add_line(p_axis1, p_axis2)
+    # two free points that should become mirrors
+    a = sk.add_point(3.0, 1.0)
+    b = sk.add_point(1.0, 2.0)  # not yet symmetric
+    sk.add_symmetric(a, b, axis)
+    # pin one coordinate so the solution is unique (midpoint y free otherwise)
+    sk.add_dimension("ordinate", 1.0, [a], driven=False)
+    res = solve_sketch(sk, max_nfev=80)
+    assert res["success"] or res["residual_norm"] < 1e-3
+    ea = sk.get_entity(a)
+    eb = sk.get_entity(b)
+    # reflections across x=0: same y, opposite x
+    assert abs(ea["y"] - eb["y"]) < 0.05
+    assert abs(ea["x"] + eb["x"]) < 0.05
+    # midpoint on axis
+    assert abs((ea["x"] + eb["x"]) / 2.0) < 0.05
+
+
 class TestConstraintSolver(unittest.TestCase):
     def test_horizontal_vertical_rectangle(self):
         test_horizontal_vertical_rectangle()
@@ -147,6 +171,9 @@ class TestConstraintSolver(unittest.TestCase):
 
     def test_equal_radius(self):
         test_equal_radius()
+
+    def test_symmetric(self):
+        test_symmetric()
 
 
 if __name__ == "__main__":
