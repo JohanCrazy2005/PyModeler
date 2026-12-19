@@ -141,3 +141,37 @@ def test_create_toolpath_from_part_material_store_resolution():
     assert job.width == pytest.approx(80.0)
     assert job.height == pytest.approx(40.0)
     assert job.depth == pytest.approx(10.0)
+
+
+def test_bbox_from_part_sketch_fallback():
+    """When no body mesh exists, stock dims come from sketch points + extrude distance."""
+    from pymodeler.core.toolpath import _bbox_from_part
+    from pymodeler.core.sketch import create_rectangle_sketch
+
+    sketch = create_rectangle_sketch(width=30.0, height=12.0, name="OnlySketch")
+    hist = FeatureHistory()
+    hist.add_extrude(ExtrudeFeature(sketch_id=sketch.id, distance=7.5))
+    part = Part(name="SketchOnly", sketches={sketch.id: sketch}, feature_history=hist)
+
+    # Force no body so the sketch-extent path is exercised
+    part._body = None
+    # Patch recompute to keep body empty
+    part.recompute = lambda: None  # type: ignore
+
+    w, h, d = _bbox_from_part(part)
+    assert w == pytest.approx(30.0)
+    assert h == pytest.approx(12.0)
+    assert d == pytest.approx(7.5)
+
+
+def test_bbox_from_part_uses_get_body_aabb():
+    """Body AABB helpers are preferred over sketch extents."""
+    from pymodeler.core.toolpath import _bbox_from_part
+    from pymodeler.core.mesh import create_cube
+
+    part = Part(name="WithBody")
+    part._body = create_cube(size=22.0)
+    w, h, d = _bbox_from_part(part)
+    assert w == pytest.approx(22.0)
+    assert h == pytest.approx(22.0)
+    assert d == pytest.approx(22.0)
