@@ -1,17 +1,17 @@
 # Next Steps
 
-Last updated after adding multi-body pure-Python shaped flat-preview meshes (stacked independent linear chains) and exposing them via Manufacturing menu.
+Last updated after adding Mesh/Part AABB helpers (get_aabb, get_aabb_size, get_thickness_estimate) so body extents can replace sketch-extent fallbacks.
 
 ## Just Completed
-- Added `make_multi_body_shaped_flat_preview_meshes` in sheet_metal_brep.py: generates one schema-validated shaped path-following Mesh per body, offset in Y by width+margin.
-- Updated get_brep_status capabilities list.
-- Added Manufacturing → "Add Multi-Body Shaped Flat Previews to Viewport" action that places two sample bodies (L-bracket + channel) into the scene.
-- New unit tests covering mesh validation, Y offsets, and status capability.
+- Added Mesh.get_aabb(), get_aabb_size(), and get_thickness_estimate() (smallest AABB dimension or named axis).
+- Added Part.get_body_aabb() and get_body_thickness_estimate() convenience methods.
+- New unit tests in tests/test_mesh_aabb.py covering cubes, thin plates, and Part helpers.
+- All related core tests remain green.
 
 ## Immediate Next Priorities
-1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
-2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-3. Optional: use body mesh AABB more broadly where still falling back to sketch extents.
+1. Optional: use the new body AABB helpers in joinery auto-thickness, CAM stock, and shop-drawing extent calculations where sketch extents are still used.
+2. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
+3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 5. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
 6. Optional: Full B-Rep sheet-metal unfold polish (multi-body shaped previews now in UI; next: optional CadQuery preview solid export or branched multi-body meshes).

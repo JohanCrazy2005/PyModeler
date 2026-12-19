@@ -51,5 +51,6 @@ Mark items as they are completed and tested.
 
 ## Ongoing
 - [x] Research notes under docs/research/ before major features
+- [x] Body mesh AABB helpers (Mesh.get_aabb / get_thickness_estimate + Part wrappers) for replacing sketch-extent fallbacks
 - [ ] Performance / large assembly handling
 - [ ] Full constraint solver (helpers + equal_radius + symmetric complete; remaining: more types, better redundancy reporting, UI feedback polish)
