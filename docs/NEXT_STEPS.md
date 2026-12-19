@@ -1,13 +1,12 @@
 # Next Steps
 
-Last updated after routing joinery auto-thickness, CAM stock sizing, and shop-drawing extents through the shared Mesh/Part AABB helpers (get_aabb / get_aabb_size / get_thickness_estimate / get_body_aabb).
+Last updated after finishing the wiring of Mesh/Part AABB helpers into shop-drawing extents and cut-list bounding boxes (CAM stock sizing and joinery auto-thickness were already routed).
 
 ## Just Completed
-- Refactored `estimate_thickness_from_mesh` (joinery) to call `Mesh.get_thickness_estimate()`.
-- Refactored shop-drawing `_mesh_bbox` / `_mesh_mins` to use `Mesh.get_aabb_size()` / `get_aabb()`.
-- Refactored CAM `_bbox_from_part` to prefer `Part.get_body_aabb()` / body `get_aabb_size()`, with sketch+extrude fallback only when no body exists.
-- Added tests for sketch-fallback stock sizing and direct body-AABB path (`tests/test_toolpath_stock.py`).
-- All related tests pass (mesh AABB, joinery auto, toolpath stock, shop drawing).
+- Updated shop-drawing `_mesh_bbox` / `_mesh_mins` to prefer `Mesh.get_aabb_size()` / `get_aabb()`.
+- Updated cut-list `_bounding_box_size` to prefer the same helpers.
+- CAM `_bbox_from_part` and joinery thickness estimation already use the helpers (from prior commits).
+- Related tests continue to pass.
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).

@@ -24,8 +24,12 @@ from pymodeler.core.display_units import get_display_unit, to_display, unit_suff
 
 def _mesh_bbox(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     """Return (width_x, depth_y, height_z) of the mesh AABB, or a default box."""
-    if mesh is None or not mesh.vertices:
+    if mesh is None or not getattr(mesh, "vertices", None):
         return 100.0, 60.0, 40.0  # sensible default for empty part
+    if hasattr(mesh, "get_aabb_size"):
+        sizes = mesh.get_aabb_size()
+        return float(sizes[0]), float(sizes[1]), float(sizes[2])
+    # Fallback for older meshes
     xs = [v[0] for v in mesh.vertices]
     ys = [v[1] for v in mesh.vertices]
     zs = [v[2] for v in mesh.vertices]
@@ -49,8 +53,12 @@ def _format_dim_text(value: float, unit: str) -> str:
 
 def _mesh_mins(mesh: Optional[Mesh]) -> tuple[float, float, float]:
     """Return (min_x, min_y, min_z) of the mesh, or zeros for empty."""
-    if mesh is None or not mesh.vertices:
+    if mesh is None or not getattr(mesh, "vertices", None):
         return 0.0, 0.0, 0.0
+    if hasattr(mesh, "get_aabb"):
+        mins, _ = mesh.get_aabb()
+        return float(mins[0]), float(mins[1]), float(mins[2])
+    # Fallback
     xs = [v[0] for v in mesh.vertices]
     ys = [v[1] for v in mesh.vertices]
     zs = [v[2] for v in mesh.vertices]

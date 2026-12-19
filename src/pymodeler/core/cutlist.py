@@ -77,15 +77,22 @@ def _resolve_material(
 
 
 def _bounding_box_size(mesh) -> Optional[dict]:
-    """Return size + min/max dict from mesh vertices, or None if empty."""
-    if mesh is None or not mesh.vertices:
+    """Return size + min/max dict from mesh vertices, or None if empty.
+
+    Prefers Mesh.get_aabb / get_aabb_size when available.
+    """
+    if mesh is None or not getattr(mesh, "vertices", None):
         return None
-    verts = np.asarray(mesh.vertices, dtype=float)
-    if verts.size == 0:
-        return None
-    mins = verts.min(axis=0).tolist()
-    maxs = verts.max(axis=0).tolist()
-    size = [maxs[i] - mins[i] for i in range(3)]
+    if hasattr(mesh, "get_aabb") and hasattr(mesh, "get_aabb_size"):
+        mins, maxs = mesh.get_aabb()
+        size = mesh.get_aabb_size()
+    else:
+        verts = np.asarray(mesh.vertices, dtype=float)
+        if verts.size == 0:
+            return None
+        mins = verts.min(axis=0).tolist()
+        maxs = verts.max(axis=0).tolist()
+        size = [maxs[i] - mins[i] for i in range(3)]
     # Report as width/depth/height using absolute extents (order preserved as X/Y/Z)
     return {
         "dx": float(size[0]),
