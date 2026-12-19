@@ -1,12 +1,11 @@
 # Next Steps
 
-Last updated after finishing the wiring of Mesh/Part AABB helpers into shop-drawing extents and cut-list bounding boxes (CAM stock sizing and joinery auto-thickness were already routed).
+Last updated after implementing the missing residual for the symmetric geometric constraint in the solver (convenience method and schema already existed).
 
 ## Just Completed
-- Updated shop-drawing `_mesh_bbox` / `_mesh_mins` to prefer `Mesh.get_aabb_size()` / `get_aabb()`.
-- Updated cut-list `_bounding_box_size` to prefer the same helpers.
-- CAM `_bbox_from_part` and joinery thickness estimation already use the helpers (from prior commits).
-- Related tests continue to pass.
+- Added symmetric constraint residual (midpoint-on-axis + A-B perpendicular to axis direction) in constraint_solver.py.
+- Added unit test covering reflection across a vertical axis.
+- Tests for the constraint solver pass.
 
 ## Immediate Next Priorities
 1. Optional: further STEP polish (true analytic surfaces once a geometry kernel is present).
@@ -15,7 +14,7 @@ Last updated after finishing the wiring of Mesh/Part AABB helpers into shop-draw
 4. Optional: true residual volume analysis against an explicit stock model (requires geometry kernel or stock mesh).
 5. Optional: Full B-Rep sheet-metal unfold polish (multi-body shaped previews now in UI; next: optional CadQuery preview solid export or branched multi-body meshes).
 6. Optional: Performance / large assembly handling.
-7. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback, additional geometric types).
+7. Optional: continue expanding the full constraint solver (better redundancy reporting, UI visual feedback for symmetric and other types, additional geometric types such as equal-distance or offset).
 
 ## Constraints Reminder
 - Never break main.
