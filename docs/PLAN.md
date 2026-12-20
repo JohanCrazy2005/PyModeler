@@ -7,11 +7,12 @@ Phase 1: finish the parametric sketch + feature core so a user can create a full
 
 ## Recently completed
 - Implemented a real scipy least_squares constraint solver with Jacobian-rank DOF analysis, under/over/fully status, and per-constraint residuals.
-- Wired an explicit "Solve" button and status label into the SketchEditorWidget; canvas colors entities according to global constraint status.
+- Wired an explicit "Solve" button and status label into the SketchEditorWidget.
+- Added live incremental solving while dragging free points on the sketch canvas; entities colored by per-entity residual.
 
 ## Near-term plan
-1. Add live solving feedback while dragging geometry on the sketch canvas.
-2. Ensure extrude/revolve consume solved profiles reliably (better closed-profile extraction).
+1. Ensure extrude/revolve consume solved profiles reliably (better closed-profile extraction for circles/arcs).
+2. Viewport picking for features.
 3. Continue small, tested increments on manufacturing helpers only after the sketch solver is solid in the UI.
 
 ## Architecture reminders
@@ -21,4 +22,4 @@ Phase 1: finish the parametric sketch + feature core so a user can create a full
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-20 (real constraint solver + Solve button / status badges in sketch editor).
+Last updated: 2026-12-20 (live drag solving + residual entity coloring).
