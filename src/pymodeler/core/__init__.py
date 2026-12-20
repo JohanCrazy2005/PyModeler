@@ -133,6 +133,7 @@ from .toolpath import (
     create_toolpath_from_part,
     create_rough_finish_pair,
 )
+from . import constraint_solver  # noqa: F401  # attaches Sketch.solve
 
 __all__ = [
     "Mesh",
