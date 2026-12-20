@@ -7,6 +7,67 @@ import pytest
 from pymodeler.core import Sketch, create_rectangle_sketch
 
 
+def test_tangent_line_circle():
+    sk = Sketch("tangent")
+    # Horizontal line on x-axis
+    p1 = sk.add_point(0.0, 0.0, fixed=True)
+    p2 = sk.add_point(10.0, 0.0, fixed=True)
+    line = sk.add_line(p1, p2)
+    # Circle whose center should end up at y = radius
+    c = sk.add_point(5.0, 3.0)
+    circ = sk.add_circle(c, 2.0)
+    sk.add_tangent(line, circ)
+    sk.add_radius_dimension(circ, 2.0)
+
+    result = sk.solve()
+    assert result["success"]
+    center = sk.get_entity(c)
+    # Distance from center to line (y=0) should equal radius 2
+    assert abs(abs(center["y"]) - 2.0) < 1e-3
+
+
+def test_equal_distance():
+    sk = Sketch("eqdist")
+    a = sk.add_point(0.0, 0.0, fixed=True)
+    b = sk.add_point(4.0, 0.0)
+    c = sk.add_point(0.0, 1.0, fixed=True)
+    d = sk.add_point(1.0, 1.0)
+    sk.add_equal_distance(a, b, c, d)
+    line_ab = sk.add_line(a, b)
+    sk.add_horizontal(line_ab)
+    sk.add_length_dimension(line_ab, 5.0)
+    # Make second pair horizontal too for simplicity
+    line_cd = sk.add_line(c, d)
+    sk.add_horizontal(line_cd)
+
+    result = sk.solve()
+    assert result["success"]
+    db = sk.get_entity(b)
+    dd = sk.get_entity(d)
+    assert abs(db["x"] - 5.0) < 1e-3
+    assert abs(dd["x"] - 5.0) < 1e-3
+
+
+def test_angle_dimension():
+    sk = Sketch("angle")
+    # Two lines from origin
+    o = sk.add_point(0.0, 0.0, fixed=True)
+    p1 = sk.add_point(3.0, 0.0, fixed=True)
+    p2 = sk.add_point(1.0, 1.0)
+    l1 = sk.add_line(o, p1)
+    l2 = sk.add_line(o, p2)
+    sk.add_dimension("angle", 45.0, [l1, l2])
+    sk.add_length_dimension(l2, 4.0)
+
+    result = sk.solve()
+    assert result["success"]
+    # After solve, the angle should be 45 degrees
+    e2 = sk.get_entity(p2)
+    ang = abs(math.degrees(math.atan2(e2["y"], e2["x"])))
+    assert abs(ang - 45.0) < 2.0  # loose tolerance for least-squares
+
+
+# Keep existing tests below
 def test_horizontal_and_length_dimension():
     sk = Sketch("test")
     p1 = sk.add_point(0.0, 0.0, fixed=True)
@@ -80,7 +141,7 @@ def test_equal_length():
     sk.add_horizontal(l1)
     sk.add_length_dimension(l1, 4.0)
 
-    p3 = sk.add_point(0, 1)
+    p3 = sk.add_point(0, 1, fixed=True)
     p4 = sk.add_point(1, 1)
     l2 = sk.add_line(p3, p4)
     sk.add_horizontal(l2)

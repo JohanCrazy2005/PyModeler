@@ -1,8 +1,8 @@
 """Lightweight 2D geometric constraint solver for Sketch using scipy.optimize.least_squares.
 
 Implements core constraints from the research notes: horizontal, vertical, coincident,
-parallel, perpendicular, equal length, midpoint, collinear, tangent (basic), concentric.
-Driving dimensions (length, radius) are treated as hard residuals.
+parallel, perpendicular, equal length, midpoint, collinear, tangent (line-circle),
+concentric, equal_distance, plus driving dimensions including angle.
 Fixed points are removed from the free variable set.
 """
 
@@ -174,7 +174,38 @@ def _residuals(
                     ex, ey = pt(line["end_point"])
                     res.append((ex - sx) * (py - sy) - (ey - sy) * (px - sx))
 
-        # Add more as needed (tangent, etc.) — basic coverage for now
+        elif ctype == "tangent" and len(ents) == 2:
+            # Basic line-circle external tangent: distance from center to line == radius
+            e0 = entity_by_id.get(ents[0])
+            e1 = entity_by_id.get(ents[1])
+            line = None
+            circ = None
+            if e0 and e0["type"] == "line":
+                line, circ = e0, e1
+            elif e1 and e1["type"] == "line":
+                line, circ = e1, e0
+            if line and circ and circ["type"] in ("circle", "arc") and "center" in circ:
+                sx, sy = pt(line["start_point"])
+                ex, ey = pt(line["end_point"])
+                cx, cy = pt(circ["center"])
+                r = radius(circ["id"])
+                # Distance from point to line
+                dx, dy = ex - sx, ey - sy
+                len_line = np.hypot(dx, dy) or 1.0
+                dist = abs((ex - sx) * (sy - cy) - (ey - sy) * (sx - cx)) / len_line
+                res.append(dist - r)
+
+        elif ctype == "equal_distance" and len(ents) == 4:
+            # Two pairs of points have equal distance
+            ax, ay = pt(ents[0])
+            bx, by = pt(ents[1])
+            cx, cy = pt(ents[2])
+            dx, dy = pt(ents[3])
+            d1 = np.hypot(bx - ax, by - ay)
+            d2 = np.hypot(dx - cx, dy - cy)
+            res.append(d1 - d2)
+
+        # Add more as needed (symmetric, offset, etc.) — basic coverage for now
 
     # Driving dimensions
     for d in sketch.dimensions:
@@ -212,6 +243,24 @@ def _residuals(
             bx, by = pt(ents[1])
             dist = np.hypot(bx - ax, by - ay)
             res.append(dist - value)
+
+        elif dtype == "angle" and len(ents) == 2:
+            # Angle between two lines (in degrees)
+            la = entity_by_id.get(ents[0])
+            lb = entity_by_id.get(ents[1])
+            if la and lb and la["type"] == "line" and lb["type"] == "line":
+                ax, ay = pt(la["start_point"])
+                bx, by = pt(la["end_point"])
+                cx, cy = pt(lb["start_point"])
+                dx, dy = pt(lb["end_point"])
+                v1x, v1y = bx - ax, by - ay
+                v2x, v2y = dx - cx, dy - cy
+                dot = v1x * v2x + v1y * v2y
+                n1 = np.hypot(v1x, v1y) or 1.0
+                n2 = np.hypot(v2x, v2y) or 1.0
+                cos_th = np.clip(dot / (n1 * n2), -1.0, 1.0)
+                ang = np.degrees(np.arccos(cos_th))
+                res.append(ang - value)
 
     return np.array(res, dtype=float)
 

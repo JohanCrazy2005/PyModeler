@@ -145,6 +145,21 @@ class Sketch:
         self.constraints.append(c)
         return cid
 
+    def add_parallel(self, a: str, b: str) -> str:
+        return self.add_constraint("parallel", [a, b])
+
+    def add_perpendicular(self, a: str, b: str) -> str:
+        return self.add_constraint("perpendicular", [a, b])
+
+    def add_equal(self, a: str, b: str) -> str:
+        return self.add_constraint("equal", [a, b])
+
+    def add_midpoint(self, point: str, line: str) -> str:
+        return self.add_constraint("midpoint", [point, line])
+
+    def add_collinear(self, *entities: str) -> str:
+        return self.add_constraint("collinear", list(entities))
+
     def add_horizontal(self, line_id: str) -> str:
         return self.add_constraint("horizontal", [line_id])
 
