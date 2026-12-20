@@ -6,13 +6,12 @@ Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Moz
 Phase 1: finish the parametric sketch + feature core so a user can create a fully constrained sketch, drive it with parameters, and generate solid features that recompute.
 
 ## Recently completed
-- Extended lightweight 2D constraint solver with circle-circle tangent (external/internal), symmetric, offset, and arc-endpoint coincidence residuals.
+- Added Jacobian-rank based DOF estimate, under/over-constrained status, and per-constraint residual norms to the sketch solver.
 
 ## Near-term plan
-1. Add proper DOF / conflict reporting via Jacobian rank + per-constraint residual norms.
-2. Integrate solving into the sketch canvas / editor for interactive feedback.
-3. Ensure extrude/revolve consume solved profiles reliably.
-4. Continue small, tested increments on manufacturing helpers only after the sketch solver is solid.
+1. Integrate solving into the sketch canvas / editor for interactive feedback using the new constraint_status and residual data.
+2. Ensure extrude/revolve consume solved profiles reliably.
+3. Continue small, tested increments on manufacturing helpers only after the sketch solver is solid.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -21,4 +20,4 @@ Phase 1: finish the parametric sketch + feature core so a user can create a full
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-20 (circle-circle tangent, symmetric, offset, arc coincidence).
+Last updated: 2026-12-20 (Jacobian-rank DOF analysis + per-constraint residuals).
