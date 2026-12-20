@@ -1,11 +1,11 @@
 # Immediate Next Steps
 
-Updated after adding Jacobian-rank based DOF analysis and per-constraint residual reporting to the constraint solver.
+Updated after implementing a real Jacobian-rank DOF constraint solver and wiring a Solve button + status badge into the sketch editor UI.
 
 ## Highest priority (Phase 1)
-1. Wire solver into the sketch editor UI so constraints update live (or on “Solve” button) and show status badges (under/fully/over from constraint_status).
-2. Improve profile extraction for extrude/revolve so solved sketches produce clean closed profiles.
-3. Use the new per_constraint_residuals and constraint_status for visual feedback in the sketch canvas.
+1. Live / incremental solving while dragging entities on the canvas (currently Solve is explicit).
+2. Improve profile extraction for extrude/revolve so solved sketches produce clean closed profiles (circles, arcs, more robust loops).
+3. Color individual entities by their local DOF status (not just global sketch status) using per_constraint_residuals.
 
 ## After that
 - Viewport face/edge picking for feature selection.
@@ -14,7 +14,9 @@ Updated after adding Jacobian-rank based DOF analysis and per-constraint residua
 
 ## Notes
 - Solver lives in `src/pymodeler/core/constraint_solver.py` and attaches `Sketch.solve()`.
-- `solve()` now returns `dof_from_rank`, `rank`, `redundant_count`, `constraint_status` ("under"/"fully"/"over"), and `per_constraint_residuals`.
-- Tests in `tests/test_constraint_solver.py` cover the core cases plus new DOF analysis tests.
+- `solve()` returns `dof_from_rank`, `rank`, `redundant_count`, `constraint_status` ("under"/"fully"/"over"), and `per_constraint_residuals`.
+- Status is stored on `sketch.metadata` for canvas coloring.
+- Sketch editor has a "Solve" button and colored status label.
+- Tests in `tests/test_constraint_solver.py` cover the core cases plus DOF analysis.
 - Keep all data validated against JSON schemas in `schemas/`.
 - Pure Python + scipy/numpy only.
