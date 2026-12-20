@@ -40,7 +40,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Parametric transform that updates sketches
 - [ ] Rest machining / multi-setup CAM polish
 - [ ] Optional manifold3d Boolean kernel
-- [x] Real-time sketch solving feedback in UI (explicit Solve button + status coloring; live drag next)
+- [x] Real-time sketch solving feedback in UI (explicit Solve button + live drag solving + residual coloring)
 
 ## Immediate next
-See NEXT_STEPS.md.
+See NEXT_STEPS.md (live drag solving done; next: better profile extraction).
