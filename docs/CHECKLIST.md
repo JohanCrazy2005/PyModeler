@@ -21,7 +21,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Basic constraint types in schema (horizontal, vertical, coincident, parallel, perpendicular, equal, equal_radius, tangent, midpoint, collinear, concentric, …)
 - [x] Lightweight 2D constraint solver (scipy least_squares) — horizontal, vertical, coincident, parallel, perpendicular, equal length, midpoint, collinear, concentric, equal_radius, tangent (line-circle + circle-circle external/internal), equal_distance, symmetric, offset + driving length/radius/distance/angle dimensions + arc endpoint coincidence
 - [x] DOF analysis / under-over-constrained feedback (Jacobian rank)
-- [ ] Sketch editor UI improvements (constraints toolbar, dimensioning, visual badges)
+- [x] Sketch editor UI improvements (constraints toolbar, dimensioning, visual badges + Solve button/status)
 - [x] Extrude / Revolve / Hole / Fillet / Chamfer / Shell / Sweep / Loft / Pattern features (mesh-based)
 - [x] Feature tree UI + rollback
 
@@ -40,7 +40,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Parametric transform that updates sketches
 - [ ] Rest machining / multi-setup CAM polish
 - [ ] Optional manifold3d Boolean kernel
-- [ ] Real-time sketch solving feedback in UI
+- [x] Real-time sketch solving feedback in UI (explicit Solve button + status coloring; live drag next)
 
 ## Immediate next
 See NEXT_STEPS.md.
