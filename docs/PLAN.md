@@ -6,14 +6,13 @@ Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Moz
 Phase 1: finish the parametric sketch + feature core so a user can create a fully constrained sketch, drive it with parameters, and generate solid features that recompute.
 
 ## Recently completed
-- Lightweight 2D constraint solver (scipy.optimize.least_squares) covering the most common constraints and driving dimensions. Attached as `Sketch.solve()`.
+- Extended lightweight 2D constraint solver with circle-circle tangent (external/internal), symmetric, offset, and arc-endpoint coincidence residuals.
 
 ## Near-term plan
-1. Complete the constraint solver residual set (tangent, angle, arc endpoints, etc.) per research/constraint-solver-stub.md.
-2. Add proper DOF / conflict reporting.
-3. Integrate solving into the sketch canvas / editor for interactive feedback.
-4. Ensure extrude/revolve consume solved profiles reliably.
-5. Continue small, tested increments on manufacturing helpers only after the sketch solver is solid.
+1. Add proper DOF / conflict reporting via Jacobian rank + per-constraint residual norms.
+2. Integrate solving into the sketch canvas / editor for interactive feedback.
+3. Ensure extrude/revolve consume solved profiles reliably.
+4. Continue small, tested increments on manufacturing helpers only after the sketch solver is solid.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -22,4 +21,4 @@ Phase 1: finish the parametric sketch + feature core so a user can create a full
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-19 (constraint solver foundation).
+Last updated: 2026-12-20 (circle-circle tangent, symmetric, offset, arc coincidence).
