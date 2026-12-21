@@ -125,6 +125,8 @@ from .joinery import (
     create_default_joinery_rules,
 )
 from .toolpath import (
+    create_stock_box,
+    compute_residual_against_stock,
     MultiSetupProgram,
     validate_multi_setup_data,
     ToolpathJob,
@@ -247,6 +249,8 @@ __all__ = [
     "validate_toolpath_data",
     "create_toolpath_from_part",
     "create_rough_finish_pair",
+    "create_stock_box",
+    "compute_residual_against_stock",
     "MultiSetupProgram",
     "validate_multi_setup_data",
 ]

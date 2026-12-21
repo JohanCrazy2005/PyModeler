@@ -18,3 +18,5 @@ Fusion 360 / Autodesk Fusion and similar CAM packages support:
 
 - True residual volume analysis against a stock model remains a future polish item (requires a geometry kernel or explicit stock mesh).
 - 2026-12-21 polish: added `compute_rest_residuals` (four corner squares) and `compute_residual_mesh` (pure prisms Mesh). ToolpathJob.generate() now emits residual-only paths + comments when rest_machining is active. MultiSetupProgram improved with job-name comments, tool-change notes, gcode round-trip, and early validation.
+
+- 2026-12-21: True residual volume analysis against explicit stock model. Added create_stock_box and compute_residual_against_stock (Boolean cut with AABB volume fallback). Tests added.

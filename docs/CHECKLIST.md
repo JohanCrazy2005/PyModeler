@@ -39,9 +39,10 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Viewport entity picking improvements (edge/face ray pick, multi-select, cycle, box select; headless-testable helpers + ViewportWidget)
 - [x] Parametric transform that updates sketches
 - [x] Rest machining / multi-setup CAM polish
-- [ ] Optional manifold3d Boolean kernel
+- [x] Optional manifold3d Boolean kernel
 - [x] Real-time sketch solving feedback in UI (explicit Solve button + live drag solving + residual coloring)
 - [x] Improved profile extraction for extrude/revolve (circles, arcs, nested holes)
+- [x] True residual volume analysis against an explicit stock model (Boolean cut + AABB fallback)
 
 ## Immediate next
-See NEXT_STEPS.md (residual overlay UI complete; next: true residual volume analysis against explicit stock).
+See NEXT_STEPS.md (residual volume analysis complete; next: robust parametric transform).
