@@ -387,6 +387,15 @@ class MainWindow(QMainWindow):
                 if boxes:
                     self.viewport.set_stock_overlays(boxes)
 
+            # Semi-transparent residual mesh overlay (red, ~35% opacity) for Boolean residual polish
+            if hasattr(self.viewport, "set_residual_overlay"):
+                self.viewport.set_residual_overlay(
+                    mesh,
+                    color=(1.0, 0.2, 0.2),
+                    alpha=0.35,
+                    name=name,
+                )
+
             notes = res.get("notes", "")
             vol = res.get("volume_estimate", 0.0)
             QMessageBox.information(
@@ -396,7 +405,7 @@ class MainWindow(QMainWindow):
                 f"{notes}\n"
                 f"Estimated residual volume: {vol:.2f}\n"
                 f"Vertices: {len(mesh.vertices)}  Faces: {len(mesh.faces)}\n"
-                f"Stock overlays also updated for the four corners.",
+                f"Semi-transparent residual overlay (α=0.35) + stock corner overlays updated.",
             )
             if hasattr(self.viewport, "update"):
                 self.viewport.update()

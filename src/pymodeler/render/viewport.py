@@ -107,6 +107,7 @@ class ViewportWidget(_viewport_base()):  # type: ignore
         self.stock_dimension_labels: List[dict] = []
         self.toolpath_segments_3d: List[List[Tuple[float, float, float]]] = []
         self.residual_boxes: List = []
+        self.residual_overlays: List[Dict[str, Any]] = []
         self.gizmo_mode: str = "translate"
         self._scene: Optional[Any] = None
         self.selection_mode: str = "object"
@@ -202,6 +203,54 @@ class ViewportWidget(_viewport_base()):  # type: ignore
         self.stock_boxes = list(boxes)
         self.stock_box = self.stock_boxes[-1] if self.stock_boxes else None
         self._rebuild_stock_labels()
+
+    def set_residual_overlay(
+        self,
+        mesh: Any,
+        color: Tuple[float, float, float] = (1.0, 0.25, 0.25),
+        alpha: float = 0.4,
+        name: str = "Residual",
+    ) -> None:
+        """Register a residual mesh for semi-transparent overlay rendering.
+
+        Stores the mesh together with a simple material (RGB color + alpha).
+        Headless-safe: the data is available for the GL path when a context exists,
+        and can be queried by tests / UI without rendering.
+        Replaces any previous residual overlay (single active residual overlay).
+        """
+        alpha = max(0.0, min(1.0, float(alpha)))
+        col = (float(color[0]), float(color[1]), float(color[2]))
+        entry: Dict[str, Any] = {
+            "mesh": mesh,
+            "color": col,
+            "alpha": alpha,
+            "name": str(name),
+        }
+        self.residual_overlays = [entry]
+        if hasattr(self, "update"):
+            self.update()
+
+    def clear_residual_overlays(self) -> None:
+        """Remove all residual mesh overlays."""
+        self.residual_overlays.clear()
+        if hasattr(self, "update"):
+            self.update()
+
+    def get_residual_overlay_state(self) -> List[Dict[str, Any]]:
+        """Return a serializable summary of residual overlays (for tests / diagnostics)."""
+        out: List[Dict[str, Any]] = []
+        for e in self.residual_overlays:
+            mesh = e.get("mesh")
+            verts = getattr(mesh, "vertices", None) or []
+            faces = getattr(mesh, "faces", None) or []
+            out.append({
+                "name": e.get("name", ""),
+                "color": e.get("color", (1.0, 0.25, 0.25)),
+                "alpha": float(e.get("alpha", 0.4)),
+                "vertex_count": len(verts),
+                "face_count": len(faces),
+            })
+        return out
 
     def set_scene(self, scene: Any) -> None:
         self._scene = scene
