@@ -45,4 +45,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] True residual volume analysis against an explicit stock model (Boolean cut + AABB fallback)
 
 ## Immediate next
-See NEXT_STEPS.md (residual volume analysis complete; next: robust parametric transform).
+See NEXT_STEPS.md (robust parametric transform complete; next: viewport residual overlay polish).

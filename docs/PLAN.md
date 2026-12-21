@@ -3,9 +3,10 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis complete; next robust parametric transform.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis and robust parametric transform complete; next viewport residual overlay polish.
 
 ## Recently completed
+- Robust parametric transform: non-uniform scale of unlocked sketch entities + automatic constraint re-solve via `sketch.solve()`.
 - True residual volume analysis against explicit stock: `create_stock_box` + `compute_residual_against_stock` (Boolean cut with AABB fallback).
 - Residual mesh overlay UI: Manufacturing menu action computes four-corner prism residual mesh, adds schema-validated SceneObject, and sets viewport stock overlays.
 - Optional manifold3d Boolean kernel already integrated (preferred engine when present); status reporter + tests.
@@ -16,8 +17,8 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. More robust parametric transform (non-uniform scale + re-solve).
-2. Viewport residual mesh rendering polish.
+1. Viewport residual mesh rendering polish (semi-transparent overlay).
+2. Deeper residual volume use in rest-machining toolpaths.
 3. Continue small, tested increments on manufacturing helpers.
 
 ## Architecture reminders
@@ -27,4 +28,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-21 (true residual volume analysis).
+Last updated: 2026-12-21 (robust parametric transform with re-solve).

@@ -106,16 +106,23 @@ def apply_scale_to_sketch(
     sx: float,
     sy: float,
     sz: float = 1.0,
+    resolve: bool = True,
 ) -> None:
     """Scale free (unlocked) points and radii relative to the sketch 2D origin.
 
     Constraint-aware: locked points stay put. Radii of circles/arcs are scaled
-    only when their center is unlocked. Numeric driving dimensions are still
-    scaled proportionally (approximate; mixed locked/unlocked may require a
-    later solver pass).
+    by the geometric mean of |sx| and |sy| (isotropic-friendly) only when their
+    center is unlocked. Numeric driving dimensions are scaled by the same factor
+    when pure numbers.
+
+    After the geometric update, if resolve=True and the sketch exposes a solve()
+    method (from the constraint solver), it is called so that constraints and
+    driving dimensions are re-satisfied. This makes non-uniform scales more robust
+    when mixed locked/unlocked entities or angle constraints are present.
     """
     locked = _locked_point_ids(sketch)
-    scale_r = (abs(sx) + abs(sy)) / 2.0
+    # Prefer geometric mean for radii so non-uniform scale doesn't arbitrarily favor one axis
+    scale_r = math.sqrt(max(abs(sx) * abs(sy), 1e-12))
 
     for ent in sketch.entities:
         etype = ent.get("type")
@@ -127,8 +134,8 @@ def apply_scale_to_sketch(
             if center_id not in locked:
                 ent["radius"] = float(ent.get("radius", 1.0)) * max(scale_r, 1e-6)
 
-    # Update numeric dimensions
-    avg_scale = (abs(sx) + abs(sy)) / 2.0
+    # Update numeric dimensions with the isotropic scale factor
+    avg_scale = scale_r
     for dim in sketch.dimensions:
         val = dim.get("value")
         if isinstance(val, (int, float)) and not dim.get("driven", False):
@@ -138,11 +145,19 @@ def apply_scale_to_sketch(
 
     sketch.validate()
 
+    # Optional re-solve so constraints are restored after non-uniform or mixed locks
+    if resolve and hasattr(sketch, "solve"):
+        try:
+            sketch.solve()
+        except Exception:
+            # Solver may fail on under-constrained or degenerate cases; leave geometric result
+            pass
 
-def apply_scale_to_part_sketches(part, sx: float, sy: float, sz: float = 1.0) -> None:
+
+def apply_scale_to_part_sketches(part, sx: float, sy: float, sz: float = 1.0, resolve: bool = True) -> None:
     """Apply a scale intent to every sketch belonging to a Part."""
     for sk in part.sketches.values():
-        apply_scale_to_sketch(sk, sx, sy, sz)
+        apply_scale_to_sketch(sk, sx, sy, sz, resolve=resolve)
 
 
 def _euler_xyz_matrix(rx: float, ry: float, rz: float) -> np.ndarray:

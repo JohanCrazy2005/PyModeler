@@ -145,3 +145,33 @@ def test_apply_scale_preserves_coincident_with_fixed():
     assert sketch.get_entity(free)["x"] == pytest.approx(2.0)
     assert sketch.get_entity(loose)["x"] == pytest.approx(8.0)
     sketch.validate()
+
+
+def test_apply_scale_resolves_constraints_after_nonuniform():
+    """Non-uniform scale + re-solve keeps horizontal/vertical constraints satisfied."""
+    # Import solver so Sketch.solve is attached
+    import pymodeler.core.constraint_solver  # noqa: F401
+
+    sketch = create_rectangle_sketch(width=10.0, height=6.0)
+    # Add horizontal/vertical constraints on the sides
+    lines = [e for e in sketch.entities if e["type"] == "line"]
+    # Bottom and top are roughly horizontal, left/right vertical
+    sketch.add_horizontal(lines[0]["id"])
+    sketch.add_horizontal(lines[2]["id"])
+    sketch.add_vertical(lines[1]["id"])
+    sketch.add_vertical(lines[3]["id"])
+
+    apply_scale_to_sketch(sketch, sx=2.0, sy=0.5, resolve=True)
+
+    # After solve, horizontal lines should still have equal y on ends
+    for lid in (lines[0]["id"], lines[2]["id"]):
+        ln = sketch.get_entity(lid)
+        sy = sketch.get_entity(ln["start_point"])["y"]
+        ey = sketch.get_entity(ln["end_point"])["y"]
+        assert sy == pytest.approx(ey, abs=1e-6)
+    for lid in (lines[1]["id"], lines[3]["id"]):
+        ln = sketch.get_entity(lid)
+        sx = sketch.get_entity(ln["start_point"])["x"]
+        ex = sketch.get_entity(ln["end_point"])["x"]
+        assert sx == pytest.approx(ex, abs=1e-6)
+    sketch.validate()

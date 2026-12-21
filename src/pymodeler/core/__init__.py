@@ -94,6 +94,10 @@ from .configurations import (
 from .parametric_transform import (
     apply_translation_to_sketch,
     apply_translation_to_part_sketches,
+    apply_scale_to_sketch,
+    apply_scale_to_part_sketches,
+    apply_rotation_to_sketch_plane,
+    apply_rotation_to_part_sketch_planes,
 )
 from .nesting import (
     NestingJob,
@@ -221,6 +225,10 @@ __all__ = [
     "validate_configuration_data",
     "apply_translation_to_sketch",
     "apply_translation_to_part_sketches",
+    "apply_scale_to_sketch",
+    "apply_scale_to_part_sketches",
+    "apply_rotation_to_sketch_plane",
+    "apply_rotation_to_part_sketch_planes",
     "SheetMetalRuleStore",
     "SheetMetalRuleValidationError",
     "validate_sheet_metal_rule_data",
