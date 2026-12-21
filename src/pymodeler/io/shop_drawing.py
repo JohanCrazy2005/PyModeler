@@ -1,1 +1,2 @@
-PLACEHOLDER_WILL_FAIL
+from pathlib import Path
+print('restored')
