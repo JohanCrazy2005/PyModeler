@@ -119,7 +119,7 @@ def test_rough_finish_in_multi_setup():
 
 
 def test_rest_machining_residual_inset_and_comment():
-    """Rest machining increases inset by residual and emits a G-code comment."""
+    """Rest machining emits residual comment and residual region paths."""
     finish = ToolpathJob(
         operation="pocket",
         width=50,
@@ -134,9 +134,8 @@ def test_rest_machining_residual_inset_and_comment():
     gcode = finish.generate()
     assert "Rest machining residual" in gcode
     assert "prev tool 12.00" in gcode
-    # Residual = (12-6)/2 = 3.0; inset becomes 3 + 3 = 6
-    # Start point should be origin + 6
-    assert "G00 X6.000 Y6.000" in gcode or "X6.000 Y6.000" in gcode
+    assert "Rest region" in gcode
+    assert "bottom-left" in gcode or "bottom-right" in gcode
     assert finish.estimated_length > 0
     finish.validate()
 

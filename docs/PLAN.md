@@ -3,20 +3,18 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; parametric transform path is now wired; next polish CAM stubs.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; rest machining polish complete; next optional Boolean kernel.
 
 ## Recently completed
-- Implemented a real scipy least_squares constraint solver with Jacobian-rank DOF analysis, under/over/fully status, and per-constraint residuals.
-- Wired an explicit "Solve" button and status label into the SketchEditorWidget.
-- Added live incremental solving while dragging free points on the sketch canvas; entities colored by per-entity residual.
-- Improved profile extraction: circles, near-full arcs, arc-discretized loops, nested hole detection.
-- Implemented viewport face/edge picking: pure ray-edge and ray-face helpers, ViewportWidget selection modes, multi-select, cycle, box select, and property-panel string export.
-- Stronger assembly mates (fastened, planar, cylindrical) with full DOF motion and projection.
-- Manufacturing drawing polish: outer sheet border, non-overlapping isometric + section layout, scale bar, centerlines, title block.
+- Residual-aware rest machining: `compute_rest_residuals` + `compute_residual_mesh` (corner prisms), residual-only G-code paths in ToolpathJob.generate(), MultiSetupProgram tool-change comments + round-trip gcode restore.
+- Parametric transform helpers wired into viewport gizmo.
+- Implemented a real scipy least_squares constraint solver with Jacobian-rank DOF analysis.
+- Stronger assembly mates (fastened, planar, cylindrical).
+- Manufacturing drawing polish.
 
 ## Near-term plan
-1. Rest machining / multi-setup CAM polish.
-2. Optional manifold3d Boolean kernel.
+1. Optional manifold3d Boolean kernel.
+2. Residual mesh overlay in the viewport / property panel.
 3. Continue small, tested increments on manufacturing helpers.
 
 ## Architecture reminders
@@ -26,4 +24,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; paramet
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-20 (parametric transform wired into gizmo).
+Last updated: 2026-12-21 (rest machining residual regions + multi-setup polish).

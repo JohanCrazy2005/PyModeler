@@ -16,4 +16,5 @@ Fusion 360 / Autodesk Fusion and similar CAM packages support:
 - Rest machining polish: when `rest_machining=True` and `previous_tool_diameter > tool_diameter`, the finish path inset is increased by the approximate residual radial stock `(prev - current)/2`. A comment is emitted in the G-code and estimated length is slightly adjusted. This is a simple geometric approximation suitable for the rectangular pocket stub.
 - Tests cover schema round-trip, invalid tool numbers, multi-setup tool-change G-code, the helper, and residual-aware inset / G-code comment.
 
-True residual volume analysis against a stock model remains a future polish item (requires a geometry kernel or explicit stock mesh).
+- True residual volume analysis against a stock model remains a future polish item (requires a geometry kernel or explicit stock mesh).
+- 2026-12-21 polish: added `compute_rest_residuals` (four corner squares) and `compute_residual_mesh` (pure prisms Mesh). ToolpathJob.generate() now emits residual-only paths + comments when rest_machining is active. MultiSetupProgram improved with job-name comments, tool-change notes, gcode round-trip, and early validation.

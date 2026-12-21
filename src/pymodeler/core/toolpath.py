@@ -83,45 +83,97 @@ class ToolpathJob:
         return cls(**data)
 
     def generate(self) -> str:
-        inset = self.tool_diameter / 2.0
         residual = 0.0
         if self.rest_machining and self.previous_tool_diameter > self.tool_diameter:
             residual = (self.previous_tool_diameter - self.tool_diameter) / 2.0
-            inset += residual
-        overshoot = self.tool_diameter if self.strategy == "facing" else 0.0
-        x0 = self.origin_x + inset - overshoot
-        y0 = self.origin_y + inset - overshoot
-        x1 = self.origin_x + self.width - inset + overshoot
-        y1 = self.origin_y + self.height - inset + overshoot
+
         lines = ["G21", "G90", f"T{self.tool_number} M06", f"(T{self.tool_number} diam {self.tool_diameter:.2f})",
                  f"S{self.spindle_speed} M03"]
-        if self.rest_machining and residual > 0:
-            lines.append(f"(Rest machining residual ~{residual:.3f} from prev tool {self.previous_tool_diameter:.2f})")
+
+        if self.rest_machining:
+            if residual > 0:
+                lines.append(f"(Rest machining residual ~{residual:.3f} from prev tool {self.previous_tool_diameter:.2f})")
+                lines.append(f"(Rest residual from Ø{self.previous_tool_diameter:.2f})")
+            else:
+                lines.append("(No residual – previous tool diameter not larger than current)")
+
         if self.coolant == "flood":
             lines.append("M08")
             if self.coolant_dwell > 0: lines.append(f"G4 P{self.coolant_dwell:.3f}")
         elif self.coolant == "mist":
             lines.append("M07")
             if self.coolant_dwell > 0: lines.append(f"G4 P{self.coolant_dwell:.3f}")
+
         lines.append(f"G00 Z{self.safe_z:.3f}")
-        lines.append(f"G00 X{x0:.3f} Y{y0:.3f}")
-        lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
-        passes = 2 if self.adaptive_stepover else 1
-        for p in range(passes):
-            shrink = p * (self.tool_diameter * self.stepover_fraction * 0.5)
-            px0, py0, px1, py1 = x0+shrink, y0+shrink, x1-shrink, y1-shrink
-            if px1 <= px0 or py1 <= py0: break
-            lines += [f"G01 X{px1:.3f} Y{py0:.3f} F{self.feed:.0f}", f"G01 X{px1:.3f} Y{py1:.3f}",
-                      f"G01 X{px0:.3f} Y{py1:.3f}", f"G01 X{px0:.3f} Y{py0:.3f}"]
-        lines.append(f"G00 Z{self.safe_z:.3f}")
-        if self.coolant != "none": lines.append("M09")
+
+        if self.rest_machining and residual > 0:
+            # Emit residual corner squares instead of full pocket
+            residuals = compute_rest_residuals(
+                self.width, self.height,
+                self.previous_tool_diameter, self.tool_diameter
+            )
+            tool_r = self.tool_diameter / 2.0
+            for region in residuals["regions"]:
+                cx, cy = region["center"]
+                side = region["side"]
+                half = max(side / 2.0 - tool_r, 0.1)
+                rx0 = cx - half
+                ry0 = cy - half
+                rx1 = cx + half
+                ry1 = cy + half
+                lines.append(f"(Rest region {region['name']})")
+                lines.append(f"G00 X{rx0:.3f} Y{ry0:.3f}")
+                lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
+                lines += [
+                    f"G01 X{rx1:.3f} Y{ry0:.3f} F{self.feed:.0f}",
+                    f"G01 X{rx1:.3f} Y{ry1:.3f}",
+                    f"G01 X{rx0:.3f} Y{ry1:.3f}",
+                    f"G01 X{rx0:.3f} Y{ry0:.3f}",
+                ]
+                lines.append(f"G00 Z{self.safe_z:.3f}")
+        else:
+            # Normal full pocket / contour path
+            inset = self.tool_diameter / 2.0
+            if residual > 0:
+                inset += residual
+            overshoot = self.tool_diameter if self.strategy == "facing" else 0.0
+            x0 = self.origin_x + inset - overshoot
+            y0 = self.origin_y + inset - overshoot
+            x1 = self.origin_x + self.width - inset + overshoot
+            y1 = self.origin_y + self.height - inset + overshoot
+            lines.append(f"G00 X{x0:.3f} Y{y0:.3f}")
+            lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
+            passes = 2 if self.adaptive_stepover else 1
+            for p in range(passes):
+                shrink = p * (self.tool_diameter * self.stepover_fraction * 0.5)
+                px0, py0, px1, py1 = x0 + shrink, y0 + shrink, x1 - shrink, y1 - shrink
+                if px1 <= px0 or py1 <= py0:
+                    break
+                lines += [
+                    f"G01 X{px1:.3f} Y{py0:.3f} F{self.feed:.0f}",
+                    f"G01 X{px1:.3f} Y{py1:.3f}",
+                    f"G01 X{px0:.3f} Y{py1:.3f}",
+                    f"G01 X{px0:.3f} Y{py0:.3f}",
+                ]
+            lines.append(f"G00 Z{self.safe_z:.3f}")
+
+        if self.coolant != "none":
+            lines.append("M09")
         lines += ["M05", "M30"]
         self.gcode = "\n".join(lines) + "\n"
-        base = 2*(self.width+self.height) + self.depth
-        if self.adaptive_stepover: base *= 1.4 + (1.0 - self.adaptive_outer_factor)*0.5
-        if self.strategy == "facing": base *= 1.15
-        if residual > 0:
-            base *= 1.05
+
+        if self.rest_machining and residual > 0:
+            # Length based on four small residual squares
+            side = residual * 2  # approximate
+            base = 4 * (4 * side + self.depth)
+        else:
+            base = 2 * (self.width + self.height) + self.depth
+            if self.adaptive_stepover:
+                base *= 1.4 + (1.0 - self.adaptive_outer_factor) * 0.5
+            if self.strategy == "facing":
+                base *= 1.15
+            if residual > 0:
+                base *= 1.05
         self.estimated_length = max(base, 1.0)
         self.generated_at = datetime.now(timezone.utc).isoformat()
         return self.gcode
@@ -131,39 +183,86 @@ class MultiSetupProgram:
         self.name, self.gcode, self.estimated_length = name, "", 0.0
         self._entries = []
         for item in (jobs or []):
-            if isinstance(item, ToolpathJob): self._entries.append((item, 1, ""))
+            if isinstance(item, ToolpathJob):
+                self._entries.append((item, 1, ""))
             elif isinstance(item, tuple):
-                self._entries.append((item[0], int(item[1]), str(item[2]) if len(item)>2 else ""))
-            else: raise TypeError(type(item))
+                self._entries.append((item[0], int(item[1]), str(item[2]) if len(item) > 2 else ""))
+            else:
+                raise TypeError(type(item))
+        if not self._entries:
+            raise ToolpathValidationError("MultiSetupProgram requires at least one job")
+        # Validate offsets early
+        for _, offset, _ in self._entries:
+            if not (1 <= int(offset) <= 9):
+                raise ToolpathValidationError(f"work_offset must be 1..9, got {offset}")
+
     @property
-    def jobs(self): return list(self._entries)
-    def validate(self): validate_multi_setup_data(self.to_dict())
+    def jobs(self):
+        return list(self._entries)
+
+    @property
+    def entries(self):
+        """Alias for tests that expect .entries."""
+        return list(self._entries)
+
+    def validate(self):
+        validate_multi_setup_data(self.to_dict())
+
     def generate(self) -> str:
         parts, total, prev = [], 0.0, None
         for i, (job, offset, comment) in enumerate(self._entries):
-            g = 53 + min(max(int(offset),1),9)
-            if comment: parts.append(f"({comment})")
-            parts += [f"(G{g} setup {i})", f"G{g}"]
+            g = 53 + min(max(int(offset), 1), 9)
+            if comment:
+                parts.append(f"({comment})")
+            parts += [f"(G{g} setup {i})", f"({job.name})", f"G{g}"]
             if prev is not None and job.tool_number != prev:
-                parts += ["M05", f"M06 T{job.tool_number}"]
-            if not job.gcode: job.generate()
+                parts += ["M05", f"(tool change to T{job.tool_number})", f"M06 T{job.tool_number}"]
+            if not job.gcode:
+                job.generate()
             lines = job.gcode.rstrip().splitlines()
-            if i < len(self._entries)-1 and lines and lines[-1].strip()=="M30": lines = lines[:-1]
-            parts.append("\n".join(lines)); total += job.estimated_length or 0; prev = job.tool_number
-        self.gcode = "\n".join(parts)+"\n"; self.estimated_length = total; return self.gcode
+            if i < len(self._entries) - 1 and lines and lines[-1].strip() == "M30":
+                lines = lines[:-1]
+            parts.append("\n".join(lines))
+            total += job.estimated_length or 0
+            prev = job.tool_number
+        self.gcode = "\n".join(parts) + "\n"
+        self.estimated_length = total
+        return self.gcode
+
     def to_dict(self) -> dict:
-        d = {"name": self.name, "jobs": [{"job": j.to_dict(), "work_offset": o, **({"comment": c} if c else {})} for j,o,c in self._entries]}
-        if self.gcode: d["gcode"] = self.gcode
-        if self.estimated_length: d["estimated_length"] = self.estimated_length
+        d = {
+            "name": self.name,
+            "jobs": [
+                {"job": j.to_dict(), "work_offset": o, **({"comment": c} if c else {})}
+                for j, o, c in self._entries
+            ],
+        }
+        if self.gcode:
+            d["gcode"] = self.gcode
+        if self.estimated_length:
+            d["estimated_length"] = self.estimated_length
         return d
+
     @classmethod
     def from_dict(cls, data: dict) -> "MultiSetupProgram":
         entries = []
         for item in data.get("jobs", []):
             if isinstance(item, dict) and "job" in item:
-                entries.append((ToolpathJob.from_dict(item["job"]), int(item.get("work_offset",1)), item.get("comment","")))
-            else: entries.append(ToolpathJob.from_dict(item))
-        return cls(jobs=entries, name=data.get("name","MultiSetup"))
+                entries.append(
+                    (
+                        ToolpathJob.from_dict(item["job"]),
+                        int(item.get("work_offset", 1)),
+                        item.get("comment", ""),
+                    )
+                )
+            else:
+                entries.append(ToolpathJob.from_dict(item))
+        prog = cls(jobs=entries, name=data.get("name", "MultiSetup"))
+        if "gcode" in data:
+            prog.gcode = data["gcode"]
+        if "estimated_length" in data:
+            prog.estimated_length = data["estimated_length"]
+        return prog
 
 def create_rough_finish_pair(width, height, depth, rough_tool_diameter=10.0, finish_tool_diameter=6.0, name_prefix="Pocket", **kwargs):
     rough = ToolpathJob(width=width, height=height, depth=depth, tool_diameter=rough_tool_diameter, tool_number=1, name=f"{name_prefix} Rough", **kwargs)
@@ -291,3 +390,89 @@ def parse_gcode_paths(gcode: str):
             current.append((nx,ny)); x,y=nx,ny
     if len(current)>=2: segments.append(current)
     return segments
+
+
+def compute_rest_residuals(width: float, height: float, previous_tool_diameter: float, current_tool_diameter: float = 0.0) -> dict:
+    """Approximate residual stock left in the four corners of a rectangular pocket.
+
+    When a larger tool leaves uncut corner regions, the residual side length is
+    (previous_tool_diameter - current_tool_diameter) / 2.0. Returns a dict with
+    residual_area, corner_side, regions list, and notes.
+    """
+    prev = float(previous_tool_diameter)
+    curr = float(current_tool_diameter)
+    if prev <= curr or prev <= 0:
+        return {
+            "residual_area": 0.0,
+            "corner_side": 0.0,
+            "regions": [],
+            "notes": "No residual – previous tool not larger than current",
+        }
+    side = prev / 2.0  # uncut corner radius left by the previous tool
+    area = 4.0 * side * side
+    # Corner centers relative to pocket origin (0,0) to (width, height)
+    # Bottom-left corner residual is near (0,0), etc.
+    half = side / 2.0
+    regions = [
+        {"name": "bottom-left", "center": (half, half), "side": side},
+        {"name": "bottom-right", "center": (width - half, half), "side": side},
+        {"name": "top-left", "center": (half, height - half), "side": side},
+        {"name": "top-right", "center": (width - half, height - half), "side": side},
+    ]
+    notes = f"Residual corner squares from Ø{prev:.2f} (side {side:.2f})"
+    return {
+        "residual_area": area,
+        "corner_side": side,
+        "regions": regions,
+        "notes": notes,
+    }
+
+
+def compute_residual_mesh(width: float, height: float, depth: float, previous_tool_diameter: float, current_tool_diameter: float = 0.0) -> dict:
+    """Build a simple Mesh of four residual corner prisms for visualization / stock overlay."""
+    from pymodeler.core.mesh import Mesh
+
+    residuals = compute_rest_residuals(width, height, previous_tool_diameter, current_tool_diameter)
+    if residuals["residual_area"] <= 0:
+        return {
+            "mesh": None,
+            "method": "none",
+            "residual_area": 0.0,
+            "notes": residuals["notes"],
+            "volume_estimate": 0.0,
+        }
+
+    side = residuals["corner_side"]
+    verts = []
+    faces = []
+    base_idx = 0
+    for region in residuals["regions"]:
+        cx, cy = region["center"]
+        half = side / 2.0
+        # 8 vertices of a box
+        for z in (0.0, depth):
+            for dx, dy in ((-half, -half), (half, -half), (half, half), (-half, half)):
+                verts.append([cx + dx, cy + dy, z])
+        # 6 faces (two triangles each? or quads – Mesh accepts quads or tris; use quads)
+        # bottom, top, and 4 sides
+        # Indices: 0-3 bottom, 4-7 top
+        faces.extend([
+            [base_idx + 0, base_idx + 1, base_idx + 2, base_idx + 3],  # bottom
+            [base_idx + 4, base_idx + 7, base_idx + 6, base_idx + 5],  # top
+            [base_idx + 0, base_idx + 4, base_idx + 5, base_idx + 1],  # front
+            [base_idx + 1, base_idx + 5, base_idx + 6, base_idx + 2],  # right
+            [base_idx + 2, base_idx + 6, base_idx + 7, base_idx + 3],  # back
+            [base_idx + 3, base_idx + 7, base_idx + 4, base_idx + 0],  # left
+        ])
+        base_idx += 8
+
+    mesh = Mesh(vertices=verts, faces=faces, name="ResidualCorners")
+    volume = residuals["residual_area"] * float(depth)
+    notes = f"Four residual corner prisms (side {side:.2f})"
+    return {
+        "mesh": mesh,
+        "method": "pure_prisms",
+        "residual_area": residuals["residual_area"],
+        "notes": notes,
+        "volume_estimate": volume,
+    }
