@@ -1,16 +1,16 @@
 # Immediate Next Steps
 
-Updated after manufacturing drawing polish (sheet border + non-overlapping layout).
+Updated after wiring parametric transform intent into the viewport gizmo.
 
 ## Highest priority
-1. Parametric transform that updates sketches.
-2. Rest machining / multi-setup CAM polish.
+1. Rest machining / multi-setup CAM polish.
+2. Optional manifold3d Boolean kernel.
 
 ## After that
-- Optional manifold3d Boolean kernel.
 - UI exposure for stronger assembly mates (fastened/planar already in solver).
+- More robust parametric transform (non-uniform scale, constraint re-solve after scale).
 
 ## Notes
-- Assembly mates (rigid/fastened, revolute, slider, coincident, cylindrical, planar) are fully implemented with projection and tests.
-- Shop drawings now include a SHEET-layer outer border and place isometric + section views side-by-side without overlap.
+- Parametric transform helpers (translation/scale/rotation) now update sketches when a SceneObject carries ``metadata["parametric_part"]``.
+- Viewport gizmo drag calls ``_apply_gizmo_drag`` which prefers the parametric path.
 - All major data still validated against JSON schemas in schemas/.

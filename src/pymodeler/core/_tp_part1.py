@@ -1,1 +1,75 @@
-_PART = '\n        helical_entry: bool = False,\n        helix_radius: float = 0.0,\n        helix_pitch: float = 0.0,\n        lead_arc_cmd: str = "G03",\n        **kwargs: Any,\n    ):\n        self.id = id or f"tp_{uuid.uuid4().hex[:8]}"\n        self.name = name\n        self.operation = operation\n        self.width = float(width)\n        self.height = float(height)\n        self.depth = float(depth)\n        self.tool_diameter = float(tool_diameter)\n        self.strategy = strategy\n        self.stepover_fraction = float(stepover_fraction)\n        self.depth_of_cut = float(depth_of_cut)\n        self.feed = float(feed)\n        self.plunge_feed = float(plunge_feed)\n        self.safe_z = float(safe_z)\n        self.spindle_speed = int(spindle_speed)\n        self.origin_x = float(origin_x)\n        self.origin_y = float(origin_y)\n        self.unit = unit\n        self.lead_in_length = float(lead_in_length)\n        self.lead_out_length = float(lead_out_length)\n        self.corner_radius = float(corner_radius)\n        self.adaptive_stepover = bool(adaptive_stepover)\n        self.adaptive_outer_factor = float(adaptive_outer_factor)\n        self.compensation = compensation\n        self.tool_number = int(tool_number)\n        self.coolant = coolant\n        self.coolant_dwell = float(coolant_dwell)\n        self.rest_machining = bool(rest_machining)\n        self.previous_tool_diameter = float(previous_tool_diameter)\n        self.helical_entry = bool(helical_entry)\n        self.helix_radius = float(helix_radius)\n        self.helix_pitch = float(helix_pitch)\n        self.lead_arc_cmd = lead_arc_cmd\n        self.gcode = ""\n        self.estimated_length = 0.0\n        self.generated_at = None\n        self.metadata = kwargs.get("metadata", {})\n        # Accept extra kwargs for forward compat\n        for k, v in kwargs.items():\n            if not hasattr(self, k):\n                setattr(self, k, v)\n        # Validate immediately so out-of-range adaptive factors etc. raise\n        self.validate()\n\n    def to_dict(self) -> dict:\n        data: Dict[str, Any] = {\n            "id": self.id,\n            "name": self.name,\n            "operation": self.operation,\n            "width": self.width,\n            "height": self.height,\n            "depth": self.depth,\n            "tool_diameter": self.tool_diameter,\n            "strategy": self.strategy,\n            "stepover_fraction": self.stepover_fraction,\n            "depth_of_cut": self.depth_of_cut,\n            "feed": self.feed,\n            "plunge_feed": self.plunge_feed,\n            "safe_z": self.safe_z,\n            "spindle_speed": self.spindle_speed,\n            "origin_x": self.origin_x,\n            "origin_y": self.origin_y,\n            "unit": self.unit,\n            "lead_in_length": self.lead_in_length,\n            "lead_out_length": self.lead_out_length,\n            "corner_radius": self.corner_radius,\n            "adaptive_stepover": self.adaptive_stepover,\n            "adaptive_outer_factor": self.adaptive_outer_factor,\n            "com'
+_PART = '
+        helical_entry: bool = False,
+        helix_radius: float = 0.0,
+        helix_pitch: float = 0.0,
+        lead_arc_cmd: str = "G03",
+        **kwargs: Any,
+    ):
+        self.id = id or f"tp_{uuid.uuid4().hex[:8]}"
+        self.name = name
+        self.operation = operation
+        self.width = float(width)
+        self.height = float(height)
+        self.depth = float(depth)
+        self.tool_diameter = float(tool_diameter)
+        self.strategy = strategy
+        self.stepover_fraction = float(stepover_fraction)
+        self.depth_of_cut = float(depth_of_cut)
+        self.feed = float(feed)
+        self.plunge_feed = float(plunge_feed)
+        self.safe_z = float(safe_z)
+        self.spindle_speed = int(spindle_speed)
+        self.origin_x = float(origin_x)
+        self.origin_y = float(origin_y)
+        self.unit = unit
+        self.lead_in_length = float(lead_in_length)
+        self.lead_out_length = float(lead_out_length)
+        self.corner_radius = float(corner_radius)
+        self.adaptive_stepover = bool(adaptive_stepover)
+        self.adaptive_outer_factor = float(adaptive_outer_factor)
+        self.compensation = compensation
+        self.tool_number = int(tool_number)
+        self.coolant = coolant
+        self.coolant_dwell = float(coolant_dwell)
+        self.rest_machining = bool(rest_machining)
+        self.previous_tool_diameter = float(previous_tool_diameter)
+        self.helical_entry = bool(helical_entry)
+        self.helix_radius = float(helix_radius)
+        self.helix_pitch = float(helix_pitch)
+        self.lead_arc_cmd = lead_arc_cmd
+        self.gcode = ""
+        self.estimated_length = 0.0
+        self.generated_at = None
+        self.metadata = kwargs.get("metadata", {})
+        # Accept extra kwargs for forward compat
+        for k, v in kwargs.items():
+            if not hasattr(self, k):
+                setattr(self, k, v)
+        # Validate immediately so out-of-range adaptive factors etc. raise
+        self.validate()
+
+    def to_dict(self) -> dict:
+        data: Dict[str, Any] = {
+            "id": self.id,
+            "name": self.name,
+            "operation": self.operation,
+            "width": self.width,
+            "height": self.height,
+            "depth": self.depth,
+            "tool_diameter": self.tool_diameter,
+            "strategy": self.strategy,
+            "stepover_fraction": self.stepover_fraction,
+            "depth_of_cut": self.depth_of_cut,
+            "feed": self.feed,
+            "plunge_feed": self.plunge_feed,
+            "safe_z": self.safe_z,
+            "spindle_speed": self.spindle_speed,
+            "origin_x": self.origin_x,
+            "origin_y": self.origin_y,
+            "unit": self.unit,
+            "lead_in_length": self.lead_in_length,
+            "lead_out_length": self.lead_out_length,
+            "corner_radius": self.corner_radius,
+            "adaptive_stepover": self.adaptive_stepover,
+            "adaptive_outer_factor": self.adaptive_outer_factor,
+            "com'

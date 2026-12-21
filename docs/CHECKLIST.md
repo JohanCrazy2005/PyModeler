@@ -37,7 +37,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 
 ## Phase 3 – Polish & Advanced
 - [x] Viewport entity picking improvements (edge/face ray pick, multi-select, cycle, box select; headless-testable helpers + ViewportWidget)
-- [ ] Parametric transform that updates sketches
+- [x] Parametric transform that updates sketches
 - [ ] Rest machining / multi-setup CAM polish
 - [ ] Optional manifold3d Boolean kernel
 - [x] Real-time sketch solving feedback in UI (explicit Solve button + live drag solving + residual coloring)

@@ -3,7 +3,7 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; next polish the parametric transform path and CAM stubs.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; parametric transform path is now wired; next polish CAM stubs.
 
 ## Recently completed
 - Implemented a real scipy least_squares constraint solver with Jacobian-rank DOF analysis, under/over/fully status, and per-constraint residuals.
@@ -15,8 +15,8 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; next po
 - Manufacturing drawing polish: outer sheet border, non-overlapping isometric + section layout, scale bar, centerlines, title block.
 
 ## Near-term plan
-1. Parametric transform that updates sketches.
-2. Rest machining / multi-setup CAM polish.
+1. Rest machining / multi-setup CAM polish.
+2. Optional manifold3d Boolean kernel.
 3. Continue small, tested increments on manufacturing helpers.
 
 ## Architecture reminders
@@ -26,4 +26,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; next po
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-20 (manufacturing drawing polish + assembly mates marked complete).
+Last updated: 2026-12-20 (parametric transform wired into gizmo).

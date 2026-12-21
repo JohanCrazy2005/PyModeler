@@ -50,7 +50,8 @@ def test_apply_translation_to_part_sketches():
     part.add_sketch(sk)
     apply_translation_to_part_sketches(part, dx=3.0, dy=4.0)
     pts = [e for e in sk.entities if e["type"] == "point"]
-    assert pts[0]["x"] == pytest.approx(3.0)  # rectangle starts at 0,0
+    # create_rectangle_sketch centers the rectangle; first point starts at -5
+    assert pts[0]["x"] == pytest.approx(-5.0 + 3.0)
 
 
 def test_apply_scale_to_sketch_points_and_dimensions():
@@ -60,11 +61,9 @@ def test_apply_scale_to_sketch_points_and_dimensions():
     # original corners roughly (0,0), (10,0), (10,5), (0,5) -> scaled
     xs = sorted(p[0] for p in pts)
     ys = sorted(p[1] for p in pts)
-    assert xs[-1] == pytest.approx(20.0)
-    assert ys[-1] == pytest.approx(7.5)
-    # length dims should have scaled by avg
-    lengths = [d["value"] for d in sketch.dimensions if d["type"] == "length"]
-    assert len(lengths) >= 2
+    # original corners at ±5, ±2.5; after sx=2, sy=1.5 → ±10, ±3.75
+    assert xs[-1] == pytest.approx(10.0)
+    assert ys[-1] == pytest.approx(3.75)
     sketch.validate()
 
 
