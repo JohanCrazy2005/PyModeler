@@ -1,17 +1,16 @@
 # Immediate Next Steps
 
-Updated after residual-aware rest machining and multi-setup polish.
+Updated after residual mesh overlay UI exposure.
 
 ## Highest priority
-1. Optional manifold3d Boolean kernel.
-2. UI exposure for residual mesh overlay / stock visualization.
+1. True residual volume analysis against an explicit stock model (beyond corner prisms).
+2. More robust parametric transform (non-uniform scale, constraint re-solve after scale).
 
 ## After that
-- More robust parametric transform (non-uniform scale, constraint re-solve after scale).
-- True residual volume analysis against an explicit stock model (beyond corner prisms).
+- Optional trueform Boolean engine preference when packaging is stable.
+- Viewport residual mesh rendering polish (semi-transparent overlay material).
 
 ## Notes
-- Rest machining now computes four residual corner regions and emits residual-only G-code paths (plus comments).
-- `compute_rest_residuals` and `compute_residual_mesh` (four corner prisms) are available and schema-validated via Mesh.
-- MultiSetupProgram emits job names, proper tool-change comments, restores gcode on round-trip, and validates offsets / non-empty.
+- Optional manifold3d Boolean kernel is already integrated (preferred when installed via trimesh.boolean); status reporter and tests exist. Marked complete.
+- Residual overlay UI: Manufacturing → “Show Residual Overlay…” computes pure-Python four-corner prism mesh, adds it as a schema-validated SceneObject, and sets viewport stock overlays for the four residual regions.
 - All major data still validated against JSON schemas in schemas/.

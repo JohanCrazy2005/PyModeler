@@ -11,7 +11,7 @@ from typing import Optional
 
 from PyQt6.QtWidgets import QApplication, QMainWindow, QMenuBar, QMessageBox, QWidget, QDockWidget, QDialog, QVBoxLayout, QFormLayout, QDoubleSpinBox, QTextEdit, QPushButton, QHBoxLayout, QLabel, QComboBox
 
-from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough_finish_pair
+from pymodeler.core.toolpath import ToolpathJob, MultiSetupProgram, create_rough_finish_pair, compute_residual_mesh
 from pymodeler.ui.toolpath_preview import show_toolpath_preview
 from pymodeler.ui.multi_setup_dialog import MultiSetupDialog
 from pymodeler.ui.branched_flat_pattern_dialog import BranchedFlatPatternDialog
@@ -266,6 +266,7 @@ class MainWindow(QMainWindow):
         mfg.addAction("Add Sample Flat Preview to Viewport", self.add_sample_flat_preview)
         mfg.addAction("Add Shaped Flat Preview to Viewport", self.add_shaped_flat_preview)
         mfg.addAction("Add Multi-Body Shaped Flat Previews to Viewport", self.add_multi_body_shaped_flat_previews)
+        mfg.addAction("Show Residual Overlay…", self.show_residual_overlay)
         mfg.addAction("Joinery Rules\u2026", self.show_joinery_rules)
         mfg.addAction("Export Shop Drawing\u2026", self.export_shop_drawing)
 
@@ -332,6 +333,75 @@ class MainWindow(QMainWindow):
             name="Sample Pocket",
         )
         show_toolpath_preview(job, parent=self, viewport=self.viewport)
+
+    def show_residual_overlay(self) -> None:
+        """Compute residual corner mesh for a sample rest-machining pocket and add it to the viewport.
+
+        Uses pure-Python prism approximation (always available). Also sets viewport stock overlays
+        for the four residual regions so they are visible even without a full mesh render path.
+        Schema-validates the resulting Mesh.
+        """
+        try:
+            # Sample rest-machining parameters (larger previous tool leaves corner residuals)
+            width, height, depth = 50.0, 30.0, 5.0
+            prev_dia, curr_dia = 10.0, 6.0
+            res = compute_residual_mesh(
+                width=width,
+                height=height,
+                depth=depth,
+                previous_tool_diameter=prev_dia,
+                current_tool_diameter=curr_dia,
+            )
+            mesh = res.get("mesh")
+            if mesh is None:
+                QMessageBox.information(
+                    self,
+                    "Residual Overlay",
+                    res.get("notes", "No residual to display."),
+                )
+                return
+
+            base_name = "ResidualOverlay"
+            name = base_name
+            i = 1
+            while self.scene.get_object(name) is not None:
+                name = f"{base_name}_{i}"
+                i += 1
+            obj = SceneObject(name=name, mesh=mesh)
+            self.scene.add_object(obj)
+            self.scene.select(obj, clear=True)
+            self.scene.validate()
+
+            # Also expose the four corner boxes as stock overlays for immediate visual feedback
+            if hasattr(self.viewport, "set_stock_overlays"):
+                boxes = []
+                side = res.get("residual_area", 0) ** 0.5 / 2.0  # rough; better from regions
+                # Use centers from a quick recompute of regions
+                from pymodeler.core.toolpath import compute_rest_residuals
+                residuals = compute_rest_residuals(width, height, prev_dia, curr_dia)
+                for region in residuals.get("regions", []):
+                    cx, cy = region["center"]
+                    half = region["side"] / 2.0
+                    # stock box: (ox, oy, zt, w, h, d)
+                    boxes.append((cx - half, cy - half, 0.0, region["side"], region["side"], depth))
+                if boxes:
+                    self.viewport.set_stock_overlays(boxes)
+
+            notes = res.get("notes", "")
+            vol = res.get("volume_estimate", 0.0)
+            QMessageBox.information(
+                self,
+                "Residual Overlay Added",
+                f"Added residual corner mesh '{name}' to the viewport.\n"
+                f"{notes}\n"
+                f"Estimated residual volume: {vol:.2f}\n"
+                f"Vertices: {len(mesh.vertices)}  Faces: {len(mesh.faces)}\n"
+                f"Stock overlays also updated for the four corners.",
+            )
+            if hasattr(self.viewport, "update"):
+                self.viewport.update()
+        except Exception as exc:
+            QMessageBox.critical(self, "Residual Overlay Error", str(exc))
 
     def show_multi_setup(self) -> None:
         dlg = MultiSetupDialog(self)

@@ -44,4 +44,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Improved profile extraction for extrude/revolve (circles, arcs, nested holes)
 
 ## Immediate next
-See NEXT_STEPS.md (rest machining residual regions complete; next: optional manifold3d Boolean kernel).
+See NEXT_STEPS.md (residual overlay UI complete; next: true residual volume analysis against explicit stock).
