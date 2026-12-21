@@ -45,4 +45,5 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] True residual volume analysis against an explicit stock model (Boolean cut + AABB fallback)
 
 ## Immediate next
-See NEXT_STEPS.md (viewport residual overlay polish complete; next: deeper residual integration into toolpaths).
+See NEXT_STEPS.md (deeper residual integration into toolpaths complete; next: optional trueform packaging polish / viewport materials).
+

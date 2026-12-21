@@ -3,9 +3,10 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, and viewport residual overlay polish complete; next deeper residual integration into toolpaths.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, and deeper residual-to-toolpath integration complete; next optional trueform packaging / viewport materials.
 
 ## Recently completed
+- Deeper residual volume integration into rest-machining toolpaths: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` so `ToolpathJob.generate()` prefers Boolean residual body AABBs when available.
 - Viewport residual mesh rendering polish: semi-transparent overlay material (color + alpha) stored on ViewportWidget and applied by the residual overlay action.
 - Robust parametric transform: non-uniform scale of unlocked sketch entities + automatic constraint re-solve via `sketch.solve()`.
 - True residual volume analysis against explicit stock: `create_stock_box` + `compute_residual_against_stock` (Boolean cut with AABB fallback).
@@ -18,8 +19,8 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Deeper residual volume use in rest-machining toolpaths.
-2. Continue small, tested increments on manufacturing helpers.
+1. Optional trueform Boolean engine preference / packaging polish.
+2. Continue small, tested increments on manufacturing helpers and viewport materials.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -28,4 +29,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-21 (viewport residual overlay polish).
+Last updated: 2026-12-21 (deeper residual-to-toolpath integration).

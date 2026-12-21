@@ -131,6 +131,8 @@ from .joinery import (
 from .toolpath import (
     create_stock_box,
     compute_residual_against_stock,
+    extract_clearing_regions_from_mesh,
+    attach_boolean_residual,
     MultiSetupProgram,
     validate_multi_setup_data,
     ToolpathJob,
@@ -259,6 +261,8 @@ __all__ = [
     "create_rough_finish_pair",
     "create_stock_box",
     "compute_residual_against_stock",
+    "extract_clearing_regions_from_mesh",
+    "attach_boolean_residual",
     "MultiSetupProgram",
     "validate_multi_setup_data",
 ]

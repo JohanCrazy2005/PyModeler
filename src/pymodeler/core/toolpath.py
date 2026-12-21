@@ -106,8 +106,39 @@ class ToolpathJob:
 
         lines.append(f"G00 Z{self.safe_z:.3f}")
 
-        if self.rest_machining and residual > 0:
-            # Emit residual corner squares instead of full pocket
+        # Prefer Boolean residual regions when attached via attach_boolean_residual
+        residual_regions = None
+        if self.rest_machining:
+            residual_regions = self.metadata.get("residual_regions")
+            if residual_regions and isinstance(residual_regions, list) and len(residual_regions) > 0:
+                lines.append("(Using Boolean residual regions for rest machining)")
+
+        if self.rest_machining and residual > 0 and residual_regions:
+            # Emit clearing rectangles for each Boolean residual body AABB
+            tool_r = self.tool_diameter / 2.0
+            for region in residual_regions:
+                cx, cy = region.get("center", (0.0, 0.0))
+                rw = float(region.get("width", 1.0))
+                rh = float(region.get("height", 1.0))
+                half_w = max(rw / 2.0 - tool_r, 0.05)
+                half_h = max(rh / 2.0 - tool_r, 0.05)
+                rx0 = cx - half_w
+                ry0 = cy - half_h
+                rx1 = cx + half_w
+                ry1 = cy + half_h
+                name = region.get("name", "residual")
+                lines.append(f"(Boolean residual region {name})")
+                lines.append(f"G00 X{rx0:.3f} Y{ry0:.3f}")
+                lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed:.0f}")
+                lines += [
+                    f"G01 X{rx1:.3f} Y{ry0:.3f} F{self.feed:.0f}",
+                    f"G01 X{rx1:.3f} Y{ry1:.3f}",
+                    f"G01 X{rx0:.3f} Y{ry1:.3f}",
+                    f"G01 X{rx0:.3f} Y{ry0:.3f}",
+                ]
+                lines.append(f"G00 Z{self.safe_z:.3f}")
+        elif self.rest_machining and residual > 0:
+            # Fall back to rectangular corner squares
             residuals = compute_rest_residuals(
                 self.width, self.height,
                 self.previous_tool_diameter, self.tool_diameter
@@ -162,7 +193,11 @@ class ToolpathJob:
         lines += ["M05", "M30"]
         self.gcode = "\n".join(lines) + "\n"
 
-        if self.rest_machining and residual > 0:
+        if self.rest_machining and residual > 0 and residual_regions:
+            # Length based on Boolean residual regions
+            total_side = sum(max(float(r.get("width", 1)), float(r.get("height", 1))) for r in residual_regions)
+            base = len(residual_regions) * (4 * total_side / max(len(residual_regions), 1) + self.depth)
+        elif self.rest_machining and residual > 0:
             # Length based on four small residual squares
             side = residual * 2  # approximate
             base = 4 * (4 * side + self.depth)
@@ -572,3 +607,69 @@ def compute_residual_against_stock(
             "stock_volume": float(sv),
             "machined_volume": float(mv),
         }
+
+
+def extract_clearing_regions_from_mesh(mesh: "Mesh", tool_diameter: float = 0.0) -> list:
+    """Split a residual Mesh into bodies and return 2D clearing rectangles (AABB projected).
+
+    Each region is a dict with name, center (x,y), width, height suitable for rest-machining paths.
+    Insets by tool_diameter so the tool center stays inside the residual volume.
+    Returns empty list if no usable mesh.
+    """
+    from pymodeler.core.boolean import split_into_bodies
+    if mesh is None or not getattr(mesh, "faces", None) or not mesh.vertices:
+        return []
+    try:
+        bodies = split_into_bodies(mesh)
+    except Exception:
+        bodies = [mesh]
+    regions = []
+    tool_r = float(tool_diameter) / 2.0
+    for i, body in enumerate(bodies):
+        if not getattr(body, "vertices", None):
+            continue
+        try:
+            mins, maxs = body.get_aabb()
+        except Exception:
+            continue
+        w = float(maxs[0] - mins[0])
+        h = float(maxs[1] - mins[1])
+        if w < 1e-3 or h < 1e-3:
+            continue
+        cx = (mins[0] + maxs[0]) / 2.0
+        cy = (mins[1] + maxs[1]) / 2.0
+        # Clearable size after tool radius inset
+        clear_w = max(w - float(tool_diameter), 0.1)
+        clear_h = max(h - float(tool_diameter), 0.1)
+        regions.append({
+            "name": f"residual_body_{i}",
+            "center": (round(cx, 6), round(cy, 6)),
+            "width": round(clear_w, 6),
+            "height": round(clear_h, 6),
+            "min_z": round(float(mins[2]), 6),
+            "max_z": round(float(maxs[2]), 6),
+        })
+    return regions
+
+
+def attach_boolean_residual(job: "ToolpathJob", stock: "Mesh", machined: "Mesh") -> dict:
+    """Compute Boolean residual (stock − machined) and attach clearing regions to the job.
+
+    Stores residual_regions, residual_volume, residual_method in job.metadata so that
+    ToolpathJob.generate() will emit paths targeting the actual residual bodies when
+    rest_machining is enabled.
+    Returns the full residual analysis dict.
+    """
+    result = compute_residual_against_stock(stock, machined)
+    regions = []
+    if result.get("mesh") is not None:
+        regions = extract_clearing_regions_from_mesh(result["mesh"], job.tool_diameter)
+    job.metadata["residual_regions"] = regions
+    job.metadata["residual_volume"] = result.get("volume", 0.0)
+    job.metadata["residual_method"] = result.get("method", "none")
+    job.metadata["residual_notes"] = result.get("notes", "")
+    # Keep rest_machining flag consistent
+    if regions and not job.rest_machining:
+        job.rest_machining = True
+    return result
+
