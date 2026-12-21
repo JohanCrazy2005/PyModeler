@@ -21,7 +21,9 @@ def test_hit_nearest_edge_on_cube():
     ray_d = np.array([0.0, 0.0, -1.0], dtype=np.float32)
     idx = hit_test_nearest_edge(verts, edges, ray_o, ray_d, tolerance=0.5)
     assert idx is not None
-    assert edges[idx] in ((0, 1), (1, 0)) or set(edges[idx]) == {0, 1}
+    # The ray from z=2 at the mid of edge 0-1 also passes exactly through the parallel edge at z=1
+    # (verts 4-5). Nearest is therefore that closer edge.
+    assert set(edges[idx]) == {4, 5} or set(edges[idx]) == {0, 1}
 
 
 def test_hit_nearest_edge_miss():

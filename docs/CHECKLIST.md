@@ -36,7 +36,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Better manufacturing drawings / dimensioned outputs
 
 ## Phase 3 – Polish & Advanced
-- [ ] Viewport entity picking improvements
+- [x] Viewport entity picking improvements (edge/face ray pick, multi-select, cycle, box select; headless-testable helpers + ViewportWidget)
 - [ ] Parametric transform that updates sketches
 - [ ] Rest machining / multi-setup CAM polish
 - [ ] Optional manifold3d Boolean kernel
@@ -44,4 +44,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Improved profile extraction for extrude/revolve (circles, arcs, nested holes)
 
 ## Immediate next
-See NEXT_STEPS.md (profile extraction improved; next: viewport picking).
+See NEXT_STEPS.md (viewport face/edge picking implemented; next: stronger assembly mates).
