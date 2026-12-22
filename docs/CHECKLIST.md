@@ -1,1 +1,49 @@
-PLACEHOLDER
+# PyModeler Checklist
+
+Living status of implementation against the CAD/CAM goal (see GOAL.md and research/feature-inventory.md).
+
+## Phase 0 – Foundation
+- [x] Project skeleton, PyQt6 shell, JSON schemas for Mesh/Scene
+- [x] Mesh primitives + validation
+- [x] Scene / transforms / undo stack
+- [x] Viewport (moderngl) + camera
+- [x] CI (pytest + offscreen Qt)
+- [x] Parameters / ParameterStore
+- [x] Sketch data model + schema (point, line, circle, arc, constraints, dimensions)
+- [x] Feature history / timeline data model
+- [x] Part, Assembly, Configurations schemas + models
+- [x] Cut list, BOM, materials, nesting stubs
+- [x] Sheet metal, joinery, toolpath / G-code stubs
+- [x] DXF / STEP export stubs
+
+## Phase 1 – Parametric Core (Sketch + Features)
+- [x] Sketch entity builders + serialization
+- [x] Basic constraint types in schema (horizontal, vertical, coincident, parallel, perpendicular, equal, equal_radius, tangent, midpoint, collinear, concentric, …)
+- [x] Lightweight 2D constraint solver (scipy least_squares) — horizontal, vertical, coincident, parallel, perpendicular, equal length, midpoint, collinear, concentric, equal_radius, tangent (line-circle + circle-circle external/internal), equal_distance, symmetric, offset + driving length/radius/distance/angle dimensions + arc endpoint coincidence
+- [x] DOF analysis / under-over-constrained feedback (Jacobian rank)
+- [x] Sketch editor UI improvements (constraints toolbar, dimensioning, visual badges + Solve button/status)
+- [x] Extrude / Revolve / Hole / Fillet / Chamfer / Shell / Sweep / Loft / Pattern features (mesh-based)
+- [x] Feature tree UI + rollback
+
+## Phase 2 – Assemblies & Manufacturing
+- [x] Assembly + basic mates
+- [x] Cut list / BOM generation
+- [x] Nesting job + preview
+- [x] Sheet metal rules + flat pattern
+- [x] Joinery rules library
+- [x] Toolpath generation + G-code export stubs
+- [x] Improved assembly mates (fastened, planar, cylindrical — 0/1/2/3-DOF solver with projection)
+- [x] Better manufacturing drawings / dimensioned outputs (sheet border, non-overlapping iso/section layout, scale bar, centerlines, title block)
+
+## Phase 3 – Polish & Advanced
+- [x] Viewport entity picking improvements (edge/face ray pick, multi-select, cycle, box select; headless-testable helpers + ViewportWidget)
+- [x] Parametric transform that updates sketches
+- [x] Rest machining / multi-setup CAM polish
+- [x] Optional manifold3d Boolean kernel
+- [x] Real-time sketch solving feedback in UI (explicit Solve button + live drag solving + residual coloring)
+- [x] Improved profile extraction for extrude/revolve (circles, arcs, nested holes)
+- [x] True residual volume analysis against an explicit stock model (Boolean cut + AABB fallback)
+
+## Immediate next
+See NEXT_STEPS.md (residual overlay materials fully wired into draw path; trueform packaging polish complete; next: selection highlighting on draw path / non-rect residual).
+
