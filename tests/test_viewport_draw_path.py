@@ -41,3 +41,27 @@ def test_draw_batches_consume_materials_and_residuals():
     # paintGL must not raise without a GL context
     vp.paintGL()
     vp.initializeGL()  # no-op / safe when no context
+
+
+def test_residual_scene_object_gets_material_for_draw_path():
+    """Mirrors MainWindow residual action: overlay + object_material both set."""
+    vp = ViewportWidget()
+    residual = compute_residual_mesh(50.0, 30.0, 5.0, 10.0, 6.0)
+    mesh = residual["mesh"]
+    assert mesh is not None
+    name = "ResidualOverlay"
+    scene = _DummyScene([_DummyObj(name, mesh)])
+    vp.set_scene(scene)
+    color = (1.0, 0.2, 0.2)
+    alpha = 0.35
+    vp.set_residual_overlay(mesh, color=color, alpha=alpha, name=name)
+    vp.set_object_material(name, color=color, alpha=alpha, name="Residual")
+
+    summary = vp.get_draw_batch_summary()
+    solid = next(b for b in summary if b["kind"] == "solid")
+    overlay = next(b for b in summary if b["kind"] == "overlay")
+    assert solid["name"] == name
+    assert abs(solid["color"][0] - 1.0) < 1e-6
+    assert solid["alpha"] == alpha
+    assert overlay["name"] == name
+    assert overlay["alpha"] == alpha

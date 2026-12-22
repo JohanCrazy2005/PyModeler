@@ -3,11 +3,11 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, deeper residual-to-toolpath integration, viewport material assignment, and residual overlay material wiring into the draw path complete; next selection highlighting / non-rect residual.
+Phase 3 polish: trueform packaging / preferred-engine reporting and residual+material draw-path UI wiring are done; next is basic lighting / selection highlighting on the triangle draw path.
 
 ## Recently completed
-- Residual overlay UI fully wires the mesh draw path: Show Residual Overlay action now also calls set_object_material so both the residual overlay batch and the material-colored object batch are produced by _collect_draw_batches. Fixed MainWindow geometry-kernel status import.
-- Trueform Boolean packaging polish: optional-dependencies.booleans extra in pyproject.toml, requirements.txt notes, get_geometry_kernel_status prefers trueform in recommended_action.
+- Trueform packaging polish: preferred_boolean_engine + preferred_engine in kernel status; optional [boolean] extra.
+- Residual overlay action wires set_object_material into the mesh draw path; View → Assign Material presets.
 - Full mesh draw path: ViewportWidget.paintGL / initializeGL / _draw_lines + headless `_collect_draw_batches` / `get_draw_batch_summary` that consume object_materials and residual overlays (simple shaded triangles + alpha).
 - Viewport material assignment: hex_to_rgb + ViewportMaterial + set_object_material so schema Material colors and explicit RGB/alpha can be attached to scene objects (headless-safe).
 - Deeper residual volume integration into rest-machining toolpaths: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` so `ToolpathJob.generate()` prefers Boolean residual body AABBs when available.
@@ -23,8 +23,8 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Selection highlighting / face-edge tint on the triangle draw path.
-2. Optional non-rectangular residual mesh via profile offset.
+1. Basic lighting / selection highlighting on the new triangle draw path.
+2. Small manufacturing polish (non-rect residual profile offset if desired).
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -33,4 +33,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-21 (residual overlay material wiring + trueform packaging).
+Last updated: 2026-12-22 (trueform polish + residual/material UI wiring).
