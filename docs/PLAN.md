@@ -3,9 +3,10 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, deeper residual-to-toolpath integration, and viewport material assignment complete; next full mesh draw path with materials / optional trueform packaging.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, deeper residual-to-toolpath integration, and viewport material assignment complete; next optional trueform packaging / wire the mesh draw path into residual overlay UI.
 
 ## Recently completed
+- Full mesh draw path: ViewportWidget.paintGL / initializeGL / _draw_lines + headless `_collect_draw_batches` / `get_draw_batch_summary` that consume object_materials and residual overlays (simple shaded triangles + alpha).
 - Viewport material assignment: hex_to_rgb + ViewportMaterial + set_object_material so schema Material colors and explicit RGB/alpha can be attached to scene objects (headless-safe).
 - Deeper residual volume integration into rest-machining toolpaths: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` so `ToolpathJob.generate()` prefers Boolean residual body AABBs when available.
 - Viewport residual mesh rendering polish: semi-transparent overlay material (color + alpha) stored on ViewportWidget and applied by the residual overlay action.
@@ -30,4 +31,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-21 (viewport material assignment).
+Last updated: 2026-12-21 (full mesh draw path).

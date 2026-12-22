@@ -108,7 +108,11 @@ class ViewportWidget(_viewport_base()):  # type: ignore
         self.toolpath_segments_3d: List[List[Tuple[float, float, float]]] = []
         self.residual_boxes: List = []
         self.residual_overlays: List[Dict[str, Any]] = []
+        self.object_materials: Dict[str, Any] = {}
         self.gizmo_mode: str = "translate"
+        self.ctx = None  # moderngl context when available
+        self._prog = None
+        self._line_prog = None
         self._scene: Optional[Any] = None
         self.selection_mode: str = "object"
         self.selected_edges: Dict[str, set] = {}
@@ -480,8 +484,296 @@ class ViewportWidget(_viewport_base()):  # type: ignore
         mats = getattr(self, "object_materials", {})
         return {k: v.to_dict() for k, v in mats.items()}
 
-        if hasattr(self, "update"):
-            self.update()
+
+    # ------------------------------------------------------------------
+    # Mesh draw path (materials + residual overlays)
+    # ------------------------------------------------------------------
+
+    def _triangulate_face(self, face: Sequence[int]) -> List[Tuple[int, int, int]]:
+        """Fan-triangulate a polygon face (assumes convex or simple)."""
+        if len(face) < 3:
+            return []
+        if len(face) == 3:
+            return [(int(face[0]), int(face[1]), int(face[2]))]
+        tris = []
+        a = int(face[0])
+        for i in range(1, len(face) - 1):
+            tris.append((a, int(face[i]), int(face[i + 1])))
+        return tris
+
+    def _face_normal(self, verts: np.ndarray, tri: Tuple[int, int, int]) -> np.ndarray:
+        a, b, c = verts[tri[0]], verts[tri[1]], verts[tri[2]]
+        n = np.cross(b - a, c - a)
+        ln = float(np.linalg.norm(n))
+        if ln < 1e-12:
+            return np.array([0.0, 0.0, 1.0], dtype=np.float32)
+        return (n / ln).astype(np.float32)
+
+    def _collect_draw_batches(self) -> List[Dict[str, Any]]:
+        """Build headless-safe draw batches for scene meshes and residual overlays.
+
+        Each batch has: name, kind ("solid"|"overlay"), color, alpha, triangles (Nx3x3 verts), normals (Nx3).
+        Consumes object_materials (by object name) and residual_overlays.
+        """
+        batches: List[Dict[str, Any]] = []
+        default_mat = ViewportMaterial()
+
+        # Scene objects
+        scene = getattr(self, "_scene", None)
+        objects = getattr(scene, "objects", None) or []
+        for obj in objects:
+            mesh = getattr(obj, "mesh", None)
+            if mesh is None or not getattr(mesh, "vertices", None) or not getattr(mesh, "faces", None):
+                continue
+            name = getattr(obj, "name", "obj")
+            vm = self.object_materials.get(name, default_mat)
+            color = vm.color if hasattr(vm, "color") else (0.7, 0.7, 0.75)
+            alpha = vm.alpha if hasattr(vm, "alpha") else 1.0
+            verts = np.asarray(mesh.vertices, dtype=np.float32)
+            if hasattr(obj, "transform") and hasattr(obj.transform, "transform_points"):
+                try:
+                    verts = np.asarray(obj.transform.transform_points(verts), dtype=np.float32)
+                except Exception:
+                    pass
+            tris_list = []
+            norms_list = []
+            for face in mesh.faces:
+                for tri in self._triangulate_face(face):
+                    if max(tri) >= len(verts):
+                        continue
+                    n = self._face_normal(verts, tri)
+                    tris_list.append(verts[list(tri)])
+                    norms_list.append(n)
+            if not tris_list:
+                continue
+            batches.append({
+                "name": name,
+                "kind": "solid",
+                "color": color,
+                "alpha": float(alpha),
+                "triangles": np.asarray(tris_list, dtype=np.float32),
+                "normals": np.asarray(norms_list, dtype=np.float32),
+            })
+
+        # Residual overlays (semi-transparent)
+        for entry in getattr(self, "residual_overlays", []) or []:
+            mesh = entry.get("mesh")
+            if mesh is None or not getattr(mesh, "vertices", None) or not getattr(mesh, "faces", None):
+                continue
+            verts = np.asarray(mesh.vertices, dtype=np.float32)
+            tris_list = []
+            norms_list = []
+            for face in mesh.faces:
+                for tri in self._triangulate_face(face):
+                    if max(tri) >= len(verts):
+                        continue
+                    n = self._face_normal(verts, tri)
+                    tris_list.append(verts[list(tri)])
+                    norms_list.append(n)
+            if not tris_list:
+                continue
+            batches.append({
+                "name": entry.get("name", "Residual"),
+                "kind": "overlay",
+                "color": entry.get("color", (1.0, 0.25, 0.25)),
+                "alpha": float(entry.get("alpha", 0.4)),
+                "triangles": np.asarray(tris_list, dtype=np.float32),
+                "normals": np.asarray(norms_list, dtype=np.float32),
+            })
+        return batches
+
+    def get_draw_batch_summary(self) -> List[Dict[str, Any]]:
+        """Headless-safe summary of what paintGL would draw (for tests)."""
+        out = []
+        for b in self._collect_draw_batches():
+            out.append({
+                "name": b["name"],
+                "kind": b["kind"],
+                "color": b["color"],
+                "alpha": b["alpha"],
+                "triangle_count": int(len(b["triangles"])),
+            })
+        return out
+
+    def initializeGL(self) -> None:
+        """Create moderngl context and simple programs when a GL context exists."""
+        if not HAS_MGL:
+            return
+        try:
+            self.ctx = moderngl.create_context()
+            self.ctx.enable(moderngl.DEPTH_TEST)
+            self.ctx.enable(moderngl.BLEND)
+            self.ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+            # Simple Lambert-ish triangle program (position + normal + color)
+            self._prog = self.ctx.program(
+                vertex_shader="""
+                #version 330
+                in vec3 in_pos;
+                in vec3 in_normal;
+                in vec3 in_color;
+                in float in_alpha;
+                uniform mat4 mvp;
+                out vec3 v_normal;
+                out vec3 v_color;
+                out float v_alpha;
+                void main() {
+                    gl_Position = mvp * vec4(in_pos, 1.0);
+                    v_normal = in_normal;
+                    v_color = in_color;
+                    v_alpha = in_alpha;
+                }
+                """,
+                fragment_shader="""
+                #version 330
+                in vec3 v_normal;
+                in vec3 v_color;
+                in float v_alpha;
+                out vec4 fragColor;
+                void main() {
+                    vec3 L = normalize(vec3(0.4, 0.8, 0.5));
+                    float ndotl = max(dot(normalize(v_normal), L), 0.15);
+                    fragColor = vec4(v_color * ndotl, v_alpha);
+                }
+                """,
+            )
+            self._line_prog = self.ctx.program(
+                vertex_shader="""
+                #version 330
+                in vec3 in_pos;
+                uniform mat4 mvp;
+                void main() { gl_Position = mvp * vec4(in_pos, 1.0); }
+                """,
+                fragment_shader="""
+                #version 330
+                uniform vec3 color;
+                out vec4 fragColor;
+                void main() { fragColor = vec4(color, 1.0); }
+                """,
+            )
+        except Exception:
+            self.ctx = None
+            self._prog = None
+            self._line_prog = None
+
+    def resizeGL(self, w: int, h: int) -> None:
+        if self.ctx is not None:
+            try:
+                self.ctx.viewport = (0, 0, max(1, w), max(1, h))
+            except Exception:
+                pass
+
+    def _look_at_mvp(self) -> np.ndarray:
+        """Simple perspective MVP from the orbit camera (headless-safe math)."""
+        eye = self.camera.get_eye()
+        target = self.camera.target
+        up = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+        f = target - eye
+        fn = np.linalg.norm(f)
+        if fn < 1e-8:
+            f = np.array([0.0, 0.0, -1.0], dtype=np.float32)
+        else:
+            f = f / fn
+        s = np.cross(f, up)
+        sn = np.linalg.norm(s)
+        if sn < 1e-8:
+            s = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+        else:
+            s = s / sn
+        u = np.cross(s, f)
+        # view
+        view = np.eye(4, dtype=np.float32)
+        view[0, :3] = s
+        view[1, :3] = u
+        view[2, :3] = -f
+        view[0, 3] = -np.dot(s, eye)
+        view[1, 3] = -np.dot(u, eye)
+        view[2, 3] = np.dot(f, eye)
+        # perspective
+        aspect = 1.0
+        try:
+            ww = float(self.width()) if hasattr(self, "width") else 800.0
+            hh = float(self.height()) if hasattr(self, "height") else 600.0
+            if hh > 0:
+                aspect = ww / hh
+        except Exception:
+            pass
+        fov = math.radians(45.0)
+        n, far = 0.1, 10000.0
+        f_ = 1.0 / math.tan(fov / 2.0)
+        proj = np.zeros((4, 4), dtype=np.float32)
+        proj[0, 0] = f_ / aspect
+        proj[1, 1] = f_
+        proj[2, 2] = (far + n) / (n - far)
+        proj[2, 3] = (2 * far * n) / (n - far)
+        proj[3, 2] = -1.0
+        return proj @ view
+
+    def _draw_lines(self, segments: List, color: Tuple[float, float, float] = (0.2, 0.8, 0.2)) -> None:
+        """Draw line segments (toolpaths / stock edges). No-op without context."""
+        if self.ctx is None or self._line_prog is None or not segments:
+            return
+        try:
+            pts = []
+            for seg in segments:
+                for i in range(len(seg) - 1):
+                    pts.extend(seg[i])
+                    pts.extend(seg[i + 1])
+            if not pts:
+                return
+            data = np.asarray(pts, dtype=np.float32)
+            vbo = self.ctx.buffer(data.tobytes())
+            vao = self.ctx.vertex_array(self._line_prog, [(vbo, "3f", "in_pos")])
+            self._line_prog["mvp"].write(self._look_at_mvp().T.tobytes())
+            self._line_prog["color"].value = color
+            vao.render(moderngl.LINES)
+            vao.release()
+            vbo.release()
+        except Exception:
+            pass
+
+    def paintGL(self) -> None:
+        """Full mesh draw path: scene objects with materials + residual overlays.
+
+        Headless-safe: returns immediately when no moderngl context is available.
+        When a context exists, draws simple shaded triangles with per-object
+        color/alpha and semi-transparent residual overlays.
+        """
+        if self.ctx is None or self._prog is None:
+            return
+        try:
+            self.ctx.clear(0.12, 0.13, 0.15, 1.0)
+            mvp = self._look_at_mvp()
+            self._prog["mvp"].write(mvp.T.tobytes())
+
+            batches = self._collect_draw_batches()
+            for batch in batches:
+                tris = batch["triangles"]  # (N, 3, 3)
+                norms = batch["normals"]   # (N, 3)
+                if len(tris) == 0:
+                    continue
+                n_verts = len(tris) * 3
+                positions = tris.reshape(-1, 3)
+                # expand normals per vertex
+                normals = np.repeat(norms, 3, axis=0)
+                col = np.asarray(batch["color"], dtype=np.float32)
+                colors = np.tile(col, (n_verts, 1))
+                alphas = np.full((n_verts, 1), batch["alpha"], dtype=np.float32)
+                interleaved = np.hstack([positions, normals, colors, alphas]).astype(np.float32)
+                vbo = self.ctx.buffer(interleaved.tobytes())
+                vao = self.ctx.vertex_array(
+                    self._prog,
+                    [(vbo, "3f 3f 3f 1f", "in_pos", "in_normal", "in_color", "in_alpha")],
+                )
+                vao.render(moderngl.TRIANGLES)
+                vao.release()
+                vbo.release()
+
+            # Overlays (toolpaths as lines)
+            if self.toolpath_segments_3d:
+                self._draw_lines(self.toolpath_segments_3d, (0.2, 0.9, 0.3))
+        except Exception:
+            # Never break the main branch on GL errors
+            pass
 
 
 def hex_to_rgb(hex_color: str) -> Tuple[float, float, float]:
