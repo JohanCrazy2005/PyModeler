@@ -673,3 +673,150 @@ def attach_boolean_residual(job: "ToolpathJob", stock: "Mesh", machined: "Mesh")
         job.rest_machining = True
     return result
 
+
+
+def _offset_polygon_inward(points: list, distance: float) -> list:
+    """Simple inward offset for a closed polygon (works well for convex shapes).
+
+    Returns a new list of [x, y] points. Uses angle bisectors scaled by distance.
+    Falls back to a uniform shrink toward centroid if bisector math is unstable.
+    """
+    import math
+    n = len(points)
+    if n < 3 or distance <= 0:
+        return list(points)
+
+    # Signed area to determine orientation (positive = CCW)
+    area2 = 0.0
+    for i in range(n):
+        x1, y1 = points[i]
+        x2, y2 = points[(i + 1) % n]
+        area2 += x1 * y2 - x2 * y1
+    is_ccw = area2 > 0
+
+    offset_pts = []
+    for i in range(n):
+        prev = points[(i - 1) % n]
+        curr = points[i]
+        nxt = points[(i + 1) % n]
+
+        # Edge vectors
+        v1x, v1y = curr[0] - prev[0], curr[1] - prev[1]
+        v2x, v2y = nxt[0] - curr[0], nxt[1] - curr[1]
+        len1 = math.hypot(v1x, v1y) or 1.0
+        len2 = math.hypot(v2x, v2y) or 1.0
+        v1x, v1y = v1x / len1, v1y / len1
+        v2x, v2y = v2x / len2, v2y / len2
+
+        # Inward normals (rotate 90 degrees)
+        if is_ccw:
+            n1x, n1y = -v1y, v1x
+            n2x, n2y = -v2y, v2x
+        else:
+            n1x, n1y = v1y, -v1x
+            n2x, n2y = v2y, -v2x
+
+        # Bisector
+        bx, by = n1x + n2x, n1y + n2y
+        blen = math.hypot(bx, by) or 1.0
+        bx, by = bx / blen, by / blen
+
+        # Scale so the perpendicular distance is approximately `distance`
+        # (for 90° corners this is exact after correction; good enough for residual viz)
+        cos_half = abs(n1x * bx + n1y * by) or 1.0
+        scale = distance / max(cos_half, 0.2)
+        offset_pts.append([curr[0] + bx * scale, curr[1] + by * scale])
+
+    return offset_pts
+
+
+def compute_nonrect_residual_mesh(
+    profile_points: list,
+    depth: float,
+    previous_tool_diameter: float,
+    current_tool_diameter: float = 0.0,
+) -> dict:
+    """Build a residual mesh for a non-rectangular profile by inward offset + extrusion.
+
+    The residual distance is (previous_tool_diameter - current_tool_diameter) / 2.
+    Offsets the closed profile inward and extrudes a prism of the given depth.
+    Method is "pure_offset_prisms" (Boolean stock-minus-swept is reserved for a later
+    trueform/manifold path).
+
+    Returns dict with mesh (or None), method, offset_profile, residual_area, notes.
+    """
+    from pymodeler.core.mesh import Mesh
+
+    pts = [[float(p[0]), float(p[1])] for p in (profile_points or [])]
+    if len(pts) < 3:
+        return {
+            "mesh": None,
+            "method": "none",
+            "offset_profile": [],
+            "residual_area": 0.0,
+            "notes": "Profile needs at least 3 points for non-rect residual",
+        }
+
+    prev = float(previous_tool_diameter)
+    curr = float(current_tool_diameter)
+    if prev <= curr or prev <= 0:
+        return {
+            "mesh": None,
+            "method": "none",
+            "offset_profile": list(pts),
+            "residual_area": 0.0,
+            "notes": "No residual – previous tool not larger than current",
+        }
+
+    offset_dist = (prev - curr) / 2.0
+    offset_profile = _offset_polygon_inward(pts, offset_dist)
+
+    # Rough area of residual band (original area - offset area); use shoelace
+    def _shoelace(poly):
+        a = 0.0
+        m = len(poly)
+        for i in range(m):
+            x1, y1 = poly[i]
+            x2, y2 = poly[(i + 1) % m]
+            a += x1 * y2 - x2 * y1
+        return abs(a) * 0.5
+
+    residual_area = max(0.0, _shoelace(pts) - _shoelace(offset_profile))
+    if residual_area < 1e-4:
+        residual_area = offset_dist * sum(
+            math.hypot(pts[(i+1)%len(pts)][0] - pts[i][0],
+                       pts[(i+1)%len(pts)][1] - pts[i][1])
+            for i in range(len(pts))
+        )
+
+    # Extrude offset profile into a prism (bottom + top + sides)
+    n = len(offset_profile)
+    verts = []
+    for z in (0.0, float(depth)):
+        for p in offset_profile:
+            verts.append([p[0], p[1], z])
+
+    faces = []
+    # bottom (0..n-1) and top (n..2n-1)
+    if n >= 3:
+        # fan from first vertex for simplicity (valid for convex)
+        for i in range(1, n - 1):
+            faces.append([0, i, i + 1])                 # bottom
+            faces.append([n, n + i + 1, n + i])         # top (reversed)
+        # sides
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append([i, j, n + j, n + i])
+
+    mesh = Mesh(vertices=verts, faces=faces, name="NonRectResidual")
+    notes = (
+        f"Profile offset residual prism (offset {offset_dist:.3f} from Ø{prev:.2f}→Ø{curr:.2f})"
+    )
+    return {
+        "mesh": mesh,
+        "method": "pure_offset_prisms",
+        "offset_profile": offset_profile,
+        "residual_area": residual_area,
+        "notes": notes,
+        "volume_estimate": residual_area * float(depth),
+    }

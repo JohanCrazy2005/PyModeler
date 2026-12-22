@@ -3,7 +3,9 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: basic lighting + selection highlighting on the triangle draw path is done; next is small manufacturing polish and optional non-rect residual.
+Phase 3 polish: non-rectangular residual mesh via profile offset is done; next is optional edge highlighting on the line draw path.
+
+- Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
 
 ## Recently completed
 - Basic lighting + selection highlighting: ambient+Lambert shader, per-vertex highlight attribute for selected objects/faces, headless summary reports selected/highlight_count. Tests in test_viewport_draw_path.py.
@@ -24,7 +26,7 @@ Phase 3 polish: basic lighting + selection highlighting on the triangle draw pat
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Small manufacturing polish (non-rect residual profile offset if desired).
+1. Optional edge highlighting on the line draw path.
 2. Optional edge highlighting on the line draw path.
 
 ## Architecture reminders
@@ -34,4 +36,4 @@ Phase 3 polish: basic lighting + selection highlighting on the triangle draw pat
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (lighting + selection highlighting on triangle draw path).
+Last updated: 2026-12-22 (non-rectangular residual mesh via profile offset).

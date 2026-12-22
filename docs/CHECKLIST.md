@@ -47,6 +47,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Trueform preference reporting + packaging polish (optional extras)
 - [x] Wire residual overlay action + object material assignment UI into draw path
 - [x] Basic lighting + selection highlighting on the triangle draw path
+- [x] Non-rectangular residual mesh via profile offset (compute_nonrect_residual_mesh)
 
 ## Immediate next
-See NEXT_STEPS.md (small manufacturing polish / non-rect residual).
+See NEXT_STEPS.md (edge highlighting / small manufacturing polish).
