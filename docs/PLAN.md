@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: deeper Boolean residual UI helpers done; next is further viewport polish.
+Phase 3 polish: viewport lighting presets done; next is wiring non-rect residual into toolpaths.
 
-- Deeper Boolean residual UI: `list_stock_mesh_candidates` + `prepare_boolean_residual_overlay` for stock model picker instead of sample pocket. Tests cover candidates sorting and overlay preparation.
+- Viewport lighting presets: neutral / studio / outdoor / flat on ViewportWidget; get_lighting_info() and inclusion in draw-batch summaries. Tests in test_viewport_lighting.py. Also restored complete headless ViewportWidget + missing toolpath helpers so main stays importable.
 
 ## Recently completed
+- Viewport lighting presets + headless draw-path completeness.
 - Deeper Boolean residual UI helpers (stock picker).
 - UI wiring of non-rectangular residual overlay.
 - Optional edge highlighting in the line draw path.
@@ -30,9 +31,9 @@ Phase 3 polish: deeper Boolean residual UI helpers done; next is further viewpor
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Further viewport polish (edge highlight shaders, lighting presets).
-2. Wire non-rect residual into rest-machining toolpaths / overlays.
-3. Optional stock picker dialog in main window.
+1. Wire non-rect residual into rest-machining toolpaths / overlays.
+2. Optional stock picker dialog in main window.
+3. Further viewport polish (edge highlight shaders when GL available).
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -41,4 +42,4 @@ Phase 3 polish: deeper Boolean residual UI helpers done; next is further viewpor
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (deeper Boolean residual UI stock picker helpers).
+Last updated: 2026-12-22 (viewport lighting presets + headless ViewportWidget restoration).

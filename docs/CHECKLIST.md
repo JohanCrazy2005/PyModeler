@@ -51,6 +51,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Optional edge highlighting in the line draw path (get_line_batch_summary / highlight_edge_count)
 - [x] UI wiring of non-rectangular residual overlay (Manufacturing → Show Non-Rect Residual Overlay…)
 - [x] Deeper Boolean residual UI helpers (stock model picker candidates + prepare overlay)
+- [x] Viewport lighting presets (neutral / studio / outdoor / flat) exposed on ViewportWidget and included in draw-batch summaries
 
 ## Immediate next
 See NEXT_STEPS.md (viewport polish / non-rect residual toolpath wiring).
