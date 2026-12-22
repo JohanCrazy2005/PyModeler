@@ -3,11 +3,13 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: non-rectangular residual mesh via profile offset is done; next is optional edge highlighting on the line draw path.
+Phase 3 polish: optional edge highlighting on the line draw path is done; next is small manufacturing polish and deeper residual UI.
 
-- Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
+- Edge highlighting: `get_line_batch_summary` reports edge counts and highlight_edge_count for selected objects or selected edges. Headless-safe; tests in test_viewport_edge_highlight.py.
 
 ## Recently completed
+- Optional edge highlighting in the line draw path.
+- Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
 - Basic lighting + selection highlighting: ambient+Lambert shader, per-vertex highlight attribute for selected objects/faces, headless summary reports selected/highlight_count. Tests in test_viewport_draw_path.py.
 - Trueform packaging polish: preferred_boolean_engine + preferred_engine in kernel status; optional [boolean] extra.
 - Residual overlay action wires set_object_material into the mesh draw path; View → Assign Material presets.
@@ -26,8 +28,9 @@ Phase 3 polish: non-rectangular residual mesh via profile offset is done; next i
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Optional edge highlighting on the line draw path.
-2. Optional edge highlighting on the line draw path.
+1. Small manufacturing polish (UI wiring of non-rect residual if desired).
+2. Optional deeper Boolean residual UI (stock model picker).
+3. Further viewport polish (edge highlight shaders, lighting presets).
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -36,4 +39,4 @@ Phase 3 polish: non-rectangular residual mesh via profile offset is done; next i
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (non-rectangular residual mesh via profile offset).
+Last updated: 2026-12-22 (optional edge highlighting in line draw path).
