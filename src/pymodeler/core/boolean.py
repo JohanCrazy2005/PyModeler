@@ -264,11 +264,35 @@ def _concatenate(a: Mesh, b: Mesh, name: str) -> Mesh:
     return Mesh(vertices=verts, faces=faces, name=name)
 
 
+def preferred_boolean_engine() -> str | None:
+    """Return the preferred Boolean engine name for trimesh, or None for default.
+
+    Preference order (when installed): trueform → manifold → trimesh default.
+    Mirrors the engine trial order in mesh_boolean.
+    """
+    try:
+        import trueform  # noqa: F401
+        return "trueform"
+    except ImportError:
+        pass
+    try:
+        import manifold3d  # noqa: F401
+        return "manifold"
+    except ImportError:
+        pass
+    try:
+        import trimesh  # noqa: F401
+        return None  # trimesh default engine
+    except ImportError:
+        return None
+
+
 def get_geometry_kernel_status() -> dict:
     """Report available geometry / Boolean backends.
 
     Returns a dict suitable for UI status, logging, or diagnostics.
     Pure-Python mesh core is always present; robust engines are optional.
+    Preference order: trueform (when installed) → manifold3d → trimesh default.
     """
     status = {
         "core": "mesh",
@@ -276,8 +300,14 @@ def get_geometry_kernel_status() -> dict:
         "manifold3d": False,
         "trueform": False,
         "cadquery": False,
-        "recommended_action": "pip install manifold3d  # for robust mesh Booleans",
-        "notes": "Pure-Python mesh + optional trueform/manifold3d is the current strategy. trueform preferred when installed. Full B-Rep (CadQuery/build123d) is optional later if analytic fidelity is required.",
+        "preferred_engine": None,
+        "engine_preference_order": ["trueform", "manifold", "trimesh-default"],
+        "recommended_action": "pip install manifold3d  # robust mesh Booleans; optional: trueform",
+        "notes": (
+            "Pure-Python mesh + optional trueform/manifold3d is the current strategy. "
+            "trueform is preferred when installed; manifold3d is the recommended public fallback. "
+            "Full B-Rep (CadQuery/build123d) is optional later if analytic fidelity is required."
+        ),
     }
     try:
         import trimesh  # noqa: F401
@@ -285,16 +315,13 @@ def get_geometry_kernel_status() -> dict:
     except ImportError:
         pass
     try:
-        import trueform  # noqa: F401
-        status["trueform"] = True
-        status["recommended_action"] = "trueform available – preferred Boolean engine active"
+        import manifold3d  # noqa: F401
+        status["manifold3d"] = True
     except ImportError:
         pass
     try:
-        import manifold3d  # noqa: F401
-        status["manifold3d"] = True
-        if not status.get("trueform"):
-            status["recommended_action"] = "manifold3d available – robust Booleans active"
+        import trueform  # noqa: F401
+        status["trueform"] = True
     except ImportError:
         pass
     try:
@@ -303,4 +330,20 @@ def get_geometry_kernel_status() -> dict:
         status["notes"] += " CadQuery is available for optional B-Rep sheet-metal unfold bridge."
     except ImportError:
         pass
+
+    # Preferred engine reporting (matches mesh_boolean trial order)
+    if status["trueform"]:
+        status["preferred_engine"] = "trueform"
+        status["recommended_action"] = "trueform available – preferred Boolean engine active"
+    elif status["manifold3d"]:
+        status["preferred_engine"] = "manifold"
+        status["recommended_action"] = "manifold3d available – robust Booleans active"
+    elif status["trimesh"]:
+        status["preferred_engine"] = "trimesh-default"
+        status["recommended_action"] = (
+            "pip install manifold3d  # recommended robust Booleans; optional trueform"
+        )
+    else:
+        status["preferred_engine"] = None
+        status["recommended_action"] = "pip install trimesh manifold3d  # mesh + Booleans"
     return status
