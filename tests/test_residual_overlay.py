@@ -29,6 +29,8 @@ def test_viewport_residual_overlay_material():
     assert mesh is not None
 
     vp.set_residual_overlay(mesh, color=(1.0, 0.2, 0.2), alpha=0.35, name="TestResidual")
+    # Wire material so full draw path also consumes it
+    vp.set_object_material("TestResidual", color=(1.0, 0.2, 0.2), alpha=0.35, name="Residual")
     state = vp.get_residual_overlay_state()
     assert len(state) == 1
     assert state[0]["name"] == "TestResidual"
@@ -37,6 +39,10 @@ def test_viewport_residual_overlay_material():
     assert abs(state[0]["color"][1] - 0.2) < 1e-6
     assert state[0]["vertex_count"] == len(mesh.vertices)
     assert state[0]["face_count"] == len(mesh.faces)
+    mat = vp.get_object_material("TestResidual")
+    assert mat is not None
+    assert mat["alpha"] == 0.35
+    assert abs(mat["color"][0] - 1.0) < 1e-6
 
     # Alpha is clamped
     vp.set_residual_overlay(mesh, alpha=1.5)

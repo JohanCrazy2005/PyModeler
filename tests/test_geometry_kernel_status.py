@@ -19,6 +19,10 @@ def test_status_returns_dict():
     assert isinstance(status["cadquery"], bool)
 
 
-def test_status_notes_mention_strategy():
+def test_status_prefers_trueform_when_present():
+    """When trueform is importable the recommended action should mention it."""
     status = get_geometry_kernel_status()
-    assert "mesh" in status["notes"].lower() or "manifold" in status["notes"].lower()
+    if status.get("trueform"):
+        assert "trueform" in status["recommended_action"].lower()
+    elif status.get("manifold3d"):
+        assert "manifold" in status["recommended_action"].lower()
