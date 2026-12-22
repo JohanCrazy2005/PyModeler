@@ -43,7 +43,10 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Real-time sketch solving feedback in UI (explicit Solve button + live drag solving + residual coloring)
 - [x] Improved profile extraction for extrude/revolve (circles, arcs, nested holes)
 - [x] True residual volume analysis against an explicit stock model (Boolean cut + AABB fallback)
+- [x] Full mesh draw path consuming object materials + residual overlays
+- [x] Trueform preference reporting + packaging polish (optional extras)
+- [x] Wire residual overlay action + object material assignment UI into draw path
 
 ## Immediate next
-See NEXT_STEPS.md (residual overlay materials fully wired into draw path; trueform packaging polish complete; next: selection highlighting on draw path / non-rect residual).
+See NEXT_STEPS.md (basic lighting / selection highlighting on triangle draw path).
 

@@ -22,10 +22,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4.0", "pytest-qt>=4.2.0"]
-booleans = [
-    "manifold3d>=2.0.0",
-    "trueform>=0.1.0",
-]
+boolean = ["manifold3d>=2.0.0"]
+# trueform is preferred when available; install separately if your packaging supports it
 
 [project.scripts]
 pymodeler = "pymodeler.ui.main_window:run_app"

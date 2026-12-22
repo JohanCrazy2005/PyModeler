@@ -1,19 +1,21 @@
 # Immediate Next Steps
 
-Updated after wiring residual overlay materials into the draw path and trueform packaging polish.
+Updated after trueform packaging polish + residual/material draw-path UI wiring.
 
 ## Highest priority
-1. Basic lighting / selection highlighting on the new triangle draw path (simple Lambert already present; add selected-face/edge tint).
-2. Optional non-rectangular residual mesh via profile offset (`compute_nonrect_residual_mesh` still pending if desired).
+1. Basic lighting / selection highlighting on the triangle draw path.
+2. Continue small manufacturing polish items.
+3. Non-rectangular residual mesh via profile offset (`compute_nonrect_residual_mesh` still pending if desired).
 
 ## After that
-- Continue small manufacturing polish items.
-- Richer shop drawings (true section geometry, hidden-line removal).
-- Deeper joinery integration (auto-suggest material from selected faces / edge attributes).
+- Optional deeper Boolean residual UI (stock model picker instead of sample pocket).
+- Further viewport polish (edge/face highlight shaders).
 
 ## Notes
-- Residual overlay UI now fully wires the mesh draw path: Manufacturing → “Show Residual Overlay…” adds the schema-validated SceneObject, sets the semi-transparent residual overlay, **and** assigns the matching object material via `set_object_material` so `_collect_draw_batches` consumes both the overlay batch and the material-colored object batch. Tests updated to verify material attachment.
-- Trueform Boolean packaging polish: `pyproject.toml` optional-dependencies now includes a `booleans` extra (`manifold3d`, `trueform`). `requirements.txt` documents the preferred install. `get_geometry_kernel_status` prefers trueform in `recommended_action` when present. Fixed broken import in MainWindow (was looking for non-existent `geometry_kernel` module; now correctly imports from `boolean`).
-- Full mesh draw path: `ViewportWidget.paintGL` / `initializeGL` / `_draw_lines` exist. `_collect_draw_batches` (headless-safe) builds shaded-triangle batches from scene objects (looking up `object_materials` by name, default gray) and residual overlays (semi-transparent). Simple Lambert shading + alpha blending when a moderngl context is available; pure no-op otherwise. `get_draw_batch_summary()` exposes the batches for tests.
-- Viewport materials: `hex_to_rgb` + `ViewportMaterial` convert schema Material hex colors (or explicit RGB) into a headless-safe material dict. `ViewportWidget.set_object_material(...)` stores per-object materials.
+- Trueform packaging polish: `preferred_boolean_engine()` + `get_geometry_kernel_status()` now report `preferred_engine` and explicit preference order (trueform → manifold → trimesh-default). `pyproject.toml` has optional `[boolean]` extra (manifold3d); requirements document trueform as optional preferred engine. mesh_boolean already trials engines in that order.
+- Residual + material draw-path UI wiring: Manufacturing → “Show Residual Overlay…” now also calls `set_object_material` on the residual SceneObject so the solid batch in `_collect_draw_batches` matches the semi-transparent residual overlay. View menu adds “Assign Material to Selected…” (preset palette) and “Clear Object Materials”. Headless tests cover the wiring and draw-batch consumption.
+- Full mesh draw path: `ViewportWidget.paintGL` / `initializeGL` / `_draw_lines` + headless `_collect_draw_batches` / `get_draw_batch_summary` consume object_materials and residual overlays.
+- Viewport materials: `hex_to_rgb` + `ViewportMaterial` + `set_object_material` for schema Material hex colors or explicit RGB/alpha.
+- Deeper residual integration: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` feed Boolean residual regions into rest-machining toolpaths.
+- True residual volume analysis: `create_stock_box` + `compute_residual_against_stock` (Boolean cut + AABB fallback).
 - All major data still validated against JSON schemas in schemas/.

@@ -21,7 +21,7 @@ pytest-qt>=4.2.0
 # Pillow>=10.0.0
 # pygltflib>=1.16.0
 
-# Optional robust mesh Booleans (recommended; install with pip install -e ".[booleans]")
-# trueform is preferred when available; manifold3d is a strong fallback.
+# Optional robust mesh Booleans (recommended)
+# Install with: pip install -e ".[boolean]"
 # manifold3d>=2.0.0
-# trueform>=0.1.0
+# trueform  # preferred Boolean engine when packaging is stable
