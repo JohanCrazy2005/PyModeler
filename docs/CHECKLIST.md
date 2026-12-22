@@ -50,6 +50,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Non-rectangular residual mesh via profile offset (compute_nonrect_residual_mesh)
 - [x] Optional edge highlighting in the line draw path (get_line_batch_summary / highlight_edge_count)
 - [x] UI wiring of non-rectangular residual overlay (Manufacturing → Show Non-Rect Residual Overlay…)
+- [x] Deeper Boolean residual UI helpers (stock model picker candidates + prepare overlay)
 
 ## Immediate next
-See NEXT_STEPS.md (deeper residual UI / viewport polish).
+See NEXT_STEPS.md (viewport polish / non-rect residual toolpath wiring).

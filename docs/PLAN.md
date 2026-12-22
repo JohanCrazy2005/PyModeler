@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: UI wiring of non-rectangular residual overlay is done; next is deeper Boolean residual UI and further viewport polish.
+Phase 3 polish: deeper Boolean residual UI helpers done; next is further viewport polish.
 
-- Non-rect residual UI: Manufacturing → “Show Non-Rect Residual Overlay…” uses `compute_nonrect_residual_mesh` on a sample triangle, adds SceneObject + residual overlay material + object material. Matches rectangular residual pattern. Tests cover core function.
+- Deeper Boolean residual UI: `list_stock_mesh_candidates` + `prepare_boolean_residual_overlay` for stock model picker instead of sample pocket. Tests cover candidates sorting and overlay preparation.
 
 ## Recently completed
+- Deeper Boolean residual UI helpers (stock picker).
 - UI wiring of non-rectangular residual overlay.
 - Optional edge highlighting in the line draw path.
 - Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
@@ -29,9 +30,9 @@ Phase 3 polish: UI wiring of non-rectangular residual overlay is done; next is d
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Optional deeper Boolean residual UI (stock model picker).
-2. Further viewport polish (edge highlight shaders, lighting presets).
-3. Wire non-rect residual into rest-machining toolpaths / overlays.
+1. Further viewport polish (edge highlight shaders, lighting presets).
+2. Wire non-rect residual into rest-machining toolpaths / overlays.
+3. Optional stock picker dialog in main window.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -40,4 +41,4 @@ Phase 3 polish: UI wiring of non-rectangular residual overlay is done; next is d
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (UI wiring of non-rectangular residual overlay).
+Last updated: 2026-12-22 (deeper Boolean residual UI stock picker helpers).
