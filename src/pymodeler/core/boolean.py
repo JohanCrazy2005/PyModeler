@@ -285,14 +285,16 @@ def get_geometry_kernel_status() -> dict:
     except ImportError:
         pass
     try:
-        import manifold3d  # noqa: F401
-        status["manifold3d"] = True
-        status["recommended_action"] = "manifold3d available – robust Booleans active"
+        import trueform  # noqa: F401
+        status["trueform"] = True
+        status["recommended_action"] = "trueform available – preferred Boolean engine active"
     except ImportError:
         pass
     try:
-        import trueform  # noqa: F401
-        status["trueform"] = True
+        import manifold3d  # noqa: F401
+        status["manifold3d"] = True
+        if not status.get("trueform"):
+            status["recommended_action"] = "manifold3d available – robust Booleans active"
     except ImportError:
         pass
     try:
