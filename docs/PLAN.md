@@ -3,9 +3,10 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, and deeper residual-to-toolpath integration complete; next optional trueform packaging / viewport materials.
+Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true residual volume analysis, robust parametric transform, viewport residual overlay, deeper residual-to-toolpath integration, and viewport material assignment complete; next full mesh draw path with materials / optional trueform packaging.
 
 ## Recently completed
+- Viewport material assignment: hex_to_rgb + ViewportMaterial + set_object_material so schema Material colors and explicit RGB/alpha can be attached to scene objects (headless-safe).
 - Deeper residual volume integration into rest-machining toolpaths: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` so `ToolpathJob.generate()` prefers Boolean residual body AABBs when available.
 - Viewport residual mesh rendering polish: semi-transparent overlay material (color + alpha) stored on ViewportWidget and applied by the residual overlay action.
 - Robust parametric transform: non-uniform scale of unlocked sketch entities + automatic constraint re-solve via `sketch.solve()`.
@@ -19,8 +20,8 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Optional trueform Boolean engine preference / packaging polish.
-2. Continue small, tested increments on manufacturing helpers and viewport materials.
+1. Full mesh draw path in ViewportWidget that consumes object materials and residual overlays.
+2. Optional trueform Boolean engine preference / packaging polish.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -29,4 +30,4 @@ Phase 2 / early Phase 3: assemblies and manufacturing helpers are solid; true re
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-21 (deeper residual-to-toolpath integration).
+Last updated: 2026-12-21 (viewport material assignment).
