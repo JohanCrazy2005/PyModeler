@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: optional edge highlighting on the line draw path is done; next is small manufacturing polish and deeper residual UI.
+Phase 3 polish: UI wiring of non-rectangular residual overlay is done; next is deeper Boolean residual UI and further viewport polish.
 
-- Edge highlighting: `get_line_batch_summary` reports edge counts and highlight_edge_count for selected objects or selected edges. Headless-safe; tests in test_viewport_edge_highlight.py.
+- Non-rect residual UI: Manufacturing → “Show Non-Rect Residual Overlay…” uses `compute_nonrect_residual_mesh` on a sample triangle, adds SceneObject + residual overlay material + object material. Matches rectangular residual pattern. Tests cover core function.
 
 ## Recently completed
+- UI wiring of non-rectangular residual overlay.
 - Optional edge highlighting in the line draw path.
 - Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
 - Basic lighting + selection highlighting: ambient+Lambert shader, per-vertex highlight attribute for selected objects/faces, headless summary reports selected/highlight_count. Tests in test_viewport_draw_path.py.
@@ -28,9 +29,9 @@ Phase 3 polish: optional edge highlighting on the line draw path is done; next i
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Small manufacturing polish (UI wiring of non-rect residual if desired).
-2. Optional deeper Boolean residual UI (stock model picker).
-3. Further viewport polish (edge highlight shaders, lighting presets).
+1. Optional deeper Boolean residual UI (stock model picker).
+2. Further viewport polish (edge highlight shaders, lighting presets).
+3. Wire non-rect residual into rest-machining toolpaths / overlays.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -39,4 +40,4 @@ Phase 3 polish: optional edge highlighting on the line draw path is done; next i
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (optional edge highlighting in line draw path).
+Last updated: 2026-12-22 (UI wiring of non-rectangular residual overlay).
