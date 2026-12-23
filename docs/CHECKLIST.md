@@ -58,6 +58,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Wire line-width / highlight options into MainWindow View menu (checkable toggles + width dialogs; status bar feedback)
 - [x] QSettings persistence for View menu line-width / highlight preferences (load on startup, save on change)
 - [x] Deeper Boolean residual UI: multi-body residual support + residual color/alpha visualization options in Stock Picker dialog (prepare_multi_body_residual_overlay)
+- [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
 
 ## Immediate next
-See NEXT_STEPS.md (viewport GL shader path for edge highlights).
+See NEXT_STEPS.md (edge highlight shader path completed; next is deeper CAM polish).

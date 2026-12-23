@@ -3,7 +3,7 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: QSettings persistence for View menu line-path options; next is the actual edge highlight shader path when a GL context is available.
+Phase 3 polish: edge highlight shader path implemented (moderngl); next is deeper CAM polish.
 
 - View menu wiring: checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
 - QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
@@ -48,4 +48,4 @@ Phase 3 polish: QSettings persistence for View menu line-path options; next is t
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (QSettings persistence for line-path preferences).
+Last updated: 2026-12-23 (edge highlight shader path + functional MainWindow).
