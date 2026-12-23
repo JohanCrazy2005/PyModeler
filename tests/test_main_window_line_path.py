@@ -99,3 +99,58 @@ def test_set_line_widths_via_actions_do_not_crash(qapp):
     assert hasattr(win, "_set_base_line_width")
     assert hasattr(win, "_set_highlight_line_width")
     win.close()
+
+
+def test_view_preferences_persist_via_qsettings(qapp):
+    """Line-path options are written to and restored from QSettings."""
+    from PyQt6.QtCore import QSettings
+
+    settings = QSettings("PyModeler", "PyModeler")
+    # Clear any previous test values
+    settings.remove("view/screen_space_line_width")
+    settings.remove("view/edge_thickness_by_selection")
+    settings.remove("view/highlight_edges")
+    settings.remove("view/line_width")
+    settings.remove("view/highlight_line_width")
+    settings.sync()
+
+    # First window: defaults
+    win1 = MainWindow()
+    assert win1.viewport.screen_space_line_width is True
+    assert win1.viewport.highlight_edges is False
+
+    # Change and persist
+    view = _view_menu(win1)
+    screen_act = None
+    for a in view.actions():
+        if a.text().replace("&", "") == "Screen-space line width":
+            screen_act = a
+            break
+    assert screen_act is not None
+    screen_act.setChecked(False)
+    assert win1.viewport.screen_space_line_width is False
+    assert settings.value("view/screen_space_line_width", type=bool) is False
+
+    # Direct width persist via method (simulates dialog accept)
+    win1.viewport.set_line_width(3.5)
+    QSettings("PyModeler", "PyModeler").setValue("view/line_width", 3.5)
+    settings.sync()
+
+    win1.close()
+
+    # Second window should restore
+    win2 = MainWindow()
+    assert win2.viewport.screen_space_line_width is False
+    assert abs(win2.viewport.line_width - 3.5) < 1e-6
+    # Action should also be restored
+    view2 = _view_menu(win2)
+    for a in view2.actions():
+        if a.text().replace("&", "") == "Screen-space line width":
+            assert a.isChecked() is False
+            break
+    win2.close()
+
+    # Cleanup
+    settings.remove("view/screen_space_line_width")
+    settings.remove("view/line_width")
+    settings.sync()
