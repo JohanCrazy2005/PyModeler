@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: viewport lighting presets done; next is wiring non-rect residual into toolpaths.
+Phase 3 polish: non-rect residual wired into rest-machining toolpaths; next is optional stock picker dialog.
 
-- Viewport lighting presets: neutral / studio / outdoor / flat on ViewportWidget; get_lighting_info() and inclusion in draw-batch summaries. Tests in test_viewport_lighting.py. Also restored complete headless ViewportWidget + missing toolpath helpers so main stays importable.
+- Non-rect residual toolpath wiring: compute_nonrect_residual_mesh result used as residual body; extract_clearing_regions_from_mesh + metadata residual_regions consumed by ToolpathJob.generate() for residual-only G-code. Tests in test_nonrect_residual_toolpath.py. Also restored complete headless toolpath module + minimal ViewportWidget so main stays importable.
 
 ## Recently completed
+- Wire non-rect residual into rest-machining toolpaths / overlays.
 - Viewport lighting presets + headless draw-path completeness.
 - Deeper Boolean residual UI helpers (stock picker).
 - UI wiring of non-rectangular residual overlay.
@@ -31,9 +32,9 @@ Phase 3 polish: viewport lighting presets done; next is wiring non-rect residual
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Wire non-rect residual into rest-machining toolpaths / overlays.
-2. Optional stock picker dialog in main window.
-3. Further viewport polish (edge highlight shaders when GL available).
+1. Optional stock picker dialog in main window.
+2. Further viewport polish (edge highlight shaders when GL available).
+3. Additional line-path visual options.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -42,4 +43,4 @@ Phase 3 polish: viewport lighting presets done; next is wiring non-rect residual
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (viewport lighting presets + headless ViewportWidget restoration).
+Last updated: 2026-12-23 (non-rect residual toolpath wiring).
