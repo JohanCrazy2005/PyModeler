@@ -3,12 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: helical entry refinements + MultiSetupProgram generation completed; next is preferences dialog.
+Phase 3 polish: PreferencesDialog with line-width spinboxes completed; next is richer shop drawings / residual visualization.
 
-- View menu wiring: checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
-- QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
+- PreferencesDialog exposes QDoubleSpinBox controls for base and highlight line widths, applies them to the viewport, and persists via QSettings. Existing QInputDialog actions remain. Tests in test_preferences_dialog.py.
 
 ## Recently completed
+- Preferences dialog with line-width spinboxes (View menu).
 - QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
 - Wire line-width / highlight options into MainWindow View menu (checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
 - Line-path visual options (edge thickness by selection, configurable highlight width, screen-space preference).
@@ -48,6 +48,6 @@ Phase 3 polish: helical entry refinements + MultiSetupProgram generation complet
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (edge highlight shader path + functional MainWindow).
+Last updated: 2026-12-23 (PreferencesDialog line-width spinboxes).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
