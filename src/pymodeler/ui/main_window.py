@@ -45,6 +45,7 @@ from pymodeler.core import (
 from pymodeler.core.toolpath import (
     list_stock_mesh_candidates,
     prepare_boolean_residual_overlay,
+    prepare_multi_body_residual_overlay,
 )
 from pymodeler.render.viewport import ViewportWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
@@ -162,34 +163,65 @@ class PatternDialog(QDialog):
 
 
 class StockPickerDialog(QDialog):
-    """Dialog that lists stock mesh candidates and prepares a Boolean residual overlay."""
+    """Dialog that lists stock mesh candidates and prepares a Boolean residual overlay.
+
+    Supports multi-body residual: select one stock and any number of machined bodies.
+    Visualization options let the user choose residual color preset and alpha.
+    """
+
+    _COLOR_PRESETS = {
+        "Orange": [1.0, 0.6, 0.1],
+        "Red": [0.9, 0.2, 0.2],
+        "Green": [0.2, 0.8, 0.3],
+        "Blue": [0.2, 0.4, 0.9],
+        "Yellow": [0.95, 0.9, 0.2],
+    }
 
     def __init__(self, objects: List[Any], parent=None):
         super().__init__(parent)
         self.setWindowTitle("Stock Picker – Residual Overlay")
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(480)
         self.objects = objects
         self.candidates = list_stock_mesh_candidates(objects)
         self.result_overlay: Optional[Dict[str, Any]] = None
 
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Select stock model and machined body:"))
+        layout.addWidget(QLabel("Select stock model and one or more machined bodies:"))
 
         form = QFormLayout()
         self.stock_combo = QComboBox()
-        self.machined_combo = QComboBox()
         for c in self.candidates:
             label = f"{c['name']} (stock-score {c['score']})"
             self.stock_combo.addItem(label, c)
-            self.machined_combo.addItem(label, c)
         if not self.candidates:
             self.stock_combo.addItem("(no meshes)", None)
-            self.machined_combo.addItem("(no meshes)", None)
         form.addRow("Stock:", self.stock_combo)
-        form.addRow("Machined:", self.machined_combo)
+
+        self.machined_list = QListWidget()
+        self.machined_list.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
+        self.machined_list.setMaximumHeight(140)
+        for c in self.candidates:
+            label = f"{c['name']} (score {c['score']})"
+            self.machined_list.addItem(label)
+            self.machined_list.item(self.machined_list.count() - 1).setData(Qt.ItemDataRole.UserRole, c)
+        if not self.candidates:
+            self.machined_list.addItem("(no meshes)")
+        form.addRow("Machined (multi):", self.machined_list)
+
+        self.color_combo = QComboBox()
+        self.color_combo.addItems(list(self._COLOR_PRESETS.keys()))
+        self.color_combo.setCurrentText("Orange")
+        form.addRow("Residual color:", self.color_combo)
+
+        self.alpha_spin = QDoubleSpinBox()
+        self.alpha_spin.setRange(0.05, 1.0)
+        self.alpha_spin.setSingleStep(0.05)
+        self.alpha_spin.setValue(0.35)
+        form.addRow("Alpha:", self.alpha_spin)
+
         layout.addLayout(form)
 
-        self.info_label = QLabel("Residual will be computed on OK.")
+        self.info_label = QLabel("Residual will be computed on OK. Ctrl/Shift-click for multi-select.")
         layout.addWidget(self.info_label)
 
         buttons = QDialogButtonBox(
@@ -199,19 +231,40 @@ class StockPickerDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    def _selected_machined_meshes(self) -> List[Any]:
+        meshes = []
+        for item in self.machined_list.selectedItems():
+            data = item.data(Qt.ItemDataRole.UserRole)
+            if data and isinstance(data, dict) and "mesh" in data:
+                meshes.append(data["mesh"])
+        return meshes
+
     def _accept(self) -> None:
         stock_data = self.stock_combo.currentData()
-        mach_data = self.machined_combo.currentData()
-        if not stock_data or not mach_data:
-            QMessageBox.warning(self, "Stock Picker", "No valid meshes selected.")
+        if not stock_data or not isinstance(stock_data, dict):
+            QMessageBox.warning(self, "Stock Picker", "No valid stock selected.")
             return
         stock = stock_data["mesh"]
-        machined = mach_data["mesh"]
+        machined_meshes = self._selected_machined_meshes()
+        if not machined_meshes:
+            QMessageBox.warning(self, "Stock Picker", "Select at least one machined body.")
+            return
+        color = self._COLOR_PRESETS.get(self.color_combo.currentText(), [1.0, 0.6, 0.1])
+        alpha = self.alpha_spin.value()
         try:
-            self.result_overlay = prepare_boolean_residual_overlay(stock, machined)
+            if len(machined_meshes) == 1:
+                self.result_overlay = prepare_boolean_residual_overlay(
+                    stock, machined_meshes[0], color=color, alpha=alpha
+                )
+            else:
+                self.result_overlay = prepare_multi_body_residual_overlay(
+                    stock, machined_meshes, color=color, alpha=alpha
+                )
+            vol = self.result_overlay.get("volume", 0)
+            method = self.result_overlay.get("method", "?")
+            count = self.result_overlay.get("machined_count", len(machined_meshes))
             self.info_label.setText(
-                f"Residual volume ≈ {self.result_overlay['volume']:.2f} "
-                f"({self.result_overlay['method']})"
+                f"Residual volume ≈ {vol:.2f} ({method}, {count} body/bodies)"
             )
             self.accept()
         except Exception as exc:  # noqa: BLE001

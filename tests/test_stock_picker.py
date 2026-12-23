@@ -4,7 +4,6 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 from pymodeler.core import create_cube, create_stock_box
-from pymodeler.core.scene import SceneObject
 from pymodeler.ui.main_window import MainWindow, StockPickerDialog
 
 
@@ -17,7 +16,6 @@ def qapp():
 def test_stock_picker_dialog_lists_and_prepares(qapp):
     stock = create_stock_box(20, 20, 10, name="MyStock")
     machined = create_cube(size=6.0, name="Pocket")
-    # Center roughly
     machined.vertices = [[v[0] + 7, v[1] + 7, v[2]] for v in machined.vertices]
 
     class Fake:
@@ -28,14 +26,48 @@ def test_stock_picker_dialog_lists_and_prepares(qapp):
     objs = [Fake(machined, "PocketBody"), Fake(stock, "StockBox")]
     dlg = StockPickerDialog(objs)
     assert dlg.stock_combo.count() == 2
-    # Prefer stock by name
     dlg.stock_combo.setCurrentIndex(0)
     assert "stock" in dlg.stock_combo.currentText().lower()
-    dlg.machined_combo.setCurrentIndex(1)
+    for i in range(dlg.machined_list.count()):
+        item = dlg.machined_list.item(i)
+        if "pocket" in item.text().lower():
+            item.setSelected(True)
+            break
     dlg._accept()
     assert dlg.result_overlay is not None
     assert dlg.result_overlay["volume"] > 0
     assert dlg.result_overlay["method"] in ("boolean_cut", "aabb_diff")
+    assert dlg.result_overlay["residual_color"] == [1.0, 0.6, 0.1]
+    dlg.close()
+
+
+def test_stock_picker_multi_body(qapp):
+    stock = create_stock_box(30, 30, 12, name="BigStock")
+    m1 = create_cube(size=4.0, name="PocketA")
+    m1.vertices = [[v[0] + 5, v[1] + 5, v[2]] for v in m1.vertices]
+    m2 = create_cube(size=4.0, name="PocketB")
+    m2.vertices = [[v[0] + 18, v[1] + 18, v[2]] for v in m2.vertices]
+
+    class Fake:
+        def __init__(self, m, n):
+            self.mesh = m
+            self.name = n
+
+    objs = [Fake(stock, "StockBox"), Fake(m1, "PocketA"), Fake(m2, "PocketB")]
+    dlg = StockPickerDialog(objs)
+    dlg.stock_combo.setCurrentIndex(0)
+    for i in range(dlg.machined_list.count()):
+        item = dlg.machined_list.item(i)
+        if "pocket" in item.text().lower():
+            item.setSelected(True)
+    dlg.color_combo.setCurrentText("Red")
+    dlg.alpha_spin.setValue(0.5)
+    dlg._accept()
+    assert dlg.result_overlay is not None
+    assert dlg.result_overlay["volume"] > 0
+    assert dlg.result_overlay.get("machined_count", 1) > 1 or "multi" in dlg.result_overlay["method"]
+    assert dlg.result_overlay["residual_color"] == [0.9, 0.2, 0.2]
+    assert abs(dlg.result_overlay["residual_alpha"] - 0.5) < 1e-6
     dlg.close()
 
 
