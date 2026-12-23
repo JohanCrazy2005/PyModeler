@@ -56,6 +56,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Optional stock picker dialog in main window (Manufacturing → Stock Picker… uses list_stock_mesh_candidates + prepare_boolean_residual_overlay)
 - [x] Line-path visual options: edge thickness by selection, screen-space line width preference, configurable highlight width (get_line_batch_summary reports widths + highlight_edge_count; headless-safe)
 - [x] Wire line-width / highlight options into MainWindow View menu (checkable toggles + width dialogs; status bar feedback)
+- [x] Deeper Boolean residual UI: multi-body residual support + residual color/alpha visualization options in Stock Picker dialog (prepare_multi_body_residual_overlay)
 
 ## Immediate next
-See NEXT_STEPS.md (deeper Boolean residual UI refinements / multi-body, or GL shader path).
+See NEXT_STEPS.md (viewport GL shader path / QSettings persistence for line widths).
