@@ -61,4 +61,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
 
 ## Immediate next
-See NEXT_STEPS.md (edge highlight shader path completed; next is deeper CAM polish).
+See NEXT_STEPS.md (helical entry + multi-setup polish completed; next is preferences dialog).

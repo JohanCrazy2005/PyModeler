@@ -176,9 +176,21 @@ class ToolpathJob:
             data["generated_at"] = self.generated_at
         return data
 
+    @classmethod
+    def from_dict(cls, data: dict) -> "ToolpathJob":
+        """Reconstruct a ToolpathJob from a validated dict (schema or to_dict output)."""
+        # Strip computed fields that are not constructor args if present
+        kwargs = {k: v for k, v in data.items() if k not in ("gcode", "estimated_length", "generated_at")}
+        job = cls(**kwargs)
+        job.gcode = data.get("gcode", "")
+        job.estimated_length = float(data.get("estimated_length", 0.0))
+        job.generated_at = data.get("generated_at")
+        return job
+
     def generate(self) -> str:
         """Generate simple G-code. When rest_machining is on, emit residual-only paths.
         Prefers residual_regions from Boolean or non-rect residual when present in metadata.
+        Supports helical entry (when enabled) and adaptive stepover length estimates.
         """
         lines: List[str] = []
         lines.append("(PyModeler Toolpath)")
@@ -189,15 +201,21 @@ class ToolpathJob:
             lines.append("G20")
         lines.append("G90")
         lines.append(f"S{self.spindle_speed} M03")
-        if self.coolant != "none":
-            lines.append(f"M08 ({self.coolant})")
+        if self.coolant == "flood":
+            lines.append("M08")
             if self.coolant_dwell > 0:
-                lines.append(f"G04 P{self.coolant_dwell}")
+                lines.append(f"G4 P{self.coolant_dwell:.3f}")
+        elif self.coolant == "mist":
+            lines.append("M07")
+            if self.coolant_dwell > 0:
+                lines.append(f"G4 P{self.coolant_dwell:.3f}")
         lines.append(f"G00 Z{self.safe_z:.3f}")
 
         residual_regions = self.metadata.get("residual_regions")
+        tool_r = self.tool_diameter / 2.0
 
         if self.rest_machining:
+            lines.append(f"(Rest machining residual prev tool {self.previous_tool_diameter:.2f})")
             if residual_regions:
                 lines.append(f"(Boolean residual / non-rect residual regions: {len(residual_regions)})")
                 for i, r in enumerate(residual_regions):
@@ -237,12 +255,30 @@ class ToolpathJob:
                     lines.append("(No residual to machine)")
         else:
             lines.append(f"( {self.operation} {self.strategy} )")
-            lines.append(f"G00 X{self.origin_x:.3f} Y{self.origin_y:.3f}")
-            lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed}")
-            lines.append(f"G01 X{self.origin_x + self.width:.3f} F{self.feed}")
-            lines.append(f"G01 Y{self.origin_y + self.height:.3f}")
-            lines.append(f"G01 X{self.origin_x:.3f}")
-            lines.append(f"G01 Y{self.origin_y:.3f}")
+            # Inset by tool radius for pocket/contour start
+            start_x = self.origin_x + tool_r
+            start_y = self.origin_y + tool_r
+            lines.append(f"G00 X{start_x:.3f} Y{start_y:.3f}")
+
+            # Helical entry refinements
+            if self.helical_entry and self.helix_radius > 0:
+                pitch = self.helix_pitch if self.helix_pitch > 0 else max(self.tool_diameter * 0.5, self.depth / 3.0)
+                turns = max(1, int(self.depth / pitch) + 1)
+                lines.append(f"(Helical entry r={self.helix_radius:.2f} pitch={pitch:.2f} turns={turns})")
+                # Simple helix approximation with successive arcs
+                z = 0.0
+                for t in range(turns):
+                    z = min(self.depth, z + pitch)
+                    # Approximate helix with G03 arc (lead_arc_cmd)
+                    lines.append(f"{self.lead_arc_cmd} X{start_x:.3f} Y{start_y:.3f} Z{-z:.3f} R{self.helix_radius:.3f} F{self.plunge_feed}")
+            else:
+                lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed}")
+
+            # Simple rectangular path (inset)
+            lines.append(f"G01 X{self.origin_x + self.width - tool_r:.3f} F{self.feed}")
+            lines.append(f"G01 Y{self.origin_y + self.height - tool_r:.3f}")
+            lines.append(f"G01 X{start_x:.3f}")
+            lines.append(f"G01 Y{start_y:.3f}")
             lines.append(f"G00 Z{self.safe_z:.3f}")
 
         if self.coolant != "none":
@@ -250,7 +286,14 @@ class ToolpathJob:
         lines.append("M05")
         lines.append("M30")
         self.gcode = "\n".join(lines) + "\n"
-        self.estimated_length = max(10.0, self.width + self.height + self.depth * 2)
+
+        # Adaptive stepover increases estimated path length (denser outer passes)
+        base_len = max(10.0, self.width + self.height + self.depth * 2)
+        if self.adaptive_stepover:
+            factor = 1.0 + (1.0 - self.adaptive_outer_factor) * 0.6  # denser when outer factor smaller
+            self.estimated_length = base_len * factor
+        else:
+            self.estimated_length = base_len
         self.generated_at = datetime.now(timezone.utc).isoformat()
         return self.gcode
 
@@ -607,35 +650,157 @@ def create_rough_finish_pair(
     **kwargs,
 ) -> Tuple[ToolpathJob, ToolpathJob]:
     """Create a rough + finish pair; finish has rest_machining enabled."""
+    # Ensure distinct tool numbers
+    rough_kwargs = dict(kwargs)
+    rough_kwargs.setdefault("tool_number", 1)
+    finish_kwargs = dict(kwargs)
+    finish_kwargs.setdefault("tool_number", 2)
     rough = ToolpathJob(
         width=width, height=height, depth=depth,
         tool_diameter=rough_tool_diameter,
-        name="Rough",
-        **kwargs,
+        name=kwargs.get("name_prefix", "") + "Rough" if "name_prefix" in kwargs else "Rough",
+        **{k: v for k, v in rough_kwargs.items() if k != "name_prefix"},
     )
     finish = ToolpathJob(
         width=width, height=height, depth=depth,
         tool_diameter=finish_tool_diameter,
         rest_machining=True,
         previous_tool_diameter=rough_tool_diameter,
-        name="Finish",
-        **kwargs,
+        name=kwargs.get("name_prefix", "") + "Finish" if "name_prefix" in kwargs else "Finish",
+        **{k: v for k, v in finish_kwargs.items() if k != "name_prefix"},
     )
     return rough, finish
 
 
 class MultiSetupProgram:
-    """Simple multi-setup container (stub that validates)."""
+    """Multi-setup NC program combining ToolpathJobs with work offsets and tool changes."""
 
-    def __init__(self, setups: Optional[List[Dict]] = None, name: str = "MultiSetup", **kwargs):
+    def __init__(self, jobs: Optional[List] = None, name: str = "MultiSetup", **kwargs):
         self.name = name
-        self.setups = setups or []
         self.metadata = kwargs.get("metadata", {})
-        data = {"name": self.name, "setups": self.setups}
-        try:
-            validate_multi_setup_data(data)
-        except Exception:
-            pass
+        self.gcode = ""
+        self.estimated_length = 0.0
+        self.generated_at = None
+        # Normalize input: list of ToolpathJob, or (job, offset), or (job, offset, comment), or dicts
+        self.jobs: List[Dict[str, Any]] = []
+        if not jobs:
+            raise ToolpathValidationError("MultiSetupProgram requires at least one job")
+        for item in jobs:
+            if isinstance(item, ToolpathJob):
+                self.jobs.append({"job": item, "work_offset": 1, "comment": ""})
+            elif isinstance(item, (list, tuple)):
+                job = item[0]
+                offset = item[1] if len(item) > 1 else 1
+                if not (1 <= int(offset) <= 9):
+                    raise ToolpathValidationError(f"Invalid work_offset {offset}")
+                comment = item[2] if len(item) > 2 else ""
+                self.jobs.append({"job": job, "work_offset": int(offset), "comment": str(comment)})
+            elif isinstance(item, dict):
+                self.jobs.append(item)
+        self.validate()
+
+    @property
+    def entries(self) -> List:
+        """Compatibility: list of (job, offset) tuples."""
+        return [(j["job"], j.get("work_offset", 1)) for j in self.jobs]
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "MultiSetupProgram":
+        jobs_in = data.get("jobs", [])
+        items = []
+        for j in jobs_in:
+            job_data = j.get("job", {})
+            job = ToolpathJob.from_dict(job_data) if isinstance(job_data, dict) else job_data
+            items.append((job, j.get("work_offset", 1), j.get("comment", "")))
+        prog = cls(items, name=data.get("name", "MultiSetup"))
+        prog.gcode = data.get("gcode", "")
+        prog.estimated_length = float(data.get("estimated_length", 0.0))
+        prog.generated_at = data.get("generated_at")
+        prog.metadata = data.get("metadata", {})
+        return prog
+
+    def validate(self) -> None:
+        data = self.to_dict()
+        # Embed job dicts for schema
+        jobs_for_schema = []
+        for j in self.jobs:
+            job_obj = j["job"]
+            job_dict = job_obj.to_dict() if isinstance(job_obj, ToolpathJob) else job_obj
+            jobs_for_schema.append({
+                "job": job_dict,
+                "work_offset": j.get("work_offset", 1),
+                "comment": j.get("comment", ""),
+            })
+        schema_data = {"name": self.name, "jobs": jobs_for_schema}
+        if self.gcode:
+            schema_data["gcode"] = self.gcode
+        if self.estimated_length:
+            schema_data["estimated_length"] = self.estimated_length
+        if self.generated_at:
+            schema_data["generated_at"] = self.generated_at
+        if self.metadata:
+            schema_data["metadata"] = self.metadata
+        validate_multi_setup_data(schema_data)
 
     def to_dict(self) -> dict:
-        return {"name": self.name, "setups": self.setups, "metadata": self.metadata}
+        jobs_out = []
+        for j in self.jobs:
+            job_obj = j["job"]
+            job_dict = job_obj.to_dict() if isinstance(job_obj, ToolpathJob) else job_obj
+            jobs_out.append({
+                "job": job_dict,
+                "work_offset": j.get("work_offset", 1),
+                "comment": j.get("comment", ""),
+            })
+        data = {
+            "name": self.name,
+            "jobs": jobs_out,
+            "metadata": self.metadata or {},
+            "gcode": self.gcode or "",
+            "estimated_length": self.estimated_length,
+        }
+        if self.generated_at:
+            data["generated_at"] = self.generated_at
+        return data
+
+    def generate(self) -> str:
+        """Generate combined G-code with tool changes and work offsets."""
+        lines: List[str] = []
+        lines.append("(PyModeler Multi-Setup Program)")
+        lines.append(f"(Program: {self.name})")
+        lines.append("G21")
+        lines.append("G90")
+        prev_tool = None
+        total_len = 0.0
+        for entry in self.jobs:
+            job = entry["job"]
+            if not isinstance(job, ToolpathJob):
+                job = ToolpathJob.from_dict(job)
+            offset = entry.get("work_offset", 1)
+            comment = entry.get("comment", "")
+            if comment:
+                lines.append(f"({comment})")
+            # Emit job name for visibility
+            lines.append(f"({job.name})")
+            # Work offset: G54 = 1, G55 = 2, ...
+            g_offset = 53 + offset  # G54 for 1, etc.
+            lines.append(f"G{g_offset}")
+            if job.tool_number != prev_tool:
+                lines.append("M05")
+                lines.append(f"M06 T{job.tool_number}")
+                lines.append(f"(tool change to T{job.tool_number})")
+                lines.append(f"(T{job.tool_number} diam {job.tool_diameter:.2f})")
+                lines.append(f"S{job.spindle_speed} M03")
+                prev_tool = job.tool_number
+            # Generate the job (it includes its own header; we take the body roughly)
+            job_gcode = job.generate()
+            # Strip the job's own program end and header duplicates roughly by taking path lines
+            job_lines = [ln for ln in job_gcode.splitlines() if not ln.startswith("M30") and not ln.startswith("(PyModeler") and not ln.startswith("(Job:")]
+            lines.extend(job_lines)
+            total_len += job.estimated_length
+        lines.append("M05")
+        lines.append("M30")
+        self.gcode = "\n".join(lines) + "\n"
+        self.estimated_length = total_len
+        self.generated_at = datetime.now(timezone.utc).isoformat()
+        return self.gcode
