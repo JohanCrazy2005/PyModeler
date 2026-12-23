@@ -52,6 +52,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] UI wiring of non-rectangular residual overlay (Manufacturing → Show Non-Rect Residual Overlay…)
 - [x] Deeper Boolean residual UI helpers (stock model picker candidates + prepare overlay)
 - [x] Viewport lighting presets (neutral / studio / outdoor / flat) exposed on ViewportWidget and included in draw-batch summaries
+- [x] Wire non-rect residual into rest-machining toolpaths / overlays (compute_nonrect_residual_mesh → residual body for ToolpathJob)
 
 ## Immediate next
-See NEXT_STEPS.md (viewport polish / non-rect residual toolpath wiring).
+See NEXT_STEPS.md (stock picker dialog / further viewport polish).
