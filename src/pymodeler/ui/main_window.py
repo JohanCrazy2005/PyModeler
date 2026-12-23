@@ -167,6 +167,42 @@ class StockPickerDialog(QDialog):
         self.accept()
 
 
+class PreferencesDialog(QDialog):
+    """Preferences dialog with line-width spinboxes (replaces ad-hoc QInputDialogs)."""
+
+    def __init__(self, parent=None, line_width: float = 1.0, highlight_line_width: float = 2.5):
+        super().__init__(parent)
+        self.setWindowTitle("Preferences")
+        layout = QVBoxLayout(self)
+
+        layout.addWidget(QLabel("Base line width:"))
+        self.line_width_spin = QDoubleSpinBox()
+        self.line_width_spin.setRange(0.5, 20.0)
+        self.line_width_spin.setSingleStep(0.5)
+        self.line_width_spin.setValue(line_width)
+        layout.addWidget(self.line_width_spin)
+
+        layout.addWidget(QLabel("Highlight line width:"))
+        self.highlight_width_spin = QDoubleSpinBox()
+        self.highlight_width_spin.setRange(0.5, 30.0)
+        self.highlight_width_spin.setSingleStep(0.5)
+        self.highlight_width_spin.setValue(highlight_line_width)
+        layout.addWidget(self.highlight_width_spin)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def get_line_width(self) -> float:
+        return float(self.line_width_spin.value())
+
+    def get_highlight_line_width(self) -> float:
+        return float(self.highlight_width_spin.value())
+
+
 class MainWindow(QMainWindow):
     """Primary application window."""
 
@@ -227,6 +263,8 @@ class MainWindow(QMainWindow):
         view_menu.addSeparator()
         view_menu.addAction("Set base line width…", self._set_base_line_width)
         view_menu.addAction("Set highlight line width…", self._set_highlight_line_width)
+        view_menu.addSeparator()
+        view_menu.addAction("Preferences…", self._open_preferences)
 
         # Manufacturing
         mfg_menu = menubar.addMenu("&Manufacturing")
@@ -303,6 +341,23 @@ class MainWindow(QMainWindow):
             self.viewport.set_highlight_line_width(val)
             self._save_view_pref("view/highlight_line_width", val)
             self.statusBar().showMessage(f"Highlight line width set to {val}", 2000)
+
+    def _open_preferences(self) -> None:
+        dlg = PreferencesDialog(
+            self,
+            line_width=self.viewport.line_width,
+            highlight_line_width=self.viewport.highlight_line_width,
+        )
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            lw = dlg.get_line_width()
+            hlw = dlg.get_highlight_line_width()
+            self.viewport.set_line_width(lw)
+            self.viewport.set_highlight_line_width(hlw)
+            self._save_view_pref("view/line_width", lw)
+            self._save_view_pref("view/highlight_line_width", hlw)
+            self.statusBar().showMessage(
+                f"Line widths updated: base={lw}, highlight={hlw}", 2500
+            )
 
     # ------------------------------------------------------------------ actions
     def _new_scene(self) -> None:
