@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: line-path visual options implemented; next is deeper Boolean residual UI refinements.
+Phase 3 polish: line-path visual options wired into the View menu; next is deeper Boolean residual UI refinements or GL shader path.
 
-- Line-path visual options: edge thickness by selection + screen-space line width preference. ViewportWidget.get_line_batch_summary now reports widths and highlight counts. Tests in test_viewport_line_path.py. Draw-path contract unchanged.
+- View menu wiring: checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
 
 ## Recently completed
+- Wire line-width / highlight options into MainWindow View menu (checkable toggles + QInputDialog width setters).
 - Line-path visual options (edge thickness by selection, configurable highlight width, screen-space preference).
 - Optional stock picker dialog in MainWindow (Manufacturing menu; uses list_stock_mesh_candidates + prepare_boolean_residual_overlay). Tests in test_stock_picker.py. Restored functional MainWindow (was placeholder).
 - Wire non-rect residual into rest-machining toolpaths / overlays.
@@ -35,8 +36,8 @@ Phase 3 polish: line-path visual options implemented; next is deeper Boolean res
 
 ## Near-term plan
 1. Optional deeper Boolean residual UI (stock picker refinements, multi-body support).
-2. Wire line-width / highlight options into MainWindow View menu.
-3. Actual edge highlight shader path when GL context is available.
+2. Actual edge highlight shader path when GL context is available.
+3. Optional QSettings persistence for the new View menu line-width preferences.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -45,4 +46,4 @@ Phase 3 polish: line-path visual options implemented; next is deeper Boolean res
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (line-path visual options).
+Last updated: 2026-12-22 (View menu line-path wiring).

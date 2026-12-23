@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QListWidget,
     QMainWindow,
@@ -318,6 +319,32 @@ class MainWindow(QMainWindow):
         view_menu = menubar.addMenu("&View")
         view_menu.addAction("Neutral Lighting", lambda: self.viewport.set_lighting_preset("neutral"))
         view_menu.addAction("Studio Lighting", lambda: self.viewport.set_lighting_preset("studio"))
+        view_menu.addAction("Outdoor Lighting", lambda: self.viewport.set_lighting_preset("outdoor"))
+        view_menu.addAction("Flat Lighting", lambda: self.viewport.set_lighting_preset("flat"))
+        view_menu.addSeparator()
+
+        # Line-path visual options (wired from ViewportWidget)
+        self._act_screen_space = QAction("Screen-space line width", self)
+        self._act_screen_space.setCheckable(True)
+        self._act_screen_space.setChecked(True)
+        self._act_screen_space.toggled.connect(self._toggle_screen_space_line_width)
+        view_menu.addAction(self._act_screen_space)
+
+        self._act_edge_thickness = QAction("Edge thickness by selection", self)
+        self._act_edge_thickness.setCheckable(True)
+        self._act_edge_thickness.setChecked(True)
+        self._act_edge_thickness.toggled.connect(self._toggle_edge_thickness_by_selection)
+        view_menu.addAction(self._act_edge_thickness)
+
+        self._act_highlight_edges = QAction("Highlight edges", self)
+        self._act_highlight_edges.setCheckable(True)
+        self._act_highlight_edges.setChecked(False)
+        self._act_highlight_edges.toggled.connect(self._toggle_highlight_edges)
+        view_menu.addAction(self._act_highlight_edges)
+
+        view_menu.addSeparator()
+        view_menu.addAction("Set base line width…", self._set_base_line_width)
+        view_menu.addAction("Set highlight line width…", self._set_highlight_line_width)
 
     def _build_status(self) -> None:
         self.setStatusBar(QStatusBar())
@@ -421,6 +448,47 @@ class MainWindow(QMainWindow):
                 f"method={overlay.get('method')}",
                 5000,
             )
+
+    # ------------------------------------------------------------------ line-path menu actions
+    def _toggle_screen_space_line_width(self, checked: bool) -> None:
+        self.viewport.set_screen_space_line_width(checked)
+        self.viewport.update()
+        self.statusBar().showMessage(
+            f"Screen-space line width: {'on' if checked else 'off'}", 3000
+        )
+
+    def _toggle_edge_thickness_by_selection(self, checked: bool) -> None:
+        self.viewport.set_edge_thickness_by_selection(checked)
+        self.viewport.update()
+        self.statusBar().showMessage(
+            f"Edge thickness by selection: {'on' if checked else 'off'}", 3000
+        )
+
+    def _toggle_highlight_edges(self, checked: bool) -> None:
+        self.viewport.set_highlight_edges(checked)
+        self.viewport.update()
+        self.statusBar().showMessage(
+            f"Edge highlighting: {'on' if checked else 'off'}", 3000
+        )
+
+    def _set_base_line_width(self) -> None:
+        val, ok = QInputDialog.getDouble(
+            self, "Base line width", "Width:", self.viewport.line_width, 0.5, 10.0, 1
+        )
+        if ok:
+            self.viewport.set_line_width(val)
+            self.viewport.update()
+            self.statusBar().showMessage(f"Base line width set to {val}", 3000)
+
+    def _set_highlight_line_width(self) -> None:
+        val, ok = QInputDialog.getDouble(
+            self, "Highlight line width", "Width:",
+            self.viewport.highlight_line_width, 0.5, 20.0, 1
+        )
+        if ok:
+            self.viewport.set_highlight_line_width(val)
+            self.viewport.update()
+            self.statusBar().showMessage(f"Highlight line width set to {val}", 3000)
 
 
 def run_app() -> int:

@@ -55,6 +55,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Wire non-rect residual into rest-machining toolpaths / overlays (compute_nonrect_residual_mesh → residual body for ToolpathJob)
 - [x] Optional stock picker dialog in main window (Manufacturing → Stock Picker… uses list_stock_mesh_candidates + prepare_boolean_residual_overlay)
 - [x] Line-path visual options: edge thickness by selection, screen-space line width preference, configurable highlight width (get_line_batch_summary reports widths + highlight_edge_count; headless-safe)
+- [x] Wire line-width / highlight options into MainWindow View menu (checkable toggles + width dialogs; status bar feedback)
 
 ## Immediate next
-See NEXT_STEPS.md (deeper Boolean residual UI refinements / multi-body).
+See NEXT_STEPS.md (deeper Boolean residual UI refinements / multi-body, or GL shader path).
