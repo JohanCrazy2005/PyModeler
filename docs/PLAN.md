@@ -3,12 +3,14 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: line-path visual options wired into the View menu; next is deeper Boolean residual UI refinements or GL shader path.
+Phase 3 polish: QSettings persistence for View menu line-path options; next is the actual edge highlight shader path when a GL context is available.
 
 - View menu wiring: checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
+- QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
 
 ## Recently completed
-- Wire line-width / highlight options into MainWindow View menu (checkable toggles + QInputDialog width setters).
+- QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
+- Wire line-width / highlight options into MainWindow View menu (checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
 - Line-path visual options (edge thickness by selection, configurable highlight width, screen-space preference).
 - Optional stock picker dialog in MainWindow (Manufacturing menu; uses list_stock_mesh_candidates + prepare_boolean_residual_overlay). Tests in test_stock_picker.py. Restored functional MainWindow (was placeholder).
 - Wire non-rect residual into rest-machining toolpaths / overlays.
@@ -35,9 +37,9 @@ Phase 3 polish: line-path visual options wired into the View menu; next is deepe
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Optional deeper Boolean residual UI (stock picker refinements, multi-body support).
-2. Actual edge highlight shader path when GL context is available.
-3. Optional QSettings persistence for the new View menu line-width preferences.
+1. Actual edge highlight shader path when GL context is available.
+2. Optional deeper Boolean residual UI refinements.
+3. Optional QSettings already done for line widths.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -46,4 +48,4 @@ Phase 3 polish: line-path visual options wired into the View menu; next is deepe
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-22 (View menu line-path wiring).
+Last updated: 2026-12-23 (QSettings persistence for line-path preferences).
