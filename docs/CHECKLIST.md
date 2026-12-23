@@ -53,6 +53,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Deeper Boolean residual UI helpers (stock model picker candidates + prepare overlay)
 - [x] Viewport lighting presets (neutral / studio / outdoor / flat) exposed on ViewportWidget and included in draw-batch summaries
 - [x] Wire non-rect residual into rest-machining toolpaths / overlays (compute_nonrect_residual_mesh → residual body for ToolpathJob)
+- [x] Optional stock picker dialog in main window (Manufacturing → Stock Picker… uses list_stock_mesh_candidates + prepare_boolean_residual_overlay)
 
 ## Immediate next
-See NEXT_STEPS.md (stock picker dialog / further viewport polish).
+See NEXT_STEPS.md (viewport polish / line-path options).

@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: non-rect residual wired into rest-machining toolpaths; next is optional stock picker dialog.
+Phase 3 polish: stock picker dialog implemented; next is further viewport polish.
 
 - Non-rect residual toolpath wiring: compute_nonrect_residual_mesh result used as residual body; extract_clearing_regions_from_mesh + metadata residual_regions consumed by ToolpathJob.generate() for residual-only G-code. Tests in test_nonrect_residual_toolpath.py. Also restored complete headless toolpath module + minimal ViewportWidget so main stays importable.
 
 ## Recently completed
+- Optional stock picker dialog in MainWindow (Manufacturing menu; uses list_stock_mesh_candidates + prepare_boolean_residual_overlay). Tests in test_stock_picker.py. Restored functional MainWindow (was placeholder).
 - Wire non-rect residual into rest-machining toolpaths / overlays.
 - Viewport lighting presets + headless draw-path completeness.
 - Deeper Boolean residual UI helpers (stock picker).
@@ -32,9 +33,9 @@ Phase 3 polish: non-rect residual wired into rest-machining toolpaths; next is o
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Optional stock picker dialog in main window.
-2. Further viewport polish (edge highlight shaders when GL available).
-3. Additional line-path visual options.
+1. Further viewport polish (edge highlight shaders when GL available, screen-space line width).
+2. Additional line-path visual options (edge thickness by selection).
+3. Optional deeper Boolean residual UI refinements.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -43,4 +44,4 @@ Phase 3 polish: non-rect residual wired into rest-machining toolpaths; next is o
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (non-rect residual toolpath wiring).
+Last updated: 2026-12-23 (stock picker dialog in MainWindow).

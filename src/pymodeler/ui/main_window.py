@@ -1,1 +1,430 @@
-PLACEHOLDER_FIX
+"""Main window for PyModeler.
+
+Provides the primary application shell: scene, multi-part management,
+feature tree + property panel docks, create/assembly/manufacturing menus,
+and a stock picker dialog that uses list_stock_mesh_candidates +
+prepare_boolean_residual_overlay for residual overlays.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+from PyQt6.QtCore import Qt, QSettings
+from PyQt6.QtGui import QAction
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDockWidget,
+    QDoubleSpinBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QMessageBox,
+    QSpinBox,
+    QStatusBar,
+    QVBoxLayout,
+    QWidget,
+)
+
+from pymodeler.core import (
+    Assembly,
+    CommandStack,
+    Part,
+    Scene,
+    SceneObject,
+    Sketch,
+    Transform,
+    create_cube,
+)
+from pymodeler.core.toolpath import (
+    list_stock_mesh_candidates,
+    prepare_boolean_residual_overlay,
+)
+from pymodeler.render.viewport import ViewportWidget
+from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
+
+
+class ExtrudeDialog(QDialog):
+    def __init__(self, default_distance: float = 1.0, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Extrude")
+        layout = QFormLayout(self)
+        self.distance_spin = QDoubleSpinBox()
+        self.distance_spin.setRange(0.01, 10000.0)
+        self.distance_spin.setValue(default_distance)
+        layout.addRow("Distance:", self.distance_spin)
+        self.axis_combo = QComboBox()
+        self.axis_combo.addItems(["Average Normal", "X Axis", "Y Axis", "Z Axis"])
+        layout.addRow("Direction:", self.axis_combo)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
+
+    def get_distance(self) -> float:
+        return self.distance_spin.value()
+
+    def get_direction(self) -> Optional[List[float]]:
+        text = self.axis_combo.currentText()
+        if text == "X Axis":
+            return [1.0, 0.0, 0.0]
+        if text == "Y Axis":
+            return [0.0, 1.0, 0.0]
+        if text == "Z Axis":
+            return [0.0, 0.0, 1.0]
+        return None
+
+
+class SweepDialog(QDialog):
+    def __init__(self, sketch_ids: List[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Sweep")
+        layout = QFormLayout(self)
+        self.sketch_combo = QComboBox()
+        self.sketch_combo.addItems(sketch_ids or ["default"])
+        layout.addRow("Profile sketch:", self.sketch_combo)
+        self.distance_spin = QDoubleSpinBox()
+        self.distance_spin.setRange(0.01, 10000.0)
+        self.distance_spin.setValue(10.0)
+        layout.addRow("Distance:", self.distance_spin)
+        self.path_combo = QComboBox()
+        self.path_combo.addItems(["polyline", "arc"])
+        layout.addRow("Path type:", self.path_combo)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
+
+    def get_values(self) -> Dict[str, Any]:
+        return {
+            "sketch_id": self.sketch_combo.currentText(),
+            "distance": self.distance_spin.value(),
+            "path_type": self.path_combo.currentText(),
+        }
+
+
+class LoftDialog(QDialog):
+    def __init__(self, sketch_ids: List[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Loft")
+        layout = QFormLayout(self)
+        self.s1 = QComboBox()
+        self.s1.addItems(sketch_ids or ["a"])
+        self.s2 = QComboBox()
+        self.s2.addItems(sketch_ids or ["b"])
+        layout.addRow("Section 1:", self.s1)
+        layout.addRow("Section 2:", self.s2)
+        self.sections_spin = QSpinBox()
+        self.sections_spin.setRange(1, 20)
+        self.sections_spin.setValue(2)
+        layout.addRow("Sections:", self.sections_spin)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
+
+    def get_values(self) -> Dict[str, Any]:
+        return {
+            "sketch1": self.s1.currentText(),
+            "sketch2": self.s2.currentText(),
+            "sections": self.sections_spin.value(),
+        }
+
+
+class PatternDialog(QDialog):
+    def __init__(self, feature_ids: List[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Pattern")
+        layout = QFormLayout(self)
+        self.source_combo = QComboBox()
+        self.source_combo.addItems(feature_ids or ["feat1"])
+        layout.addRow("Source feature:", self.source_combo)
+        self.count_spin = QSpinBox()
+        self.count_spin.setRange(2, 100)
+        self.count_spin.setValue(3)
+        layout.addRow("Count:", self.count_spin)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
+
+    def get_values(self) -> Dict[str, Any]:
+        return {
+            "source_feature_id": self.source_combo.currentText(),
+            "count": self.count_spin.value(),
+        }
+
+
+class StockPickerDialog(QDialog):
+    """Dialog that lists stock mesh candidates and prepares a Boolean residual overlay."""
+
+    def __init__(self, objects: List[Any], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Stock Picker – Residual Overlay")
+        self.setMinimumWidth(420)
+        self.objects = objects
+        self.candidates = list_stock_mesh_candidates(objects)
+        self.result_overlay: Optional[Dict[str, Any]] = None
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("Select stock model and machined body:"))
+
+        form = QFormLayout()
+        self.stock_combo = QComboBox()
+        self.machined_combo = QComboBox()
+        for c in self.candidates:
+            label = f"{c['name']} (stock-score {c['score']})"
+            self.stock_combo.addItem(label, c)
+            self.machined_combo.addItem(label, c)
+        if not self.candidates:
+            self.stock_combo.addItem("(no meshes)", None)
+            self.machined_combo.addItem("(no meshes)", None)
+        form.addRow("Stock:", self.stock_combo)
+        form.addRow("Machined:", self.machined_combo)
+        layout.addLayout(form)
+
+        self.info_label = QLabel("Residual will be computed on OK.")
+        layout.addWidget(self.info_label)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _accept(self) -> None:
+        stock_data = self.stock_combo.currentData()
+        mach_data = self.machined_combo.currentData()
+        if not stock_data or not mach_data:
+            QMessageBox.warning(self, "Stock Picker", "No valid meshes selected.")
+            return
+        stock = stock_data["mesh"]
+        machined = mach_data["mesh"]
+        try:
+            self.result_overlay = prepare_boolean_residual_overlay(stock, machined)
+            self.info_label.setText(
+                f"Residual volume ≈ {self.result_overlay['volume']:.2f} "
+                f"({self.result_overlay['method']})"
+            )
+            self.accept()
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Residual Error", str(exc))
+
+
+class MainWindow(QMainWindow):
+    """Primary application window."""
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("PyModeler")
+        self.resize(1100, 700)
+
+        self.scene = Scene(name="Main Scene")
+        self.history = CommandStack()
+        self.viewport = ViewportWidget(self)
+        self.viewport.set_scene(self.scene)
+        self.setCentralWidget(self.viewport)
+
+        self.parts: List[Part] = [Part(name="Part 1")]
+        self.current_part: Optional[Part] = self.parts[0]
+        self.current_assembly: Optional[Assembly] = None
+
+        self._build_docks()
+        self._build_menus()
+        self._build_status()
+        self._sync_feature_tree()
+
+    # ------------------------------------------------------------------ docks
+    def _build_docks(self) -> None:
+        self.feature_tree = FeatureTreeWidget()
+        tree_dock = QDockWidget("Feature Tree", self)
+        tree_dock.setWidget(self.feature_tree)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, tree_dock)
+
+        self.property_panel = PropertyPanel()
+        prop_dock = QDockWidget("Properties", self)
+        prop_dock.setWidget(self.property_panel)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, prop_dock)
+
+        # Wire selection → property panel
+        self.feature_tree.feature_selected.connect(self.property_panel.show_feature)
+
+        # Parts list (simple dock)
+        self.part_list = QListWidget()
+        self.part_list.itemClicked.connect(self._on_part_list_clicked)
+        part_dock = QDockWidget("Parts", self)
+        part_dock.setWidget(self.part_list)
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, part_dock)
+        self._refresh_part_list()
+
+        # Status unit updates from property panel
+        if hasattr(self.property_panel, "unit_combo"):
+            self.property_panel.unit_combo.currentIndexChanged.connect(self._update_status_unit)
+
+    def _refresh_part_list(self) -> None:
+        self.part_list.clear()
+        for p in self.parts:
+            self.part_list.addItem(p.name)
+        if self.current_part and self.current_part in self.parts:
+            idx = self.parts.index(self.current_part)
+            self.part_list.setCurrentRow(idx)
+
+    def _on_part_list_clicked(self, item) -> None:
+        name = item.text()
+        for p in self.parts:
+            if p.name == name:
+                self._switch_to_part(p)
+                break
+
+    def _sync_feature_tree(self) -> None:
+        if self.current_part:
+            self.feature_tree.set_history(self.current_part.feature_history)
+            self.property_panel.set_context(self.current_part.feature_history, None)
+
+    # ------------------------------------------------------------------ menus
+    def _build_menus(self) -> None:
+        menubar = self.menuBar()
+
+        # File
+        file_menu = menubar.addMenu("&File")
+        quit_act = QAction("Quit", self)
+        quit_act.triggered.connect(self.close)
+        file_menu.addAction(quit_act)
+
+        # Create
+        create_menu = menubar.addMenu("&Create")
+        create_menu.addAction("Cube", self.add_cube)
+        create_menu.addAction("Extrude…", self._show_extrude)
+        create_menu.addAction("Sweep…", self._show_sweep)
+        create_menu.addAction("Loft…", self._show_loft)
+        create_menu.addAction("Pattern…", self._show_pattern)
+
+        # Assembly
+        assy_menu = menubar.addMenu("&Assembly")
+        assy_menu.addAction("New Assembly from Parts", self._new_assembly_from_parts)
+
+        # Manufacturing
+        mfg_menu = menubar.addMenu("&Manufacturing")
+        mfg_menu.addAction("Stock Picker…", self._open_stock_picker)
+        mfg_menu.addAction("Show Non-Rect Residual Overlay…", lambda: None)
+
+        # View
+        view_menu = menubar.addMenu("&View")
+        view_menu.addAction("Neutral Lighting", lambda: self.viewport.set_lighting_preset("neutral"))
+        view_menu.addAction("Studio Lighting", lambda: self.viewport.set_lighting_preset("studio"))
+
+    def _build_status(self) -> None:
+        self.setStatusBar(QStatusBar())
+        self._update_status_unit()
+
+    def _update_status_unit(self, *_args) -> None:
+        unit = "mm"
+        if hasattr(self.property_panel, "display_unit"):
+            unit = self.property_panel.display_unit
+        elif hasattr(self.property_panel, "unit_combo"):
+            unit = "in" if self.property_panel.unit_combo.currentIndex() == 1 else "mm"
+        label = "millimeters" if unit == "mm" else "inches"
+        self.statusBar().showMessage(f"Display units: {label} ({unit})")
+
+    # ------------------------------------------------------------------ actions
+    def add_cube(self) -> None:
+        mesh = create_cube(size=1.0, name="Cube")
+        obj = SceneObject(name="Cube", mesh=mesh)
+        self.scene.add_object(obj)
+        self.viewport.set_scene(self.scene)
+        self.viewport.update()
+
+    def undo(self) -> None:
+        self.history.undo()
+        self.viewport.update()
+
+    def _new_part(self) -> None:
+        n = len(self.parts) + 1
+        part = Part(name=f"Part {n}")
+        self.parts.append(part)
+        self._switch_to_part(part)
+        self._refresh_part_list()
+
+    def _switch_to_part(self, part: Part) -> None:
+        self.current_part = part
+        self._sync_feature_tree()
+        self._refresh_part_list()
+
+    def _new_assembly_from_parts(self) -> None:
+        if len(self.parts) < 2:
+            QMessageBox.information(self, "Assembly", "Need at least two parts.")
+            return
+        assy = Assembly(name="Assembly")
+        for i, p in enumerate(self.parts):
+            grounded = i == 0
+            assy.add_instance(p, name=p.name, grounded=grounded)
+        self.current_assembly = assy
+
+    def _ensure_default_sketch(self, part: Part) -> str:
+        if not part.sketches:
+            sk = Sketch(name="Sketch1")
+            part.sketches[sk.id] = sk
+            return sk.id
+        return next(iter(part.sketches))
+
+    def _show_extrude(self) -> None:
+        dlg = ExtrudeDialog(parent=self)
+        if dlg.exec():
+            # Minimal: just record intent; real feature add is UI-only here
+            pass
+
+    def _show_sweep(self) -> None:
+        ids = list(self.current_part.sketches.keys()) if self.current_part else []
+        dlg = SweepDialog(ids, parent=self)
+        dlg.exec()
+
+    def _show_loft(self) -> None:
+        ids = list(self.current_part.sketches.keys()) if self.current_part else []
+        dlg = LoftDialog(ids, parent=self)
+        dlg.exec()
+
+    def _show_pattern(self) -> None:
+        ids = []
+        if self.current_part:
+            ids = [f.get("id", f"f{i}") for i, f in enumerate(self.current_part.feature_history.features)]
+        dlg = PatternDialog(ids, parent=self)
+        dlg.exec()
+
+    def _open_stock_picker(self) -> None:
+        """Open stock picker using scene objects (or synthetic candidates)."""
+        candidates_src = list(self.scene.objects)
+        # Also consider current part body if present
+        if self.current_part and getattr(self.current_part, "_body", None):
+            class _Wrap:
+                def __init__(self, m, n):
+                    self.mesh = m
+                    self.name = n
+            candidates_src.append(_Wrap(self.current_part._body, self.current_part.name))
+        dlg = StockPickerDialog(candidates_src, parent=self)
+        if dlg.exec() and dlg.result_overlay:
+            overlay = dlg.result_overlay
+            mesh = overlay.get("mesh")
+            if mesh is not None:
+                self.viewport.add_residual_overlay(
+                    mesh,
+                    color=overlay.get("residual_color"),
+                    alpha=overlay.get("residual_alpha", 0.35),
+                )
+            self.statusBar().showMessage(
+                f"Residual overlay ready: vol={overlay.get('volume', 0):.2f} "
+                f"method={overlay.get('method')}",
+                5000,
+            )
+
+
+def run_app() -> int:
+    app = QApplication.instance() or QApplication([])
+    win = MainWindow()
+    win.show()
+    return app.exec()
