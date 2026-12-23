@@ -1,1 +1,48 @@
-PLACEHOLDER
+# Development Plan
+
+Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
+
+## Current phase
+Phase 3 polish: line-path visual options implemented; next is deeper Boolean residual UI refinements.
+
+- Line-path visual options: edge thickness by selection + screen-space line width preference. ViewportWidget.get_line_batch_summary now reports widths and highlight counts. Tests in test_viewport_line_path.py. Draw-path contract unchanged.
+
+## Recently completed
+- Line-path visual options (edge thickness by selection, configurable highlight width, screen-space preference).
+- Optional stock picker dialog in MainWindow (Manufacturing menu; uses list_stock_mesh_candidates + prepare_boolean_residual_overlay). Tests in test_stock_picker.py. Restored functional MainWindow (was placeholder).
+- Wire non-rect residual into rest-machining toolpaths / overlays.
+- Viewport lighting presets + headless draw-path completeness.
+- Deeper Boolean residual UI helpers (stock picker).
+- UI wiring of non-rectangular residual overlay.
+- Optional edge highlighting in the line draw path.
+- Non-rectangular residual mesh: `compute_nonrect_residual_mesh` does inward profile offset (angle bisectors) + prism extrusion for arbitrary closed profiles. Tests cover square, triangle, and edge cases.
+- Basic lighting + selection highlighting: ambient+Lambert shader, per-vertex highlight attribute for selected objects/faces, headless summary reports selected/highlight_count. Tests in test_viewport_draw_path.py.
+- Trueform packaging polish: preferred_boolean_engine + preferred_engine in kernel status; optional [boolean] extra.
+- Residual overlay action wires set_object_material into the mesh draw path; View → Assign Material presets.
+- Full mesh draw path: ViewportWidget.paintGL / initializeGL / _draw_lines + headless `_collect_draw_batches` / `get_draw_batch_summary` that consume object_materials and residual overlays (simple shaded triangles + alpha).
+- Viewport material assignment: hex_to_rgb + ViewportMaterial + set_object_material so schema Material colors and explicit RGB/alpha can be attached to scene objects (headless-safe).
+- Deeper residual volume integration into rest-machining toolpaths: `extract_clearing_regions_from_mesh` + `attach_boolean_residual` so `ToolpathJob.generate()` prefers Boolean residual body AABBs when available.
+- Viewport residual mesh rendering polish: semi-transparent overlay material (color + alpha) stored on ViewportWidget and applied by the residual overlay action.
+- Robust parametric transform: non-uniform scale of unlocked sketch entities + automatic constraint re-solve via `sketch.solve()`.
+- True residual volume analysis against explicit stock: `create_stock_box` + `compute_residual_against_stock` (Boolean cut with AABB fallback).
+- Residual mesh overlay UI: Manufacturing menu action computes four-corner prism residual mesh, adds schema-validated SceneObject, and sets viewport stock overlays.
+- Optional manifold3d Boolean kernel already integrated (preferred engine when present); status reporter + tests.
+- Residual-aware rest machining: `compute_rest_residuals` + `compute_residual_mesh` (corner prisms), residual-only G-code paths in ToolpathJob.generate(), MultiSetupProgram tool-change comments + round-trip gcode restore.
+- Parametric transform helpers wired into viewport gizmo.
+- Implemented a real scipy least_squares constraint solver with Jacobian-rank DOF analysis.
+- Stronger assembly mates (fastened, planar, cylindrical).
+- Manufacturing drawing polish.
+
+## Near-term plan
+1. Optional deeper Boolean residual UI (stock picker refinements, multi-body support).
+2. Wire line-width / highlight options into MainWindow View menu.
+3. Actual edge highlight shader path when GL context is available.
+
+## Architecture reminders
+- All major modules validated against JSON Schemas in `schemas/`.
+- PyQt6 for UI.
+- Cross-platform public libraries only (numpy, scipy, trimesh, ezdxf, moderngl, jsonschema, …).
+- Keep main branch always runnable; tests must pass before push.
+- Research notes live in `docs/research/`.
+
+Last updated: 2026-12-23 (line-path visual options).
