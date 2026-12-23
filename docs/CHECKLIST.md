@@ -57,8 +57,9 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Line-path visual options: edge thickness by selection, screen-space line width preference, configurable highlight width (get_line_batch_summary reports widths + highlight_edge_count; headless-safe)
 - [x] Wire line-width / highlight options into MainWindow View menu (checkable toggles + width dialogs; status bar feedback)
 - [x] QSettings persistence for View menu line-width / highlight preferences (load on startup, save on change)
+- [x] Preferences dialog with line-width spinboxes (View → Preferences…; QDoubleSpinBox + QSettings)
 - [x] Deeper Boolean residual UI: multi-body residual support + residual color/alpha visualization options in Stock Picker dialog (prepare_multi_body_residual_overlay)
 - [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
 
 ## Immediate next
-See NEXT_STEPS.md (helical entry + multi-setup polish completed; next is preferences dialog).
+See NEXT_STEPS.md (PreferencesDialog line-width spinboxes completed; next is richer shop drawings / residual viz).
