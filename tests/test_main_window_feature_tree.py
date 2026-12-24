@@ -91,3 +91,32 @@ def test_property_panel_receives_selection_signal(app):
         # (exact feature type may be sketch placeholder or extrude)
         assert win.property_panel.current_feature is not None or win.feature_tree.count() == 0
     win.close()
+
+
+def test_open_sketch_requested_opens_editor(app, monkeypatch):
+    """Feature tree open_sketch_requested launches SketchEditorDialog without blocking."""
+    win = MainWindow()
+    part = win.current_part
+    sk = create_rectangle_sketch(width=5.0, height=3.0, name="OpenMe")
+    part.add_sketch(sk)
+    win._bind_feature_ui_to_part(part)
+
+    opened = {}
+
+    def fake_exec(self):
+        opened["dialog"] = self
+        opened["sketch"] = self.editor.sketch
+        return 1
+
+    monkeypatch.setattr("pymodeler.ui.main_window.SketchEditorDialog.exec", fake_exec)
+
+    win._on_open_sketch_requested(sk.id)
+    assert "dialog" in opened
+    assert opened["sketch"] is sk
+    assert opened["sketch"].name == "OpenMe"
+
+    # Missing sketch is graceful
+    win._on_open_sketch_requested("missing_id")
+    # no crash, status updated
+
+    win.close()

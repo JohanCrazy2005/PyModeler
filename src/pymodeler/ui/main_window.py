@@ -45,6 +45,7 @@ from pymodeler.core import (
 )
 from pymodeler.render.viewport import ViewportWidget
 from pymodeler.ui.feature_tree import FeatureTreeWidget, PropertyPanel
+from pymodeler.ui.sketch_editor import SketchEditorWidget
 
 
 class ExtrudeDialog(QDialog):
@@ -296,6 +297,26 @@ class StockPickerDialog(QDialog):
         self.accept()
 
 
+class SketchEditorDialog(QDialog):
+    """Modal dialog hosting SketchEditorWidget for a given Sketch."""
+
+    def __init__(self, sketch, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(f"Edit Sketch: {getattr(sketch, 'name', sketch.id)}")
+        self.resize(900, 700)
+        layout = QVBoxLayout(self)
+        self.editor = SketchEditorWidget(self)
+        self.editor.set_sketch(sketch)
+        layout.addWidget(self.editor)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.accept)  # Close acts as accept
+        buttons.accepted.connect(self.accept)
+        layout.addWidget(buttons)
+
+    def get_editor(self) -> SketchEditorWidget:
+        return self.editor
+
+
 class PreferencesDialog(QDialog):
     """Preferences dialog with line-width spinboxes (replaces ad-hoc QInputDialogs)."""
 
@@ -395,8 +416,21 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("Feature history updated", 1500)
 
     def _on_open_sketch_requested(self, sketch_id: str) -> None:
-        """Placeholder for opening the sketch editor (future)."""
-        self.statusBar().showMessage(f"Open sketch requested: {sketch_id}", 2000)
+        """Open the SketchEditor dialog for the requested sketch id."""
+        if not sketch_id:
+            self.statusBar().showMessage("No sketch id provided", 2000)
+            return
+        sketch = self.current_part.sketches.get(sketch_id)
+        if sketch is None:
+            self.statusBar().showMessage(f"Sketch not found: {sketch_id}", 2000)
+            return
+        dlg = SketchEditorDialog(sketch, self)
+        # Live refresh while editing
+        dlg.editor.sketch_changed.connect(lambda: self._refresh_part_in_scene(self.current_part))
+        dlg.exec()
+        # Final refresh after close
+        self._refresh_part_in_scene(self.current_part)
+        self.statusBar().showMessage(f"Closed sketch editor: {sketch.name}", 1500)
 
     # ------------------------------------------------------------------ menus
     def _build_menus(self) -> None:
