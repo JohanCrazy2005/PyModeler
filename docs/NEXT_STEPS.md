@@ -1,21 +1,21 @@
 # Immediate Next Steps
 
-Updated after opening SketchEditor from the feature-tree context menu.
+Updated after expanding Sweep/Pattern creation dialogs with twist, path points, operations, and pattern types.
 
 ## Just Completed
-- FeatureTree "Edit Sketch" context menu now launches a modal SketchEditorDialog hosting SketchEditorWidget.
-- Looks up the sketch by id from current_part.sketches; graceful message if missing.
-- Live Part.recompute / scene refresh while the editor emits sketch_changed; final refresh on close.
-- Test in test_main_window_feature_tree.py covers the open path (monkeypatched exec for headless).
+- SweepDialog: twist, direction, path_points, segments, operation, arc radius/sweep angle.
+- PatternDialog: pattern_type (linear/circular/rectangular/path), direction, count_y/spacing_y, angle, path_points, orient_to_path, operation.
+- Create handlers wire all new fields into SweepFeature / PatternFeature (schema-validated).
+- Expanded tests in test_creation_dialogs.py (8 cases, all passing).
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Wire the compiled edge shader into a real QOpenGLWidget paint path once a persistent context is present.
 3. Optional: deeper Boolean residual UI refinements.
+4. Expand ExtrudeDialog / LoftDialog with more parameters (operations, sections list, etc.).
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
-- Expand creation dialogs with more parameters (twist, path points, operations, etc.).
 - Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 
 ## Notes
