@@ -24,10 +24,63 @@ def test_initialize_gl_does_not_crash_headless():
     assert status["shader_sources_ready"] is True
 
 
-def test_paint_gl_respects_highlight_flag():
+def test_paint_gl_prepares_edge_draw_data():
+    """paintGL always prepares edge vertex data for the shader path."""
+    from pymodeler.core.mesh import create_cube
+
     vp = ViewportWidget()
+    cube = create_cube()
+
+    class _Obj:
+        def __init__(self, name, mesh):
+            self.name = name
+            self.mesh = mesh
+
+    class _Scene:
+        def __init__(self, objects):
+            self.objects = objects
+
+    scene = _Scene([_Obj("Box", cube)])
+    vp.set_scene(scene)
     vp.set_highlight_edges(True)
-    # paintGL is a no-op or early-return without a compiled program; must not raise
     vp.paintGL()
-    summary = vp.get_line_batch_summary()
-    assert summary["highlight_edges_enabled"] is True
+
+    status = vp.get_edge_highlight_shader_status()
+    assert "last_paint_prepared" in status
+    prepared = status["last_paint_prepared"]
+    assert prepared["segment_count"] > 0
+    assert prepared["highlight_edges_enabled"] is True
+    # cube has 12 unique edges
+    assert prepared["segment_count"] == 12
+
+
+def test_edge_draw_data_respects_selection():
+    from pymodeler.core.mesh import create_cube
+
+    vp = ViewportWidget()
+    cube = create_cube()
+
+    class _Obj:
+        def __init__(self, name, mesh):
+            self.name = name
+            self.mesh = mesh
+
+    class _Scene:
+        def __init__(self, objects):
+            self.objects = objects
+            self._sel = set()
+
+        def is_selected(self, name):
+            return name in self._sel
+
+    obj = _Obj("Box", cube)
+    scene = _Scene([obj])
+    vp.set_scene(scene)
+    vp.set_highlight_edges(False)
+    data = vp.get_edge_draw_data()
+    assert data["highlight_edge_count"] == 0
+
+    scene._sel.add("Box")
+    vp.edge_thickness_by_selection = True
+    data = vp.get_edge_draw_data()
+    assert data["highlight_edge_count"] == 12
