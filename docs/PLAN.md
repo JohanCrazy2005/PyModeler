@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: residual wireframe menu toggle completed; next is more complete feature creation dialogs and parametric rebuild wiring.
+Phase 3 polish: feature creation dialogs and parametric rebuild wiring completed; next is wiring FeatureTreeWidget into MainWindow.
 
-- Manufacturing menu now has a checkable "Residual wireframe" action that calls ViewportWidget.set_residual_wireframe and persists via QSettings. Preference restored on startup. Tests cover the wiring.
+- Create menu now offers Extrude / Sweep / Loft / Pattern dialogs that produce schema-validated features, add them to the current Part's FeatureHistory, recompute the body, and update the scene.
 
 ## Recently completed
+- Feature creation dialogs (SweepDialog, LoftDialog, PatternDialog) + Create menu + parametric rebuild into Part/scene.
 - Residual wireframe toggle in Manufacturing menu (UI action + QSettings).
 - Richer shop-drawing section views (hatching + dimensioned labels).
 - Deeper residual visualization (volume labels, wireframe preference).
@@ -51,6 +52,6 @@ Phase 3 polish: residual wireframe menu toggle completed; next is more complete 
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (residual wireframe menu toggle).
+Last updated: 2026-12-23 (feature creation dialogs + parametric rebuild).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
