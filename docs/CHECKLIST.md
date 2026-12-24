@@ -60,6 +60,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Preferences dialog with line-width spinboxes (View → Preferences…; QDoubleSpinBox + QSettings)
 - [x] Deeper residual visualization: volume labels + wireframe overlay preference on ViewportWidget residual overlays (get_residual_overlay_state reports volume/volume_label/wireframe; alpha clamped)
 - [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
+- [x] Richer shop-drawing section views (ANSI-style 45° hatching + dimensioned width/height labels on the section AABB)
 
 ## Immediate next
-See NEXT_STEPS.md (residual volume labels + wireframe preference completed; next is richer shop drawings / section views).
+See NEXT_STEPS.md (richer section views completed; next is residual wireframe menu toggle).
