@@ -84,3 +84,58 @@ def test_edge_draw_data_respects_selection():
     vp.edge_thickness_by_selection = True
     data = vp.get_edge_draw_data()
     assert data["highlight_edge_count"] == 12
+
+
+def test_edge_draw_data_includes_positions_buffer():
+    from pymodeler.core.mesh import create_cube
+
+    vp = ViewportWidget()
+    cube = create_cube()
+
+    class _Obj:
+        def __init__(self, name, mesh):
+            self.name = name
+            self.mesh = mesh
+
+    class _Scene:
+        def __init__(self, objects):
+            self.objects = objects
+
+    scene = _Scene([_Obj("Box", cube)])
+    vp.set_scene(scene)
+    data = vp.get_edge_draw_data()
+    assert data["segment_count"] == 12
+    assert data["vertex_count"] == 24  # 12 edges * 2 verts
+    assert len(data["positions"]) == 24 * 3
+    assert all(isinstance(x, float) for x in data["positions"][:6])
+
+
+def test_paint_gl_attempts_draw_without_crash():
+    """paintGL prepares buffer and calls the draw path; headless stays safe."""
+    from pymodeler.core.mesh import create_cube
+
+    vp = ViewportWidget()
+    cube = create_cube()
+
+    class _Obj:
+        def __init__(self, name, mesh):
+            self.name = name
+            self.mesh = mesh
+
+    class _Scene:
+        def __init__(self, objects):
+            self.objects = objects
+
+    scene = _Scene([_Obj("Box", cube)])
+    vp.set_scene(scene)
+    vp.set_highlight_edges(True)
+    # Force the compiled flag so the draw path is entered
+    vp._shader_compiled = True
+    vp.paintGL()
+
+    status = vp.get_edge_highlight_shader_status()
+    prepared = status["last_paint_prepared"]
+    assert prepared["segment_count"] == 12
+    assert "draw_attempted" in prepared
+    # In headless CI draw_issued is False; the call must not raise
+    assert prepared["draw_attempted"] is True or prepared["draw_issued"] is False

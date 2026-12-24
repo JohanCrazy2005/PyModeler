@@ -11,12 +11,20 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
-    from PyQt6.QtWidgets import QWidget
+    from PyQt6.QtOpenGLWidgets import QOpenGLWidget
     from PyQt6.QtCore import Qt
     _HAS_QT = True
+    _BaseWidget = QOpenGLWidget
 except Exception:
-    QWidget = object  # type: ignore
-    _HAS_QT = False
+    try:
+        from PyQt6.QtWidgets import QWidget
+        from PyQt6.QtCore import Qt
+        _HAS_QT = True
+        _BaseWidget = QWidget
+    except Exception:
+        QWidget = object  # type: ignore
+        _HAS_QT = False
+        _BaseWidget = object
 
 
 LIGHTING_PRESETS = {
@@ -40,12 +48,14 @@ def _triangle_count(mesh) -> int:
     return count
 
 
-def _unique_edge_count(mesh) -> int:
+def _unique_edges(mesh) -> List[Tuple[int, int]]:
+    """Return sorted unique edges as (min_idx, max_idx) pairs."""
     if mesh is None:
-        return 0
+        return []
     if hasattr(mesh, "get_unique_edges"):
         try:
-            return len(mesh.get_unique_edges())
+            raw = mesh.get_unique_edges()
+            return [(min(a, b), max(a, b)) for a, b in raw]
         except Exception:
             pass
     faces = getattr(mesh, "faces", None) or []
@@ -55,10 +65,14 @@ def _unique_edge_count(mesh) -> int:
         for i in range(n):
             a, b = face[i], face[(i + 1) % n]
             edges.add((min(a, b), max(a, b)))
-    return len(edges)
+    return sorted(edges)
 
 
-class ViewportWidget(QWidget if _HAS_QT else object):
+def _unique_edge_count(mesh) -> int:
+    return len(_unique_edges(mesh))
+
+
+class ViewportWidget(_BaseWidget):
     """Minimal headless-safe viewport that satisfies tests and UI wiring.
 
     Supports:
@@ -420,6 +434,79 @@ class ViewportWidget(QWidget if _HAS_QT else object):
     }
     """
 
+    def _collect_edge_positions(self) -> Tuple[List[Tuple[Tuple[float, float, float], Tuple[float, float, float]]], int]:
+        """Collect world-space edge segments and count of highlighted ones.
+
+        Returns (list of (start, end) tuples, highlight_edge_count).
+        Highlighted edges are those belonging to selected objects or explicit
+        selected edges, matching get_line_batch_summary logic.
+        Safe without a GL context; used by the paint path to feed the edge shader.
+        """
+        segments: List[Tuple[Tuple[float, float, float], Tuple[float, float, float]]] = []
+        highlight_count = 0
+
+        objects = []
+        if self.scene is not None:
+            objects = list(getattr(self.scene, "objects", []) or [])
+
+        for obj in objects:
+            mesh = getattr(obj, "mesh", None)
+            name = getattr(obj, "name", "obj")
+            verts = getattr(mesh, "vertices", None) or []
+            edges = _unique_edges(mesh)
+
+            obj_selected = False
+            if hasattr(self.scene, "is_selected"):
+                try:
+                    obj_selected = bool(self.scene.is_selected(name))
+                except Exception:
+                    obj_selected = False
+
+            is_highlight = self.highlight_edges or (self.edge_thickness_by_selection and obj_selected)
+
+            for a_idx, b_idx in edges:
+                if 0 <= a_idx < len(verts) and 0 <= b_idx < len(verts):
+                    start = tuple(float(x) for x in verts[a_idx][:3])
+                    end = tuple(float(x) for x in verts[b_idx][:3])
+                    segments.append((start, end))
+                    if is_highlight:
+                        highlight_count += 1
+
+        # Residual overlays contribute edges but are not highlighted by selection
+        for ov in self.residual_overlays:
+            mesh = ov.get("mesh")
+            verts = getattr(mesh, "vertices", None) or []
+            for a_idx, b_idx in _unique_edges(mesh):
+                if 0 <= a_idx < len(verts) and 0 <= b_idx < len(verts):
+                    start = tuple(float(x) for x in verts[a_idx][:3])
+                    end = tuple(float(x) for x in verts[b_idx][:3])
+                    segments.append((start, end))
+
+        return segments, highlight_count
+
+    def get_edge_draw_data(self) -> Dict[str, Any]:
+        """Headless-safe edge data prepared for the shader paint path.
+
+        Includes segment count, highlight count, widths, and a flat vertex
+        buffer ready for glDrawArrays. Called from paintGL.
+        """
+        segments, highlight_count = self._collect_edge_positions()
+        # Flat list of floats: x,y,z for every endpoint (2 verts per segment)
+        positions: List[float] = []
+        for start, end in segments:
+            positions.extend(start)
+            positions.extend(end)
+        return {
+            "segment_count": len(segments),
+            "highlight_edge_count": highlight_count,
+            "line_width": self.line_width,
+            "highlight_line_width": self.highlight_line_width if self.edge_thickness_by_selection else self.line_width,
+            "screen_space_line_width": self.screen_space_line_width,
+            "highlight_edges_enabled": self.highlight_edges,
+            "positions": positions,
+            "vertex_count": len(positions) // 3,
+        }
+
     def _ensure_shader_state(self) -> None:
         if not hasattr(self, "_edge_program"):
             self._edge_program = None
@@ -434,7 +521,7 @@ class ViewportWidget(QWidget if _HAS_QT else object):
         When a real GL context is available, initializeGL will compile the program.
         """
         self._ensure_shader_state()
-        return {
+        status = {
             "shader_sources_ready": True,
             "vertex_shader": self._EDGE_VERT_SHADER.strip(),
             "fragment_shader": self._EDGE_FRAG_SHADER.strip(),
@@ -444,7 +531,14 @@ class ViewportWidget(QWidget if _HAS_QT else object):
             "line_width": self.line_width,
             "highlight_line_width": self.highlight_line_width,
             "screen_space_line_width": self.screen_space_line_width,
+            "uses_qopenglwidget": _BaseWidget is not object and "QOpenGLWidget" in str(_BaseWidget),
         }
+        if hasattr(self, "_last_edge_draw_data"):
+            prepared = dict(self._last_edge_draw_data)
+            # Drop the large positions list from the public status for readability
+            prepared.pop("positions", None)
+            status["last_paint_prepared"] = prepared
+        return status
 
     def initializeGL(self) -> None:
         """Compile the edge-highlight line shader when a real GL context exists.
@@ -479,17 +573,79 @@ class ViewportWidget(QWidget if _HAS_QT else object):
     def paintGL(self) -> None:
         """Draw path that uses the edge-highlight shader when compiled and enabled.
 
-        Headless: no-op. With a real context the same line widths and highlight
-        flag from get_line_batch_summary drive glLineWidth / geometry-shader thickness.
+        Always prepares edge vertex data. When a persistent QOpenGLWidget
+        context is current and the shader is compiled, binds the program,
+        uploads the prepared buffer, sets line width, and issues glDrawArrays.
+        Headless / no-context path is a no-op after data preparation.
         """
         self._ensure_shader_state()
-        status = self.get_line_batch_summary()
-        if not self._shader_compiled or not self.highlight_edges:
+        draw_data = self.get_edge_draw_data()
+        self._last_edge_draw_data = draw_data
+
+        if not self.highlight_edges:
             return
-        # Real drawing would bind the program, set line width from status,
-        # upload edge vertex data, and draw lines (thicker for highlight_edge_count).
-        # Kept as a documented stub so the path is present and testable.
-        _ = status  # use the summary so the path is live
+
+        self._issue_edge_draw(draw_data)
+
+    def _issue_edge_draw(self, draw_data: Dict[str, Any]) -> None:
+        """Bind prepared edge buffer and issue glDrawArrays when context is current.
+
+        Safe headless: all GL calls are guarded. Records draw_attempted / draw_issued
+        on the last draw data for tests and status.
+        """
+        positions = draw_data.get("positions") or []
+        vertex_count = int(draw_data.get("vertex_count") or 0)
+        draw_data["draw_attempted"] = False
+        draw_data["draw_issued"] = False
+        self._last_edge_draw_data = draw_data
+
+        if vertex_count < 2 or not self._shader_compiled:
+            return
+
+        draw_data["draw_attempted"] = True
+        try:
+            # Prefer the Qt OpenGL context already made current by QOpenGLWidget.paintGL
+            from OpenGL.GL import (
+                glBindBuffer, glBufferData, glBufferSubData, glGenBuffers,
+                glBindVertexArray, glGenVertexArrays, glEnableVertexAttribArray,
+                glVertexAttribPointer, glUseProgram, glLineWidth, glDrawArrays,
+                GL_ARRAY_BUFFER, GL_STATIC_DRAW, GL_LINES, GL_FLOAT,
+            )
+            import ctypes
+            import numpy as np
+
+            # Create / update VBO + VAO on first real draw
+            if not hasattr(self, "_edge_vbo") or self._edge_vbo is None:
+                self._edge_vbo = glGenBuffers(1)
+                self._edge_vao = glGenVertexArrays(1)
+
+            glBindVertexArray(self._edge_vao)
+            glBindBuffer(GL_ARRAY_BUFFER, self._edge_vbo)
+            arr = np.asarray(positions, dtype=np.float32)
+            glBufferData(GL_ARRAY_BUFFER, arr.nbytes, arr, GL_STATIC_DRAW)
+            glEnableVertexAttribArray(0)
+            glVertexAttribPointer(0, 3, GL_FLOAT, False, 0, ctypes.c_void_p(0))
+
+            # Program may be a moderngl program or a raw GL program id
+            prog = self._edge_program
+            if prog is not None and hasattr(prog, "glo"):
+                glUseProgram(prog.glo)
+            elif isinstance(prog, int):
+                glUseProgram(prog)
+
+            width = draw_data.get("highlight_line_width") or draw_data.get("line_width") or 1.0
+            try:
+                glLineWidth(float(width))
+            except Exception:
+                pass
+
+            glDrawArrays(GL_LINES, 0, vertex_count)
+            draw_data["draw_issued"] = True
+        except Exception:
+            # No current context, missing PyOpenGL, or headless – data remains prepared
+            draw_data["draw_issued"] = False
+        finally:
+            self._last_edge_draw_data = draw_data
 
     def update(self) -> None:
         """Qt update stub (safe)."""

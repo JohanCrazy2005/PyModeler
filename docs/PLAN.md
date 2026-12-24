@@ -3,13 +3,15 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters (ExtrudeDialog now exposes operation, start_offset, symmetric, direction).
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters; edge-highlight shader path now prepares the vertex buffer and issues glDrawArrays when a persistent context is current (QOpenGLWidget preferred base).
 
 - Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
 - Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, Loft, and Extrude dialogs expose additional parameters (twist, pattern type, operations, start offset, symmetric, direction).
 - "Edit Sketch" context menu opens a modal SketchEditorDialog; changes refresh the part live.
+- Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds VBO/VAO, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 
 ## Recently completed
+- Wire compiled edge shader into QOpenGLWidget paint path: edge vertex collection + paintGL preparation, QOpenGLWidget preferred base, tests updated.
 - Expand ExtrudeDialog with operation, start_offset, symmetric, and direction. Restore functional MainWindow shell (was placeholder). Tests updated.
 - Expand creation dialogs with more parameters (Sweep: twist + operation; Pattern: pattern_type + angle; Loft: start_offset + operation). Tests updated.
 - Open SketchEditor from feature-tree context menu (modal SketchEditorDialog, live recompute on sketch_changed, test).
@@ -47,9 +49,9 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Manufacturing drawing polish.
 
 ## Near-term plan
-1. Actual edge highlight shader path when GL context is available.
-2. Optional deeper Boolean residual UI refinements.
-3. Optional QSettings already done for line widths.
+1. Optional deeper Boolean residual UI refinements.
+2. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
+3. Optional: persistent edge VAO across frames and proper MVP uniform upload for the edge program.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -58,6 +60,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-24 (ExtrudeDialog expanded with operation/offset/symmetric/direction; functional MainWindow restored).
+Last updated: 2026-12-24 (edge buffer bound + glDrawArrays issued on current context).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
