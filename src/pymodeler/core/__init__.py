@@ -140,6 +140,9 @@ from .toolpath import (
     validate_toolpath_data,
     create_toolpath_from_part,
     create_rough_finish_pair,
+    list_stock_mesh_candidates,
+    prepare_boolean_residual_overlay,
+    prepare_multi_body_residual_overlay,
 )
 from . import constraint_solver  # noqa: F401  # attaches Sketch.solve
 
@@ -265,4 +268,7 @@ __all__ = [
     "attach_boolean_residual",
     "MultiSetupProgram",
     "validate_multi_setup_data",
+    "list_stock_mesh_candidates",
+    "prepare_boolean_residual_overlay",
+    "prepare_multi_body_residual_overlay",
 ]
