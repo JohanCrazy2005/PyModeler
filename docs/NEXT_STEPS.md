@@ -1,13 +1,13 @@
 # Immediate Next Steps
 
-Updated after residual wireframe menu toggle (Manufacturing → Residual wireframe).
+Updated after residual wireframe menu toggle.
 
 ## Just Completed
-- Added checkable "Residual wireframe" action to the Manufacturing menu.
-- Action calls ViewportWidget.set_residual_wireframe and persists the preference via QSettings (key mfg/residual_wireframe).
-- Preference is restored on MainWindow startup (signals blocked while restoring).
-- New tests in tests/test_main_window_residual_wireframe.py cover menu presence, toggle updates the overlay state, and QSettings persistence.
-- Existing residual visualization tests continue to pass.
+- Optional residual wireframe toggle in the Manufacturing menu.
+- Checkable action "Residual wireframe" calls `ViewportWidget.set_residual_wireframe`.
+- Preference stored on the viewport (`residual_wireframe_pref`) so new overlays inherit the setting; existing overlays update immediately.
+- QSettings persistence under `view/residual_wireframe` (load on startup, save on toggle).
+- Tests in `test_main_window_residual_wireframe.py` cover menu presence, toggle → overlay state, inheritance for new overlays, and QSettings restore.
 
 ## Highest priority
 1. More complete feature creation dialogs and parametric rebuild wiring.
@@ -16,7 +16,7 @@ Updated after residual wireframe menu toggle (Manufacturing → Residual wirefra
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
-- Richer shop drawings (true section geometry, hidden-line removal, assembly views).
+- Optional deeper Boolean residual UI refinements.
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
