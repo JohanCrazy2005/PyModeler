@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: PreferencesDialog with line-width spinboxes completed; next is richer shop drawings / residual visualization.
+Phase 3 polish: residual volume labels + wireframe overlay preference completed; next is richer shop drawings / section views.
 
-- PreferencesDialog exposes QDoubleSpinBox controls for base and highlight line widths, applies them to the viewport, and persists via QSettings. Existing QInputDialog actions remain. Tests in test_preferences_dialog.py.
+- ViewportWidget residual overlays now carry volume estimates, formatted volume labels, and a wireframe flag. Exposed via get_residual_overlay_state and draw-batch summaries. Alpha clamped. Tests in test_residual_visualization.py + existing residual tests.
 
 ## Recently completed
+- Deeper residual visualization (volume labels, wireframe preference).
 - Preferences dialog with line-width spinboxes (View menu).
 - QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
 - Wire line-width / highlight options into MainWindow View menu (checkable actions for screen-space line width, edge thickness by selection, and highlight edges, plus width dialogs. Tests in test_main_window_line_path.py. Status bar feedback. Draw-path and line-path contracts unchanged.
@@ -48,6 +49,6 @@ Phase 3 polish: PreferencesDialog with line-width spinboxes completed; next is r
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (PreferencesDialog line-width spinboxes).
+Last updated: 2026-12-23 (residual volume labels + wireframe overlay preference).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).

@@ -391,6 +391,7 @@ class MainWindow(QMainWindow):
                     color=ov.get("residual_color"),
                     alpha=ov.get("residual_alpha", 0.35),
                     name="Residual",
+                    volume=ov.get("volume"),
                 )
             self.statusBar().showMessage(
                 f"Residual overlay ready (vol={ov.get('volume', 0):.2f})", 3000

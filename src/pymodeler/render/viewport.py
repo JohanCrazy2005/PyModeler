@@ -122,13 +122,47 @@ class ViewportWidget(QWidget if _HAS_QT else object):
             **kwargs,
         }
 
-    def add_residual_overlay(self, mesh, color=None, alpha: float = 0.35, name: Optional[str] = None) -> None:
+    def _clamp_alpha(self, alpha: float) -> float:
+        """Clamp residual overlay alpha to [0, 1]."""
+        return max(0.0, min(1.0, float(alpha)))
+
+    def _estimate_mesh_volume(self, mesh) -> float:
+        """Rough AABB volume estimate (headless-safe fallback)."""
+        if mesh is None:
+            return 0.0
+        try:
+            if hasattr(mesh, "get_aabb"):
+                mins, maxs = mesh.get_aabb()
+                return max(0.0, (maxs[0] - mins[0]) * (maxs[1] - mins[1]) * (maxs[2] - mins[2]))
+        except Exception:
+            pass
+        verts = getattr(mesh, "vertices", None) or []
+        if not verts:
+            return 0.0
+        xs = [v[0] for v in verts]
+        ys = [v[1] for v in verts]
+        zs = [v[2] for v in verts]
+        return max(0.0, (max(xs) - min(xs)) * (max(ys) - min(ys)) * (max(zs) - min(zs)))
+
+    def add_residual_overlay(
+        self,
+        mesh,
+        color=None,
+        alpha: float = 0.35,
+        name: Optional[str] = None,
+        volume: Optional[float] = None,
+        wireframe: bool = False,
+    ) -> None:
         """Append a residual overlay (used by MainWindow)."""
+        vol = float(volume) if volume is not None else self._estimate_mesh_volume(mesh)
         self.residual_overlays.append({
             "mesh": mesh,
             "color": list(color) if color is not None else [1.0, 0.6, 0.1],
-            "alpha": float(alpha),
+            "alpha": self._clamp_alpha(alpha),
             "name": name or "Residual",
+            "volume": vol,
+            "wireframe": bool(wireframe),
+            "volume_label": self._format_volume_label(vol),
         })
 
     def set_residual_overlay(
@@ -137,14 +171,72 @@ class ViewportWidget(QWidget if _HAS_QT else object):
         color=None,
         alpha: float = 0.35,
         name: Optional[str] = None,
+        volume: Optional[float] = None,
+        wireframe: bool = False,
     ) -> None:
         """Replace residual overlays with a single one (used by tests)."""
+        vol = float(volume) if volume is not None else self._estimate_mesh_volume(mesh)
         self.residual_overlays = [{
             "mesh": mesh,
             "color": list(color) if color is not None else [1.0, 0.6, 0.1],
-            "alpha": float(alpha),
+            "alpha": self._clamp_alpha(alpha),
             "name": name or "Residual",
+            "volume": vol,
+            "wireframe": bool(wireframe),
+            "volume_label": self._format_volume_label(vol),
         }]
+
+    def clear_residual_overlays(self) -> None:
+        """Remove all residual overlays."""
+        self.residual_overlays.clear()
+
+    def get_object_material(self, obj_name: str) -> Optional[Dict[str, Any]]:
+        """Return the material dict previously set for an object name, or None."""
+        return self.object_materials.get(obj_name)
+
+    def _format_volume_label(self, volume: float, unit: str = "mm³") -> str:
+        """Format a residual volume for viewport label display."""
+        if volume <= 0:
+            return f"0 {unit}"
+        if volume >= 1000:
+            return f"{volume / 1000:.2f}k {unit}"
+        return f"{volume:.1f} {unit}"
+
+    def set_residual_volume_label(self, volume: float, unit: str = "mm³") -> None:
+        """Update the volume label on the most recent residual overlay (or all)."""
+        label = self._format_volume_label(volume, unit)
+        for ov in self.residual_overlays:
+            ov["volume"] = float(volume)
+            ov["volume_label"] = label
+
+    def set_residual_wireframe(self, enabled: bool) -> None:
+        """Toggle wireframe rendering preference for residual overlays."""
+        for ov in self.residual_overlays:
+            ov["wireframe"] = bool(enabled)
+
+    def get_residual_overlay_state(self) -> List[Dict[str, Any]]:
+        """Headless-safe snapshot of residual overlays for tests and UI.
+
+        Includes color, alpha (clamped), mesh counts, volume estimate, and
+        volume label text. Wireframe flag is reported so a future GL path
+        can draw edges instead of filled faces.
+        """
+        state: List[Dict[str, Any]] = []
+        for ov in self.residual_overlays:
+            mesh = ov.get("mesh")
+            verts = getattr(mesh, "vertices", None) or []
+            faces = getattr(mesh, "faces", None) or []
+            state.append({
+                "name": ov.get("name") or "Residual",
+                "color": list(ov.get("color") or [1.0, 0.6, 0.1]),
+                "alpha": float(ov.get("alpha", 0.35)),
+                "vertex_count": len(verts),
+                "face_count": len(faces),
+                "volume": float(ov.get("volume", 0.0)),
+                "volume_label": ov.get("volume_label") or self._format_volume_label(ov.get("volume", 0.0)),
+                "wireframe": bool(ov.get("wireframe", False)),
+            })
+        return state
 
     # ------------------------------------------------------------------ selection
     def set_selection_mode(self, mode: str) -> None:
@@ -249,6 +341,9 @@ class ViewportWidget(QWidget if _HAS_QT else object):
                 "highlight_count": 0,
                 "lighting": lighting,
                 "has_material": True,
+                "volume": float(ov.get("volume", 0.0)),
+                "volume_label": ov.get("volume_label") or "",
+                "wireframe": bool(ov.get("wireframe", False)),
             })
 
         return batches
