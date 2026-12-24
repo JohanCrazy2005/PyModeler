@@ -62,6 +62,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
 - [x] Richer shop-drawing section views (ANSI-style 45° hatching + dimensioned width/height labels on the section AABB)
 - [x] Residual wireframe toggle in Manufacturing menu (calls set_residual_wireframe; QSettings persistence)
+- [x] Feature creation dialogs (Sweep / Loft / Pattern) + parametric rebuild wiring into Part / scene
 
 ## Immediate next
-See NEXT_STEPS.md (residual wireframe menu toggle completed; next is more complete feature creation dialogs).
+See NEXT_STEPS.md (feature creation dialogs completed; next is wiring FeatureTreeWidget into MainWindow).
