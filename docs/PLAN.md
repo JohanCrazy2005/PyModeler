@@ -3,13 +3,14 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters.
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters (ExtrudeDialog now exposes operation, start_offset, symmetric, direction).
 
 - Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
-- Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, and Loft dialogs expose additional parameters (twist, pattern type, operations, start offset).
+- Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, Loft, and Extrude dialogs expose additional parameters (twist, pattern type, operations, start offset, symmetric, direction).
 - "Edit Sketch" context menu opens a modal SketchEditorDialog; changes refresh the part live.
 
 ## Recently completed
+- Expand ExtrudeDialog with operation, start_offset, symmetric, and direction. Restore functional MainWindow shell (was placeholder). Tests updated.
 - Expand creation dialogs with more parameters (Sweep: twist + operation; Pattern: pattern_type + angle; Loft: start_offset + operation). Tests updated.
 - Open SketchEditor from feature-tree context menu (modal SketchEditorDialog, live recompute on sketch_changed, test).
 - Wire FeatureTreeWidget + PropertyPanel into MainWindow (docks, signal connections, recompute on change, tests in test_main_window_feature_tree.py).
@@ -57,6 +58,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-24 (Creation dialogs expanded with twist, pattern type, operations).
+Last updated: 2026-12-24 (ExtrudeDialog expanded with operation/offset/symmetric/direction; functional MainWindow restored).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
