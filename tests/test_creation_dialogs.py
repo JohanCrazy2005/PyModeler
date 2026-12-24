@@ -27,24 +27,36 @@ def test_sweep_dialog_creation(app):
     assert dlg.windowTitle() == "Sweep"
     dlg.sketch_combo.setCurrentText("sk1")
     dlg.distance_spin.setValue(15.0)
+    dlg.twist_spin.setValue(45.0)
+    dlg.operation_combo.setCurrentText("join")
     vals = dlg.get_values()
     assert vals["sketch_id"] == "sk1"
     assert vals["distance"] == 15.0
     assert vals["path_type"] == "polyline"
+    assert vals["twist"] == 45.0
+    assert vals["operation"] == "join"
 
 
 def test_loft_dialog_creation(app):
     dlg = LoftDialog(["a", "b"])
+    dlg.sections_spin.setValue(4)
+    dlg.offset_spin.setValue(1)
     vals = dlg.get_values()
     assert "sketch1" in vals
-    assert vals["sections"] >= 1
+    assert vals["sections"] == 4
+    assert vals["start_offset"] == 1
+    assert "operation" in vals
 
 
 def test_pattern_dialog_creation(app):
     dlg = PatternDialog(["feat1"])
+    dlg.type_combo.setCurrentText("circular")
+    dlg.angle_spin.setValue(180.0)
     vals = dlg.get_values()
     assert vals["source_feature_id"] == "feat1"
     assert vals["count"] >= 2
+    assert vals["pattern_type"] == "circular"
+    assert vals["angle"] == 180.0
 
 
 def test_main_window_has_create_actions(app):

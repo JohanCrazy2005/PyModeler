@@ -36,7 +36,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] True projected section geometry (requires geometry kernel)
 - [ ] Wire compiled edge shader into real QOpenGLWidget paint path
 - [ ] Deeper Boolean residual UI refinements
-- [ ] Expand creation dialogs with more parameters
+- [x] Expand creation dialogs with more parameters
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-24 (SketchEditor opened from feature tree context menu).
+Last updated: 2026-12-24 (Creation dialogs expanded with twist, pattern type, operations).
