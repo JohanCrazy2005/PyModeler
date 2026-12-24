@@ -1,1 +1,1 @@
-SEE_LOCAL_FILE_TOO_LARGE_USE_CREATE_OR_UPDATE
+"""Main application window for PyModeler.\n\nPLACEHOLDER_WILL_BE_REPLACED_BY_FULL_FILE\n"""\n
