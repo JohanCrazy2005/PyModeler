@@ -3,11 +3,13 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: feature creation dialogs and parametric rebuild wiring completed; next is wiring FeatureTreeWidget into MainWindow.
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback.
 
-- Create menu now offers Extrude / Sweep / Loft / Pattern dialogs that produce schema-validated features, add them to the current Part's FeatureHistory, recompute the body, and update the scene.
+- Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
+- Create menu dialogs continue to produce schema-validated features and now refresh the tree.
 
 ## Recently completed
+- Wire FeatureTreeWidget + PropertyPanel into MainWindow (docks, signal connections, recompute on change, tests in test_main_window_feature_tree.py).
 - Feature creation dialogs (SweepDialog, LoftDialog, PatternDialog) + Create menu + parametric rebuild into Part/scene.
 - Residual wireframe toggle in Manufacturing menu (UI action + QSettings).
 - Richer shop-drawing section views (hatching + dimensioned labels).
@@ -52,6 +54,6 @@ Phase 3 polish: feature creation dialogs and parametric rebuild wiring completed
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (feature creation dialogs + parametric rebuild).
+Last updated: 2026-12-23 (FeatureTreeWidget + PropertyPanel wired into MainWindow).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
