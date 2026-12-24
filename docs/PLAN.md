@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: residual volume labels + wireframe overlay preference completed; next is richer shop drawings / section views.
+Phase 3 polish: richer shop-drawing section views (ANSI-style hatching + dimensioned labels) completed; next is residual wireframe menu toggle.
 
-- ViewportWidget residual overlays now carry volume estimates, formatted volume labels, and a wireframe flag. Exposed via get_residual_overlay_state and draw-batch summaries. Alpha clamped. Tests in test_residual_visualization.py + existing residual tests.
+- Section views in export_part_shop_drawing now draw denser 45-degree hatch lines clipped to the AABB, overall width/height dimension labels (unit-aware), cutting-plane arrows with A markers. New test covers hatch density and dim text. All shop-drawing tests pass.
 
 ## Recently completed
+- Richer shop-drawing section views (hatching + dimensioned labels).
 - Deeper residual visualization (volume labels, wireframe preference).
 - Preferences dialog with line-width spinboxes (View menu).
 - QSettings persistence for the View menu line-width / highlight preferences (load on startup, save on change). Tests cover restore.
@@ -49,6 +50,6 @@ Phase 3 polish: residual volume labels + wireframe overlay preference completed;
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (residual volume labels + wireframe overlay preference).
+Last updated: 2026-12-23 (richer shop-drawing section views).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
