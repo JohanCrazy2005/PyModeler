@@ -1,14 +1,14 @@
-"""Tests for interactive creation dialogs of Sweep / Loft / Pattern."""
+"""Tests for interactive creation dialogs of Sweep / Loft / Pattern / Extrude."""
 
 import pytest
 
 try:
     from PyQt6.QtWidgets import QApplication
-    from pymodeler.ui.main_window import SweepDialog, LoftDialog, PatternDialog, MainWindow
+    from pymodeler.ui.main_window import SweepDialog, LoftDialog, PatternDialog, ExtrudeDialog, MainWindow
     HAS_QT = True
 except ImportError:
     HAS_QT = False
-    QApplication = SweepDialog = LoftDialog = PatternDialog = MainWindow = None
+    QApplication = SweepDialog = LoftDialog = PatternDialog = ExtrudeDialog = MainWindow = None
 
 from pymodeler.core import Part
 from pymodeler.core.features_more import SweepFeature
@@ -69,6 +69,7 @@ def test_main_window_has_create_actions(app):
             break
     assert create_menu is not None
     texts = [a.text().replace("&", "").replace("…", "") for a in create_menu.actions() if a.text()]
+    assert "Extrude" in texts
     assert "Sweep" in texts
     assert "Loft" in texts
     assert "Pattern" in texts
@@ -87,3 +88,21 @@ def test_ensure_default_sketch_and_feature_add(app):
     assert len(part.feature_history.features) == 1
     assert part.feature_history.features[0]["type"] == "sweep"
     win.close()
+
+
+def test_extrude_dialog_creation(app):
+    dlg = ExtrudeDialog(["sk1", "sk2"])
+    assert dlg.windowTitle() == "Extrude"
+    dlg.sketch_combo.setCurrentText("sk1")
+    dlg.distance_spin.setValue(20.0)
+    dlg.offset_spin.setValue(2.5)
+    dlg.symmetric_check.setChecked(True)
+    dlg.operation_combo.setCurrentText("cut")
+    vals = dlg.get_values()
+    assert vals["sketch_id"] == "sk1"
+    assert vals["distance"] == 20.0
+    assert vals["start_offset"] == 2.5
+    assert vals["symmetric"] is True
+    assert vals["operation"] == "cut"
+    assert len(vals["direction"]) == 3
+    assert abs(vals["direction"][2] - 1.0) < 1e-6
