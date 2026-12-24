@@ -1,16 +1,15 @@
 # Immediate Next Steps
 
-Updated after feature creation dialogs and parametric rebuild wiring.
+Updated after wiring FeatureTreeWidget + PropertyPanel into MainWindow.
 
 ## Just Completed
-- SweepDialog, LoftDialog, and PatternDialog added to MainWindow.
-- Create menu with Extrude… / Sweep… / Loft… / Pattern… actions.
-- current_part (real Part) maintained; _ensure_default_sketch creates a rectangle sketch when needed.
-- Dialog acceptance creates schema-validated feature, adds to FeatureHistory, calls Part.recompute(), and refreshes the scene mesh.
-- Tests in test_creation_dialogs.py cover dialog construction and menu presence (run with offscreen Qt when display libs available).
+- FeatureTreeWidget docked on the left and PropertyPanel on the right of MainWindow.
+- Signals connected: feature selection populates the property panel; rollback / suppress / rename / property edits trigger Part.recompute() and scene refresh.
+- Creation dialogs (Extrude / Sweep / Loft / Pattern) re-bind and refresh the feature tree after adding features.
+- Tests in test_main_window_feature_tree.py cover dock presence, binding to current_part, and basic rollback (offscreen Qt).
 
 ## Highest priority
-1. Wire FeatureTreeWidget + PropertyPanel into MainWindow for live editing / rollback.
+1. Optional: open SketchEditor from the feature-tree context menu (open_sketch_requested is currently a status-bar stub).
 2. Optional: true projected section geometry once a geometry kernel is present.
 3. Wire the compiled edge shader into a real QOpenGLWidget paint path once a persistent context is present.
 
