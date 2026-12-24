@@ -216,6 +216,23 @@ def test_export_part_shop_drawing_section_view_toggle():
         assert "ENTITIES" in text
 
 
+def test_export_part_shop_drawing_section_has_hatching_and_dims():
+    """Section view includes denser hatch lines and dimensioned labels."""
+    part = Part(name="RichSection")
+    part._body = create_cube(size=40.0)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "rich_section.dxf"
+        export_part_shop_drawing(part, path)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert "SECTION A-A" in text
+        # Dimension labels for the section (width/height of AABB)
+        assert "40 mm" in text or "40.0 mm" in text or "40mm" in text
+        # More SECTION layer lines than the old 3-hatch stub
+        doc = ezdxf.readfile(path)
+        section_lines = list(doc.modelspace().query('LINE[layer=="SECTION"]'))
+        assert len(section_lines) >= 8  # hatch + arrows
+
+
 def test_shop_drawing_summary_reports_section_view():
     part = Part(name="SummarySection")
     summary = shop_drawing_summary(part)
