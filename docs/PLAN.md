@@ -3,11 +3,12 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: richer shop-drawing section views (ANSI-style hatching + dimensioned labels) completed; next is residual wireframe menu toggle.
+Phase 3 polish: residual wireframe menu toggle completed; next is more complete feature creation dialogs and parametric rebuild wiring.
 
-- Section views in export_part_shop_drawing now draw denser 45-degree hatch lines clipped to the AABB, overall width/height dimension labels (unit-aware), cutting-plane arrows with A markers. New test covers hatch density and dim text. All shop-drawing tests pass.
+- Manufacturing menu now has a checkable "Residual wireframe" action that calls ViewportWidget.set_residual_wireframe and persists via QSettings. Preference restored on startup. Tests cover the wiring.
 
 ## Recently completed
+- Residual wireframe toggle in Manufacturing menu (UI action + QSettings).
 - Richer shop-drawing section views (hatching + dimensioned labels).
 - Deeper residual visualization (volume labels, wireframe preference).
 - Preferences dialog with line-width spinboxes (View menu).
@@ -50,6 +51,6 @@ Phase 3 polish: richer shop-drawing section views (ANSI-style hatching + dimensi
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-23 (richer shop-drawing section views).
+Last updated: 2026-12-23 (residual wireframe menu toggle).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).

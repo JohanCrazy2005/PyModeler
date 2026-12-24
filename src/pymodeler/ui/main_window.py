@@ -270,6 +270,11 @@ class MainWindow(QMainWindow):
         mfg_menu = menubar.addMenu("&Manufacturing")
         mfg_menu.addAction("Stock Picker…", self._open_stock_picker)
         mfg_menu.addAction("Show Non-Rect Residual Overlay…", lambda: None)
+        mfg_menu.addSeparator()
+        self._residual_wireframe_act = mfg_menu.addAction("Residual wireframe")
+        self._residual_wireframe_act.setCheckable(True)
+        self._residual_wireframe_act.setChecked(False)
+        self._residual_wireframe_act.toggled.connect(self._on_residual_wireframe_toggled)
 
     def _load_view_preferences(self) -> None:
         s = QSettings("PyModeler", "PyModeler")
@@ -278,25 +283,30 @@ class MainWindow(QMainWindow):
         hi = s.value("view/highlight_edges", False, type=bool)
         lw = float(s.value("view/line_width", 1.0) or 1.0)
         hlw = float(s.value("view/highlight_line_width", 2.5) or 2.5)
+        residual_wf = s.value("mfg/residual_wireframe", False, type=bool)
 
         # Block signals while restoring checkboxes
         self._screen_space_act.blockSignals(True)
         self._edge_thick_act.blockSignals(True)
         self._highlight_edges_act.blockSignals(True)
+        self._residual_wireframe_act.blockSignals(True)
 
         self._screen_space_act.setChecked(screen)
         self._edge_thick_act.setChecked(edge)
         self._highlight_edges_act.setChecked(hi)
+        self._residual_wireframe_act.setChecked(residual_wf)
 
         self._screen_space_act.blockSignals(False)
         self._edge_thick_act.blockSignals(False)
         self._highlight_edges_act.blockSignals(False)
+        self._residual_wireframe_act.blockSignals(False)
 
         self.viewport.set_screen_space_line_width(screen)
         self.viewport.set_edge_thickness_by_selection(edge)
         self.viewport.set_highlight_edges(hi)
         self.viewport.set_line_width(lw)
         self.viewport.set_highlight_line_width(hlw)
+        self.viewport.set_residual_wireframe(residual_wf)
 
     def _save_view_pref(self, key: str, value: Any) -> None:
         s = QSettings("PyModeler", "PyModeler")
@@ -317,6 +327,11 @@ class MainWindow(QMainWindow):
         self.viewport.set_highlight_edges(checked)
         self._save_view_pref("view/highlight_edges", checked)
         self.statusBar().showMessage(f"Highlight edges: {checked}", 2000)
+
+    def _on_residual_wireframe_toggled(self, checked: bool) -> None:
+        self.viewport.set_residual_wireframe(checked)
+        self._save_view_pref("mfg/residual_wireframe", checked)
+        self.statusBar().showMessage(f"Residual wireframe: {checked}", 2000)
 
     def _set_base_line_width(self) -> None:
         val, ok = QInputDialog.getDouble(

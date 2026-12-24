@@ -61,6 +61,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Deeper residual visualization: volume labels + wireframe overlay preference on ViewportWidget residual overlays (get_residual_overlay_state reports volume/volume_label/wireframe; alpha clamped)
 - [x] Actual edge highlight shader path (GLSL sources + moderngl compilation attempt in initializeGL; headless-safe status reporter)
 - [x] Richer shop-drawing section views (ANSI-style 45° hatching + dimensioned width/height labels on the section AABB)
+- [x] Residual wireframe toggle in Manufacturing menu (calls set_residual_wireframe; QSettings persistence)
 
 ## Immediate next
-See NEXT_STEPS.md (richer section views completed; next is residual wireframe menu toggle).
+See NEXT_STEPS.md (residual wireframe menu toggle completed; next is more complete feature creation dialogs).
