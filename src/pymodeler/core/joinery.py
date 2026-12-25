@@ -770,3 +770,94 @@ def estimate_thickness_from_faces(mesh, face_indices) -> float:
         return thickness
     except Exception:
         return estimate_thickness_from_mesh(mesh)
+
+
+def estimate_edge_length(mesh, edge_indices) -> float:
+    """Sum the lengths of the given unique edges on a mesh (in mm).
+
+    edge_indices are pairs of vertex indices or integer edge ids depending on mesh.
+    For simplicity, accepts list of (i, j) pairs or list of indices into a precomputed edge list.
+    Returns 0.0 on invalid input.
+    """
+    if mesh is None or not getattr(mesh, "vertices", None) or not edge_indices:
+        return 0.0
+    try:
+        import numpy as np
+        verts = np.asarray(mesh.vertices, dtype=float)
+        total = 0.0
+        for e in edge_indices:
+            if isinstance(e, (list, tuple)) and len(e) >= 2:
+                i, j = int(e[0]), int(e[1])
+                if 0 <= i < len(verts) and 0 <= j < len(verts):
+                    total += float(np.linalg.norm(verts[j] - verts[i]))
+        return total
+    except Exception:
+        return 0.0
+
+
+def infer_material_category(
+    part=None,
+    scene_object=None,
+    material_store=None,
+) -> Optional[str]:
+    """Best-effort material category from a Part, SceneObject, or MaterialStore.
+
+    Checks (in order):
+    - part.material if dict with "category"
+    - part.material if string (id or name) looked up in material_store
+    - scene_object.metadata["material"] (dict or id)
+    - scene_object.metadata["material_category"]
+    Returns the category string or None.
+    """
+    candidates = []
+    if part is not None:
+        mat = getattr(part, "material", None)
+        if isinstance(mat, dict):
+            candidates.append(mat.get("category"))
+        elif isinstance(mat, str) and material_store is not None:
+            looked = getattr(material_store, "get", lambda x: None)(mat)
+            if isinstance(looked, dict):
+                candidates.append(looked.get("category"))
+    if scene_object is not None:
+        meta = getattr(scene_object, "metadata", None) or {}
+        if isinstance(meta, dict):
+            mat = meta.get("material")
+            if isinstance(mat, dict):
+                candidates.append(mat.get("category"))
+            elif isinstance(mat, str) and material_store is not None:
+                looked = getattr(material_store, "get", lambda x: None)(mat)
+                if isinstance(looked, dict):
+                    candidates.append(looked.get("category"))
+            cat = meta.get("material_category")
+            if cat:
+                candidates.append(cat)
+    for c in candidates:
+        if c and isinstance(c, str):
+            return c
+    return None
+
+
+def infer_joinery_context(
+    mesh=None,
+    face_indices=None,
+    edge_indices=None,
+    part=None,
+    scene_object=None,
+    material_store=None,
+) -> dict:
+    """Return a context dict useful for joinery auto-suggest.
+
+    Keys: thickness, edge_length, material_category, source.
+    """
+    thickness = estimate_thickness_from_faces(mesh, face_indices)
+    if thickness <= 0 and mesh is not None:
+        thickness = estimate_thickness_from_mesh(mesh)
+    edge_length = estimate_edge_length(mesh, edge_indices) if edge_indices else 0.0
+    material_category = infer_material_category(part, scene_object, material_store)
+    source = "faces" if face_indices else ("edges" if edge_indices else "body")
+    return {
+        "thickness": thickness,
+        "edge_length": edge_length,
+        "material_category": material_category,
+        "source": source,
+    }

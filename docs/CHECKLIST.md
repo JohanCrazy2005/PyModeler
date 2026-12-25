@@ -38,7 +38,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Persistent edge VAO across frames + MVP / edge_color uniform upload
 - [x] Multi-pass edge colors (base vs selection) on edge-highlight path
 - [x] Deeper Boolean residual UI refinements (threshold filter + volume label + color/alpha in StockPicker)
+- [x] Deeper joinery integration (auto-suggest material category + edge length from selection)
 - [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction)
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-25 (deeper Boolean residual UI: threshold + volume feedback in StockPicker).
+Last updated: 2026-12-25 (deeper joinery auto-suggest: material category + edge length from selection).

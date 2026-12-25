@@ -30,6 +30,7 @@ from pymodeler.core.joinery import (
     place_holes_into_parts,
     estimate_thickness_from_mesh,
     estimate_thickness_from_faces,
+    infer_joinery_context,
 )
 from pymodeler.core.display_units import get_display_unit, to_display, from_display, unit_suffix
 from pymodeler.core.features_core_b import HoleFeature
@@ -77,7 +78,7 @@ class JoineryRulesDialog(QDialog):
         filter_row.addWidget(refresh_btn)
 
         auto_btn = QPushButton("Auto from selection")
-        auto_btn.setToolTip("Estimate thickness (and material if available) from selected faces, part body, or viewport mesh AABB")
+        auto_btn.setToolTip("Estimate thickness and material category from selected faces, edges, part, or viewport mesh")
         auto_btn.clicked.connect(self._auto_from_selection)
         filter_row.addWidget(auto_btn)
         filter_row.addStretch()
@@ -154,11 +155,11 @@ class JoineryRulesDialog(QDialog):
             self.table.setItem(row, 5, QTableWidgetItem(str(r.get("strength_rating", ""))))
 
     def _auto_from_selection(self) -> None:
-        """Estimate thickness from selected faces or body AABB and refresh suggestions.
+        """Estimate thickness and material category from the current selection.
 
-        Prefers selected faces (via estimate_thickness_from_faces) when the viewport
-        is in face mode and has a selection; otherwise uses the whole-body AABB.
-        Also sets material category when the Part exposes one.
+        Uses infer_joinery_context which prefers selected faces for thickness,
+        falls back to body AABB, extracts material from Part / SceneObject metadata
+        (or MaterialStore lookup), and reports selected edge length when edges are selected.
         """
         parent = self._parent
         if not parent:
@@ -166,20 +167,21 @@ class JoineryRulesDialog(QDialog):
             return
 
         mesh = None
-        material_cat = None
         face_indices = None
+        edge_indices = None
+        part = None
+        scene_object = None
+        material_store = getattr(parent, "material_store", None)
+
         # Prefer current part body
         if hasattr(parent, "current_part") and parent.current_part is not None:
+            part = parent.current_part
             try:
-                mesh = getattr(parent.current_part, "body", None)
+                mesh = getattr(part, "body", None)
             except Exception:
                 mesh = None
-            # Optional material on the part
-            mat = getattr(parent.current_part, "material", None)
-            if isinstance(mat, dict):
-                material_cat = mat.get("category")
 
-        # Fallback to viewport
+        # Fallback to viewport active mesh
         if (mesh is None or not getattr(mesh, "vertices", None)) and hasattr(parent, "viewport"):
             vp = parent.viewport
             if hasattr(vp, "_active_mesh_world"):
@@ -188,17 +190,35 @@ class JoineryRulesDialog(QDialog):
                     try:
                         _, _, obj = data
                         mesh = getattr(obj, "mesh", None)
+                        scene_object = obj
                     except Exception:
                         pass
 
-        # Prefer selected faces when available
+        # Collect selection
         if hasattr(parent, "viewport"):
             vp = parent.viewport
             if getattr(vp, "selection_mode", None) == "face" and getattr(vp, "selected_face_indices", None):
                 face_indices = list(vp.selected_face_indices)
+            if getattr(vp, "selected_edges", None):
+                # Flatten edge pairs from all objects for length estimate
+                edge_indices = []
+                for pairs in vp.selected_edges.values():
+                    if pairs:
+                        edge_indices.extend(pairs)
 
-        thickness_mm = estimate_thickness_from_faces(mesh, face_indices)
-        source = "selected faces" if face_indices else "body AABB"
+        ctx = infer_joinery_context(
+            mesh=mesh,
+            face_indices=face_indices,
+            edge_indices=edge_indices,
+            part=part,
+            scene_object=scene_object,
+            material_store=material_store,
+        )
+        thickness_mm = ctx["thickness"]
+        material_cat = ctx["material_category"]
+        edge_len = ctx["edge_length"]
+        source = ctx["source"]
+
         if thickness_mm <= 0:
             QMessageBox.information(
                 self,
@@ -214,12 +234,16 @@ class JoineryRulesDialog(QDialog):
             if idx >= 0:
                 self.material_combo.setCurrentIndex(idx)
         self._refresh_suggestions()
-        QMessageBox.information(
-            self,
-            "Auto Suggest",
+
+        msg = (
             f"Estimated thickness {to_display(thickness_mm, unit):.3g}{unit_suffix(unit)} "
-            f"from {source} (smallest dimension).",
+            f"from {source}."
         )
+        if material_cat:
+            msg += f" Material category: {material_cat}."
+        if edge_len > 0:
+            msg += f" Selected edge length: {to_display(edge_len, unit):.3g}{unit_suffix(unit)}."
+        QMessageBox.information(self, "Auto Suggest", msg)
 
     def _save(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Save Joinery Rules", "", "JSON (*.json)")

@@ -1,18 +1,17 @@
 # Immediate Next Steps
 
-Updated after deeper Boolean residual UI refinements (threshold filter, volume label, color/alpha) in StockPickerDialog.
+Updated after deeper joinery integration (auto-suggest material category + edge length from selection).
 
 ## Just Completed
-- StockPickerDialog now exposes min residual volume threshold, live volume label, and proper color/alpha mapping.
-- Overlay result includes residual_threshold, filtered flag, residual_color, residual_alpha.
-- MainWindow status bar reports volume, method, threshold, and filtered state; residual mesh is applied to viewport when present.
-- Tests cover threshold filtering, color mapping, and existing residual helpers.
+- Added infer_joinery_context, estimate_edge_length, and infer_material_category helpers in core/joinery.py.
+- JoineryRulesDialog "Auto from selection" now uses the new context: prefers faces for thickness, extracts material category from Part / SceneObject metadata (with MaterialStore lookup), and reports selected edge length.
+- New tests in tests/test_joinery_infer.py cover edge length, material inference, and full context.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
+4. Optional: use selected edge length to further filter or rank joinery rules (spacing suitability).
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
