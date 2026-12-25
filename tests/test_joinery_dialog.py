@@ -41,6 +41,29 @@ def test_joinery_dialog_filter(qapp):
     dlg._refresh_suggestions()
     # Should still have rows (defaults contain matching dowels)
     assert dlg.table.rowCount() >= 1
+    # Column count includes the new fastener-fit column
+    assert dlg.table.columnCount() == 7
+    dlg.close()
+
+
+def test_joinery_dialog_fastener_fit_column(qapp):
+    """When an edge length is known, the # Fit column shows fastener counts."""
+    dlg = JoineryRulesDialog()
+    # Simulate an Auto-from-selection edge length
+    dlg._last_edge_length = 400.0
+    dlg.thickness_spin.setValue(18.0)
+    dlg._refresh_suggestions()
+    assert dlg.table.rowCount() >= 1
+    # At least one row should have a numeric fastener count > 0
+    found_numeric = False
+    for row in range(dlg.table.rowCount()):
+        item = dlg.table.item(row, 6)
+        assert item is not None
+        text = item.text()
+        if text.isdigit() and int(text) >= 1:
+            found_numeric = True
+            break
+    assert found_numeric, "Expected at least one rule to show a positive fastener count for 400 mm edge"
     dlg.close()
 
 
