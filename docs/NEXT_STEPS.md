@@ -1,17 +1,16 @@
 # Immediate Next Steps
 
-Updated after using selected edge length to rank joinery rules by spacing suitability.
+Updated after exposing the fastener-fit count column in the JoineryRulesDialog table.
 
 ## Just Completed
-- Enhanced JoineryRules.suggest() to accept optional edge_length and rank (or filter) rules by how many fasteners fit using spacing + edge_distance.
-- JoineryRulesDialog now remembers the last selected edge length from “Auto from selection” and passes it to suggest so the table is ordered by suitability.
-- New test covers ranking and filtering behaviour on short vs long edges.
+- JoineryRulesDialog table now includes a "# Fit" column that shows how many fasteners the rule can place on the remembered edge length (computed via compute_fastener_positions). Shows "—" when no edge length is known.
+- Dialog test verifies the column is present and populates numeric counts when an edge length is set.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: expose the suitability score or fastener-count column in the JoineryRulesDialog table.
+4. Optional: show suitability score (or other ranking details) alongside the fastener count if useful.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
