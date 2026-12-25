@@ -46,6 +46,7 @@ class JoineryRulesDialog(QDialog):
         self.resize(900, 600)
         self.rules = rules or create_default_joinery_rules()
         self._parent = parent
+        self._last_edge_length: Optional[float] = None
 
         layout = QVBoxLayout(self)
 
@@ -141,6 +142,7 @@ class JoineryRulesDialog(QDialog):
             material_category=material,
             thickness=thick,
             joint_type=joint,
+            edge_length=self._last_edge_length,
             limit=50,
         )
         self.table.setRowCount(0)
@@ -233,6 +235,8 @@ class JoineryRulesDialog(QDialog):
             idx = self.material_combo.findText(material_cat)
             if idx >= 0:
                 self.material_combo.setCurrentIndex(idx)
+        # Remember edge length for ranking by spacing suitability
+        self._last_edge_length = edge_len if edge_len > 0 else None
         self._refresh_suggestions()
 
         msg = (
