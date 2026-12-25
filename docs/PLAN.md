@@ -3,14 +3,15 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters; edge-highlight shader path now prepares the vertex buffer and issues glDrawArrays when a persistent context is current (QOpenGLWidget preferred base).
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters; edge-highlight shader path now prepares the vertex buffer, issues glDrawArrays, and supports persistent VAO + MVP/edge_color uniform upload when a persistent context is current (QOpenGLWidget preferred base).
 
 - Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
 - Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, Loft, and Extrude dialogs expose additional parameters (twist, pattern type, operations, start offset, symmetric, direction).
 - "Edit Sketch" context menu opens a modal SketchEditorDialog; changes refresh the part live.
-- Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds VBO/VAO, and issues glDrawArrays when the context is current and highlight_edges is enabled.
+- Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 
 ## Recently completed
+- Persistent edge VAO across frames + MVP / edge_color uniform upload on the edge-highlight path. Tests in test_viewport_edge_mvp.py.
 - Wire compiled edge shader into QOpenGLWidget paint path: edge vertex collection + paintGL preparation, QOpenGLWidget preferred base, tests updated.
 - Expand ExtrudeDialog with operation, start_offset, symmetric, and direction. Restore functional MainWindow shell (was placeholder). Tests updated.
 - Expand creation dialogs with more parameters (Sweep: twist + operation; Pattern: pattern_type + angle; Loft: start_offset + operation). Tests updated.
@@ -51,7 +52,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 ## Near-term plan
 1. Optional deeper Boolean residual UI refinements.
 2. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
-3. Optional: persistent edge VAO across frames and proper MVP uniform upload for the edge program.
+3. Optional: further GL polish (geometry-shader constant-width lines, multi-pass edge colors for selection vs base).
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -60,6 +61,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-24 (edge buffer bound + glDrawArrays issued on current context).
+Last updated: 2026-12-24 (persistent edge VAO + MVP uniform upload).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).

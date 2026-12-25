@@ -1,19 +1,18 @@
 # Immediate Next Steps
 
-Updated after binding the prepared edge buffer and issuing glDrawArrays from the QOpenGLWidget paint path (when a persistent context is current).
+Updated after adding persistent edge VAO across frames and proper MVP / edge_color uniform upload on the edge-highlight shader path.
 
 ## Just Completed
-- ViewportWidget.paintGL now calls _issue_edge_draw after preparing vertex data.
-- Prepared buffer is a flat float list of edge endpoints (positions).
-- When shader is compiled and a GL context is current, VBO/VAO are created/bound, program used, glLineWidth set, and glDrawArrays(GL_LINES) issued.
-- Headless path remains safe (all GL calls guarded); tests cover buffer contents and non-crashing draw attempt.
-- get_edge_highlight_shader_status reports last_paint_prepared including draw_attempted / draw_issued.
+- ViewportWidget now keeps a persistent VBO/VAO for edge drawing (created once, buffer re-uploaded only when vertex data changes).
+- set_mvp_matrix() and set_edge_color() store values that are uploaded as 'mvp' and 'edge_color' uniforms when a GL context is current.
+- Status reports mvp_set, vao_persistent, edge_color, and per-draw mvp_uploaded / color_uploaded / vao_persistent flags.
+- Headless path remains fully safe; new tests cover storage and non-crashing paint path.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: deeper Boolean residual UI refinements.
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-4. Optional: persistent edge VAO across frames and proper MVP uniform upload for the edge program.
+4. Optional: further GL polish (geometry-shader constant-width lines, multi-pass edge colors for selection vs base).
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
