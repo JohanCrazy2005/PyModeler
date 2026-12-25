@@ -89,8 +89,35 @@ def test_joinery_dialog_score_column(qapp):
         text = item.text()
         assert text.isdigit() or (text.startswith("-") and text[1:].isdigit())
         scores.append(float(text))
+        # Tooltip should explain the score formula
+        tip = item.toolTip()
+        assert "Score =" in tip or "strength" in tip.lower() or "Cannot place" in tip
     # At least one score should be > strength-only (i.e. incorporate n*100)
     assert any(s >= 100 for s in scores), "Expected at least one rule with n*100 scoring for 400 mm edge"
+    dlg.close()
+
+
+def test_joinery_dialog_ranking_tooltips(qapp):
+    """Header and cell tooltips explain # Fit and Score ranking."""
+    dlg = JoineryRulesDialog()
+    # Header tooltips
+    fit_header = dlg.table.horizontalHeaderItem(6)
+    score_header = dlg.table.horizontalHeaderItem(7)
+    assert fit_header is not None and fit_header.toolTip()
+    assert "fastener" in fit_header.toolTip().lower()
+    assert score_header is not None and score_header.toolTip()
+    assert "score" in score_header.toolTip().lower() or "strength" in score_header.toolTip().lower()
+
+    # With edge length, cells get detailed tooltips
+    dlg._last_edge_length = 300.0
+    dlg._refresh_suggestions()
+    assert dlg.table.rowCount() >= 1
+    fit_item = dlg.table.item(0, 6)
+    score_item = dlg.table.item(0, 7)
+    assert fit_item is not None and fit_item.toolTip()
+    assert "fastener" in fit_item.toolTip().lower()
+    assert score_item is not None and score_item.toolTip()
+    assert "Score" in score_item.toolTip() or "strength" in score_item.toolTip().lower()
     dlg.close()
 
 

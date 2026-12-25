@@ -1,20 +1,21 @@
 # Immediate Next Steps
 
-Updated after exposing the suitability score column in the JoineryRulesDialog table.
+Updated after adding explanatory tooltips to the JoineryRulesDialog Score and # Fit columns.
 
 ## Just Completed
-- JoineryRulesDialog table now includes a "Score" column that shows the same ranking score used by JoineryRules.suggest (n_fasteners * 100 + strength_rating when an edge length is known; otherwise just strength). Shows 0 when the rule cannot place any fastener.
-- Dialog tests verify the column is present and that scores incorporate the fastener count when an edge length is set. Tests skip cleanly when Qt/EGL is unavailable.
+- JoineryRulesDialog # Fit and Score columns now have header tooltips explaining their meaning.
+- Individual table cells show detailed tooltips: for # Fit the fastener count + spacing/edge_distance used; for Score the exact formula (n × 100 + strength) or why it is zero/strength-only.
+- Tests verify both header and cell tooltips are present and informative. Tests skip cleanly when Qt/EGL is unavailable.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: additional ranking details or tooltips on the Score / # Fit columns if useful.
+4. Optional: more path-point / guide-rail UI for Sweep and Loft when needed.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
-- More path-point / guide-rail UI for Sweep and Loft when needed.
+- Additional manufacturing helpers or joinery rule editing UI if useful.
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
