@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from pymodeler.ui.joinery_dialog import JoineryRulesDialog
-from pymodeler.core.joinery import create_default_joinery_rules
+try:
+    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from pymodeler.ui.joinery_dialog import JoineryRulesDialog
+    from pymodeler.core.joinery import create_default_joinery_rules
+    HAS_QT = True
+except ImportError:
+    HAS_QT = False
+    QApplication = QMessageBox = JoineryRulesDialog = create_default_joinery_rules = None
+
+pytestmark = pytest.mark.skipif(not HAS_QT, reason="PyQt6 or system libs (EGL) not available")
 
 
 @pytest.fixture(scope="module")
@@ -41,8 +48,8 @@ def test_joinery_dialog_filter(qapp):
     dlg._refresh_suggestions()
     # Should still have rows (defaults contain matching dowels)
     assert dlg.table.rowCount() >= 1
-    # Column count includes the new fastener-fit column
-    assert dlg.table.columnCount() == 7
+    # Column count includes the fastener-fit and score columns
+    assert dlg.table.columnCount() == 8
     dlg.close()
 
 
@@ -64,6 +71,26 @@ def test_joinery_dialog_fastener_fit_column(qapp):
             found_numeric = True
             break
     assert found_numeric, "Expected at least one rule to show a positive fastener count for 400 mm edge"
+    dlg.close()
+
+
+def test_joinery_dialog_score_column(qapp):
+    """When an edge length is known, the Score column shows ranking scores."""
+    dlg = JoineryRulesDialog()
+    dlg._last_edge_length = 400.0
+    dlg.thickness_spin.setValue(18.0)
+    dlg._refresh_suggestions()
+    assert dlg.table.rowCount() >= 1
+    # Scores should be numeric and higher for rules that place more fasteners
+    scores = []
+    for row in range(dlg.table.rowCount()):
+        item = dlg.table.item(row, 7)
+        assert item is not None
+        text = item.text()
+        assert text.isdigit() or (text.startswith("-") and text[1:].isdigit())
+        scores.append(float(text))
+    # At least one score should be > strength-only (i.e. incorporate n*100)
+    assert any(s >= 100 for s in scores), "Expected at least one rule with n*100 scoring for 400 mm edge"
     dlg.close()
 
 

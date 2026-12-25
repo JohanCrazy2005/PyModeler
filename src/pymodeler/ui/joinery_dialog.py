@@ -87,9 +87,9 @@ class JoineryRulesDialog(QDialog):
         layout.addLayout(filter_row)
 
         # Table
-        self.table = QTableWidget(0, 7)
+        self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(
-            ["Name", "Type", "Min T", "Max T", "Fastener Ø", "Strength", "# Fit"]
+            ["Name", "Type", "Min T", "Max T", "Fastener Ø", "Strength", "# Fit", "Score"]
         )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -158,14 +158,26 @@ class JoineryRulesDialog(QDialog):
             self.table.setItem(row, 5, QTableWidgetItem(str(r.get("strength_rating", ""))))
             # Fastener count that fits the remembered edge length (or em-dash if unknown)
             n_fit = "—"
+            n = 0
             if self._last_edge_length is not None and self._last_edge_length > 0:
                 positions = compute_fastener_positions(
                     self._last_edge_length,
                     r.get("spacing"),
                     r.get("edge_distance"),
                 )
-                n_fit = str(len(positions))
+                n = len(positions)
+                n_fit = str(n)
             self.table.setItem(row, 6, QTableWidgetItem(n_fit))
+
+            # Suitability score (same ranking used by JoineryRules.suggest)
+            score = float(r.get("strength_rating", 0))
+            if self._last_edge_length is not None and self._last_edge_length > 0:
+                spacing = r.get("spacing")
+                if spacing is not None and spacing > 0 and n == 0:
+                    score = 0.0  # filtered in suggest, but show 0 if somehow present
+                else:
+                    score = n * 100.0 + score
+            self.table.setItem(row, 7, QTableWidgetItem(f"{score:.0f}"))
 
     def _auto_from_selection(self) -> None:
         """Estimate thickness and material category from the current selection.
