@@ -42,4 +42,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction)
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-25 (deeper joinery auto-suggest: material category + edge length from selection).
+Last updated: 2026-12-25 (edge-length ranking of joinery rules by spacing suitability).
