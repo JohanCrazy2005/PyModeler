@@ -1,30 +1,23 @@
 # Immediate Next Steps
 
-Updated after implementing real open-polyline, face-loop, and unique-edge chaining extractors used by Contour Flange and manufacturing helpers.
+Updated after multi-pass edge colors (base vs selection) on the edge-highlight shader path.
 
 ## Just Completed
-- Replaced stub extractors in core/sketch.py with working implementations:
-  - extract_open_polyline (plane-aware open line chains, optional entity_ids filter)
-  - extract_polyline_from_mesh_edges (chains selected unique edges)
-  - extract_face_loop_polyline (face boundary, open/closed, break_edge rotation)
-  - find_face_edge_index (maps unique edge index to sequential face edge)
-  - plane_from_face and circle_from_3points helpers
-- extract_profile_segments now returns actual line segments from closed profiles (polygon + approximated circles).
-- Re-exported extract_unique_edges from render/viewport.py so existing tests import cleanly.
-- All tests in test_extract_open_polyline.py pass.
+- Edge draw path now splits base (non-selected) and selection edge segments into two GL passes.
+- `set_base_edge_color()` / `set_edge_color()` control per-pass RGB; status reports `multi_pass_edge_colors`, both colors, and per-pass segment counts.
+- Headless-safe: prefers QWidget when `PYMODELER_HEADLESS` / offscreen / no DISPLAY so CI and tests stay runnable.
+- Tests in `tests/test_viewport_edge_multipass.py` cover color storage, base-only, selection-only, mixed split, and paintGL flags.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: deeper Boolean residual UI refinements.
 3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-4. Optional: further GL polish (geometry-shader constant-width lines, multi-pass edge colors for selection vs base).
-5. Improve nested-hole / arc-joined profile extraction for Extrude (currently basic polygon + full-circle detection).
+4. Optional: further GL polish (geometry-shader constant-width lines).
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - More path-point / guide-rail UI for Sweep and Loft when needed.
 - Deeper joinery integration (auto-suggest material from selected faces / edge attributes).
-- Sketch-driven profile toolpaths that emit G02/G03 for native arc entities.
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
