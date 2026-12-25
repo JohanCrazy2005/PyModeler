@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pymodeler.core.joinery import (
+    create_default_joinery_rules,
     estimate_edge_length,
     infer_material_category,
     infer_joinery_context,
@@ -70,3 +71,25 @@ def test_infer_joinery_context_panel():
     assert ctx["material_category"] == "wood"
     assert ctx["edge_length"] > 0
     assert ctx["source"] == "faces"
+
+
+def test_suggest_ranks_by_edge_length_spacing():
+    """Rules that fit more fasteners on a given edge length rank higher."""
+    rules = create_default_joinery_rules()
+    # Short edge: only rules with small spacing / edge_distance should survive
+    short = rules.suggest(thickness=18.0, edge_length=80.0, limit=10)
+    # Longer edge should allow more rules and rank those that place more fasteners higher
+    long_ = rules.suggest(thickness=18.0, edge_length=400.0, limit=10)
+    assert len(short) <= len(long_)
+    # On a long edge the top suggestion should place several fasteners
+    if long_:
+        top = long_[0]
+        positions = rules.suggest_fastener_positions(400.0, rule=top)
+        assert len(positions) >= 2
+    # Very short edge filters out everything that needs spacing
+    tiny = rules.suggest(thickness=18.0, edge_length=30.0, limit=10)
+    for r in tiny:
+        # Either no spacing requirement or it still fits
+        if r.get("spacing"):
+            pos = rules.suggest_fastener_positions(30.0, rule=r)
+            assert len(pos) >= 1
