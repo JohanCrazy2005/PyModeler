@@ -33,12 +33,12 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Improved assembly mates (fastened, planar, cylindrical — 0/1/2/3-DOF solver with projection)
 
 ## Phase 3 – Polish & Advanced
-- [x] Real open-polyline / face-loop / unique-edge extractors for Contour Flange and manufacturing
 - [ ] True projected section geometry (requires geometry kernel)
 - [x] Wire compiled edge shader into real QOpenGLWidget paint path (edge buffer prepared and glDrawArrays issued when context current)
 - [x] Persistent edge VAO across frames + MVP / edge_color uniform upload
+- [x] Multi-pass edge colors (base vs selection) on edge-highlight path
 - [ ] Deeper Boolean residual UI refinements
 - [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction)
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-24 (real open-polyline + face-loop extractors).
+Last updated: 2026-12-25 (multi-pass edge colors base vs selection).

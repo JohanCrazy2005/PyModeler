@@ -1,3 +1,9 @@
+import os
+os.environ.setdefault("PYMODELER_HEADLESS", "1")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PyQt6.QtWidgets import QApplication
+_app = QApplication.instance() or QApplication([])
+
 """Tests for persistent edge VAO and MVP / color uniform support."""
 
 from pymodeler.render.viewport import ViewportWidget
