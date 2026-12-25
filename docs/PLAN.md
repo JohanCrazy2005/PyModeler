@@ -11,6 +11,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 
 ## Recently completed
+- Fastener-fit column in JoineryRulesDialog: table now shows # Fit (number of fasteners that place on the remembered edge length) using compute_fastener_positions. Test in test_joinery_dialog.py.
 - Edge-length ranking for joinery suggestions: JoineryRules.suggest now accepts edge_length and ranks/filters rules by how many fasteners fit (spacing + edge_distance). Dialog remembers the length from Auto from selection. Test in test_joinery_infer.py.
 - Deeper joinery integration: infer_joinery_context / estimate_edge_length / infer_material_category; JoineryRulesDialog Auto button now surfaces material category and selected edge length. Tests in test_joinery_infer.py.
 - Real open-polyline, face-loop, and unique-edge chaining extractors (extract_open_polyline, extract_face_loop_polyline, extract_polyline_from_mesh_edges, find_face_edge_index). Tests in test_extract_open_polyline.py now pass. extract_profile_segments returns actual segments.
@@ -64,6 +65,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-25 (edge-length ranking of joinery rules).
+Last updated: 2026-12-25 (fastener-fit column in JoineryRulesDialog).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
