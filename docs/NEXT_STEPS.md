@@ -1,15 +1,15 @@
 # Immediate Next Steps
 
-Updated after adding explanatory tooltips to the JoineryRulesDialog Score and # Fit columns.
+Updated after adding optional simple hidden-line removal to shop-drawing orthographic projections.
 
 ## Just Completed
-- JoineryRulesDialog # Fit and Score columns now have header tooltips explaining their meaning.
-- Individual table cells show detailed tooltips: for # Fit the fastener count + spacing/edge_distance used; for Score the exact formula (n × 100 + strength) or why it is zero/strength-only.
-- Tests verify both header and cell tooltips are present and informative. Tests skip cleanly when Qt/EGL is unavailable.
+- Optional `hidden_line_removal` flag on `export_part_shop_drawing` (default False).
+- `_is_edge_visible` + filtered `_project_edges` omit pure back-facing edges on top/front/right views using adjacent-face normals.
+- Test verifies that a cube produces fewer LINE entities when HLR is enabled. Headless-safe (no Qt required for this path).
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
-2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
+2. Optional: richer shop drawings (true section geometry, hidden-line removal improvements, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
 4. Optional: more path-point / guide-rail UI for Sweep and Loft when needed.
 

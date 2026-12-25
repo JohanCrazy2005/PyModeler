@@ -42,4 +42,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction)
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-25 (tooltips on JoineryRulesDialog Score / # Fit columns).
+Last updated: 2026-12-25 (simple orthographic hidden-line removal option on shop drawings).
