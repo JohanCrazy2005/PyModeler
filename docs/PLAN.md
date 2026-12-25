@@ -62,6 +62,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-24 (real open-polyline + face-loop extractors).
+Last updated: 2026-12-25 (deeper Boolean residual UI refinements in StockPicker).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).

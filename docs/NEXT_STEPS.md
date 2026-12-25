@@ -1,23 +1,22 @@
 # Immediate Next Steps
 
-Updated after multi-pass edge colors (base vs selection) on the edge-highlight shader path.
+Updated after deeper Boolean residual UI refinements (threshold filter, volume label, color/alpha) in StockPickerDialog.
 
 ## Just Completed
-- Edge draw path now splits base (non-selected) and selection edge segments into two GL passes.
-- `set_base_edge_color()` / `set_edge_color()` control per-pass RGB; status reports `multi_pass_edge_colors`, both colors, and per-pass segment counts.
-- Headless-safe: prefers QWidget when `PYMODELER_HEADLESS` / offscreen / no DISPLAY so CI and tests stay runnable.
-- Tests in `tests/test_viewport_edge_multipass.py` cover color storage, base-only, selection-only, mixed split, and paintGL flags.
+- StockPickerDialog now exposes min residual volume threshold, live volume label, and proper color/alpha mapping.
+- Overlay result includes residual_threshold, filtered flag, residual_color, residual_alpha.
+- MainWindow status bar reports volume, method, threshold, and filtered state; residual mesh is applied to viewport when present.
+- Tests cover threshold filtering, color mapping, and existing residual helpers.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
-2. Optional: deeper Boolean residual UI refinements.
-3. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
-4. Optional: further GL polish (geometry-shader constant-width lines).
+2. Optional: richer shop drawings (true section geometry, hidden-line removal, assembly views).
+3. Optional: further GL polish (geometry-shader constant-width lines).
+4. Optional: deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - More path-point / guide-rail UI for Sweep and Loft when needed.
-- Deeper joinery integration (auto-suggest material from selected faces / edge attributes).
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.

@@ -92,3 +92,44 @@ def test_main_window_still_creates(qapp):
     assert len(win.parts) == 1
     assert win.parts[0].name == "Part 1"
     win.close()
+
+
+def test_stock_picker_threshold_filters_small(qapp):
+    stock = create_stock_box(10, 10, 5, name="TinyStock")
+    machined = create_cube(size=1.0, name="TinyPocket")
+    class Fake:
+        def __init__(self, m, n):
+            self.mesh = m
+            self.name = n
+    objs = [Fake(stock, "Stock"), Fake(machined, "Pocket")]
+    dlg = StockPickerDialog(objs)
+    dlg.stock_combo.setCurrentIndex(0)
+    for i in range(dlg.machined_list.count()):
+        if "pocket" in dlg.machined_list.item(i).text().lower():
+            dlg.machined_list.item(i).setSelected(True)
+    dlg.threshold_spin.setValue(10000.0)  # larger than typical residual
+    dlg._accept()
+    assert dlg.result_overlay is not None
+    assert dlg.result_overlay.get("volume", 1) == 0.0
+    assert dlg.result_overlay.get("filtered") is True
+    assert "residual_threshold" in dlg.result_overlay
+    dlg.close()
+
+
+def test_stock_picker_color_and_alpha(qapp):
+    stock = create_stock_box(20, 20, 10, name="S")
+    machined = create_cube(size=5.0, name="M")
+    class Fake:
+        def __init__(self, m, n):
+            self.mesh = m
+            self.name = n
+    objs = [Fake(stock, "Stock"), Fake(machined, "Mach")]
+    dlg = StockPickerDialog(objs)
+    dlg.stock_combo.setCurrentIndex(0)
+    dlg.machined_list.item(1).setSelected(True)
+    dlg.color_combo.setCurrentText("Blue")
+    dlg.alpha_spin.setValue(0.7)
+    dlg._accept()
+    assert dlg.result_overlay["residual_color"] == [0.2, 0.4, 0.9]
+    assert abs(dlg.result_overlay["residual_alpha"] - 0.7) < 1e-6
+    dlg.close()

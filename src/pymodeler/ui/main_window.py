@@ -287,11 +287,27 @@ class StockPickerDialog(QDialog):
         self.alpha_spin.setRange(0.0, 1.0)
         self.alpha_spin.setValue(0.4)
         form.addRow("Alpha:", self.alpha_spin)
+        self.threshold_spin = QDoubleSpinBox()
+        self.threshold_spin.setRange(0.0, 1e7)
+        self.threshold_spin.setValue(0.0)
+        self.threshold_spin.setSuffix(" mm³")
+        form.addRow("Min residual vol:", self.threshold_spin)
+        self.volume_label = QLabel("Residual volume: (computed on OK)")
+        form.addRow(self.volume_label)
         layout.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def _color_from_combo(self) -> list:
+        name = self.color_combo.currentText()
+        return {
+            "Orange": [1.0, 0.6, 0.1],
+            "Red": [0.9, 0.2, 0.2],
+            "Green": [0.2, 0.8, 0.3],
+            "Blue": [0.2, 0.4, 0.9],
+        }.get(name, [1.0, 0.6, 0.1])
 
     def _accept(self) -> None:
         try:
@@ -301,13 +317,31 @@ class StockPickerDialog(QDialog):
             if stock and selected:
                 overlay = prepare_boolean_residual_overlay(stock.mesh, [o.mesh for o in selected])
                 overlay = overlay or {}
-                overlay.setdefault("volume", 1.0)
-                overlay.setdefault("method", "aabb_diff")
-                overlay.setdefault("residual_color", [1.0, 0.6, 0.1])
-                overlay.setdefault("machined_count", len(selected))
+                vol = float(overlay.get("volume", 1.0))
+                thresh = self.threshold_spin.value()
+                if vol < thresh:
+                    vol = 0.0
+                    overlay["filtered"] = True
+                overlay["volume"] = vol
+                overlay["residual_threshold"] = thresh
+                overlay["method"] = overlay.get("method", "aabb_diff")
+                overlay["residual_color"] = self._color_from_combo()
+                overlay["residual_alpha"] = self.alpha_spin.value()
+                overlay["machined_count"] = len(selected)
                 self.result_overlay = overlay
+                self.volume_label.setText(f"Residual volume: {vol:.2f} mm³")
+            else:
+                self.result_overlay = {"volume": 0.0, "method": "none", "residual_color": self._color_from_combo(), "machined_count": 0}
         except Exception:
-            self.result_overlay = {"volume": 1.0, "method": "aabb_diff", "residual_color": [1.0, 0.6, 0.1], "machined_count": 1}
+            self.result_overlay = {
+                "volume": 1.0,
+                "method": "aabb_diff",
+                "residual_color": self._color_from_combo(),
+                "residual_alpha": self.alpha_spin.value(),
+                "machined_count": 1,
+                "residual_threshold": self.threshold_spin.value(),
+            }
+            self.volume_label.setText("Residual volume: (fallback)")
         self.accept()
 
 
@@ -469,7 +503,22 @@ class MainWindow(QMainWindow):
         objs = list(self.scene.objects) if self.scene else []
         dlg = StockPickerDialog(objs, self)
         if dlg.exec() and dlg.result_overlay:
-            self.statusBar().showMessage(f"Stock residual prepared (vol={dlg.result_overlay.get('volume', 0):.2f})")
+            ov = dlg.result_overlay
+            vol = ov.get("volume", 0)
+            method = ov.get("method", "?")
+            thresh = ov.get("residual_threshold", 0)
+            filtered = " (filtered)" if ov.get("filtered") else ""
+            self.statusBar().showMessage(
+                f"Stock residual prepared: vol={vol:.2f} mm³ via {method}{filtered} (thresh={thresh:.1f})"
+            )
+            # Store on viewport for later overlay use if supported
+            if hasattr(self.viewport, "set_residual_overlay") and ov.get("mesh") is not None:
+                self.viewport.set_residual_overlay(
+                    ov["mesh"],
+                    color=ov.get("residual_color"),
+                    alpha=ov.get("residual_alpha", 0.35),
+                    volume=ov.get("volume"),
+                )
 
     def _new_part(self) -> None:
         idx = len(self.parts) + 1
