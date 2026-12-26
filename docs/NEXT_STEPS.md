@@ -1,18 +1,17 @@
 # Immediate Next Steps
 
-Updated after adding spline-specific controls to SweepDialog.
+Updated after adding a control-point editing helper to SweepDialog.
 
 ## Just Completed
-- SweepDialog now shows a "Spline segments" spinbox (range 4–256, default 32) when Path type is set to "spline".
-- get_values() returns spline_segments; MainWindow._create_sweep passes it through to SweepFeature (already supported in schema and mesh generation via CubicSpline sampling).
-- Visibility toggles correctly: spline controls shown only for spline, arc controls only for arc, path points hidden for pure arcs.
-- Tests in test_creation_dialogs.py cover the spline path: visibility, value round-trip. Qt tests skip cleanly when system EGL libs are absent.
+- SweepDialog now includes a points list, Add/Remove/Clear buttons, and X/Y/Z spins for building path_points without free-text editing.
+- List and status label stay in sync with the path-points text field; helper is hidden for pure arc paths.
+- get_values() continues to return the parsed path_points (schema-validated). Tests in test_creation_dialogs.py cover add/remove/clear, sync, and arc visibility. Qt tests skip cleanly when system EGL libs are absent.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: additional path sampling options or control-point editing helpers in SweepDialog.
+4. Optional: closed-path option or additional sampling controls for Sweep / Loft.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
