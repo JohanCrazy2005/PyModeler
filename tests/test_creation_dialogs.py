@@ -135,11 +135,12 @@ def test_loft_dialog_creation(app):
     dlg.sections_spin.setValue(4)
     dlg.offset_spin.setValue(1)
     dlg.guide_rails_edit.setText("0,0,0; 0,20,0 | 5,0,0; 5,20,0")
+    dlg.guide_closed_cb.setChecked(True)
     vals = dlg.get_values()
-    assert "sketch1" in vals
     assert vals["sections"] == 4
     assert vals["start_offset"] == 1
     assert vals["guide_rails"] == [[[0.0, 0.0, 0.0], [0.0, 20.0, 0.0]], [[5.0, 0.0, 0.0], [5.0, 20.0, 0.0]]]
+    assert vals["guide_closed"] is True
     assert "operation" in vals
 
 

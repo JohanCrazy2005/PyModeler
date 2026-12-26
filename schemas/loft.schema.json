@@ -4,7 +4,11 @@
   "title": "LoftFeature",
   "description": "Parametric Loft feature: loft between two or more sketch profiles using linear interpolation to create a solid. Supports resampling for better point alignment and optional guide rails.",
   "type": "object",
-  "required": ["id", "type", "sketch_ids"],
+  "required": [
+    "id",
+    "type",
+    "sketch_ids"
+  ],
   "additionalProperties": false,
   "properties": {
     "id": {
@@ -24,7 +28,10 @@
     },
     "sketch_ids": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 },
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "minItems": 2,
       "description": "Ordered list of sketch IDs defining the loft sections (at least two)"
     },
@@ -54,7 +61,9 @@
         "type": "array",
         "items": {
           "type": "array",
-          "items": { "type": "number" },
+          "items": {
+            "type": "number"
+          },
           "minItems": 3,
           "maxItems": 3
         },
@@ -64,13 +73,23 @@
     },
     "operation": {
       "type": "string",
-      "enum": ["new", "join", "cut", "intersect"],
+      "enum": [
+        "new",
+        "join",
+        "cut",
+        "intersect"
+      ],
       "default": "new",
       "description": "Boolean operation intent (applied during FeatureHistory recompute (join/cut/intersect))"
     },
     "metadata": {
       "type": "object",
       "additionalProperties": true
+    },
+    "guide_closed": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, guide rails are treated as closed loops for intermediate sampling"
     }
   }
 }

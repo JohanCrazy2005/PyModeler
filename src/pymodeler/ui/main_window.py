@@ -400,6 +400,9 @@ class LoftDialog(QDialog):
         self.guide_rails_edit = QLineEdit()
         self.guide_rails_edit.setPlaceholderText("0,0,0; 0,10,0 | 5,0,0; 5,10,0  (rails separated by |)")
         form.addRow("Guide rails:", self.guide_rails_edit)
+        self.guide_closed_cb = QCheckBox("Closed guide rails")
+        self.guide_closed_cb.setToolTip("Treat guide rails as closed loops when sampling intermediate stations")
+        form.addRow("", self.guide_closed_cb)
         self.operation_combo = QComboBox()
         self.operation_combo.addItems(["new", "join", "cut", "intersect"])
         form.addRow("Operation:", self.operation_combo)
@@ -428,10 +431,10 @@ class LoftDialog(QDialog):
             except Exception:
                 guide_rails = None
         return {
-            "sketch1": self.sections_spin.value(),
             "sections": self.sections_spin.value(),
-            "start_offset": self.offset_spin.value(),
+            "start_offset": int(self.offset_spin.value()),
             "guide_rails": guide_rails,
+            "guide_closed": self.guide_closed_cb.isChecked(),
             "operation": self.operation_combo.currentText(),
         }
 
@@ -737,10 +740,21 @@ class MainWindow(QMainWindow):
             self._refresh_part_in_scene(self.current_part)
 
     def _create_loft(self) -> None:
-        dlg = LoftDialog([], self)
+        sketch_ids = list(getattr(self.current_part, "sketches", {}).keys()) or ["sk1", "sk2"]
+        dlg = LoftDialog(sketch_ids, self)
         if dlg.exec() == QDialog.DialogCode.Accepted:
             vals = dlg.get_values()
-            self.status.showMessage("Loft created (stub)")
+            # Ensure at least two sketch ids
+            if len(sketch_ids) < 2:
+                sketch_ids = sketch_ids + ["sk2"][:2 - len(sketch_ids)]
+            allowed = {"sections", "start_offset", "guide_rails", "guide_closed", "operation", "resample_count"}
+            kwargs = {k: v for k, v in vals.items() if k in allowed and v is not None}
+            kwargs["sketch_ids"] = sketch_ids[: max(2, len(sketch_ids))]
+            feat = LoftFeature(**kwargs)
+            self.current_part.add_feature(feat)
+            self._bind_feature_ui_to_part(self.current_part)
+            self._refresh_part_in_scene(self.current_part)
+            self.status.showMessage(f"Loft created: {feat.id}")
 
     def _create_pattern(self) -> None:
         feat_ids = [f.get("id", "f") for f in getattr(self.current_part.feature_history, "features", [])]

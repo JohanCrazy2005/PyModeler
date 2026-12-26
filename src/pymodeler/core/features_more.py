@@ -693,6 +693,7 @@ class LoftFeature:
         resample_count: int = 0,
         start_offset: int = 0,
         guide_rails: Optional[List] = None,
+        guide_closed: bool = False,
         operation: str = "new",
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
@@ -707,6 +708,7 @@ class LoftFeature:
         self.resample_count = max(0, int(resample_count))
         self.start_offset = max(0, int(start_offset))
         self.guide_rails = guide_rails or []
+        self.guide_closed = bool(guide_closed)
         self.operation = operation
         self.metadata = metadata or {}
         self.validate()
@@ -724,6 +726,8 @@ class LoftFeature:
         }
         if self.guide_rails:
             data["guide_rails"] = self.guide_rails
+        if self.guide_closed:
+            data["guide_closed"] = True
         if self.metadata:
             data["metadata"] = self.metadata
         return data
@@ -741,6 +745,7 @@ class LoftFeature:
             resample_count=data.get("resample_count", 0),
             start_offset=data.get("start_offset", 0),
             guide_rails=data.get("guide_rails"),
+            guide_closed=data.get("guide_closed", False),
             operation=data.get("operation", "new"),
             metadata=data.get("metadata"),
             id=data.get("id"),
@@ -839,10 +844,20 @@ class LoftFeature:
                     if self.guide_rails and self.guide_rails[0]:
                         rail = np.asarray(self.guide_rails[0], dtype=float)
                         if len(rail) >= 2:
-                            # Sample rail at t
-                            rail_idx = int(t * (len(rail) - 1))
-                            rail_idx = min(rail_idx, len(rail) - 1)
-                            offset = rail[rail_idx][:2] * 0.1  # mild influence
+                            # Sample rail at t; if closed, wrap the parameter
+                            n_rail = len(rail)
+                            if self.guide_closed and n_rail > 2:
+                                # Treat as closed loop (sample continuously)
+                                param = t * n_rail
+                                idx0 = int(param) % n_rail
+                                idx1 = (idx0 + 1) % n_rail
+                                frac = param - int(param)
+                                sample = (1 - frac) * rail[idx0] + frac * rail[idx1]
+                            else:
+                                rail_idx = int(t * (n_rail - 1))
+                                rail_idx = min(rail_idx, n_rail - 1)
+                                sample = rail[rail_idx]
+                            offset = sample[:2] * 0.1  # mild influence
                             interp = interp + offset
                     station = np.column_stack([interp, np.full(target_n, z)])
                     new_stations.append(station)

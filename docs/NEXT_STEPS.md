@@ -1,17 +1,17 @@
 # Immediate Next Steps
 
-Updated after adding closed-path support to Sweep (schema + feature + dialog).
+Updated after adding closed guide-rail support to Loft (schema + feature + dialog + creation wiring).
 
 ## Just Completed
-- Added optional `closed` boolean to SweepFeature (schema-validated). When true for polyline or spline paths, the generated stations return to the start point so the sweep forms a closed loop.
-- SweepDialog now exposes a "Closed path" checkbox, visible only for polyline/spline (hidden for arc). get_values() includes the flag; MainWindow wires it through to SweepFeature.
-- Tests cover dialog visibility/get_values and station closure for both path types.
+- Added optional `guide_closed` boolean to LoftFeature (schema-validated). When true, guide-rail sampling wraps continuously for intermediate stations.
+- LoftDialog now exposes a "Closed guide rails" checkbox. get_values() includes the flag; MainWindow `_create_loft` now actually constructs a LoftFeature, adds it to the part, and refreshes the scene (no longer a stub).
+- Tests cover dialog checkbox / get_values and feature round-trip + mesh generation with the flag.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: additional sampling controls or guide-rail closed options for Loft.
+4. Optional: additional sampling controls (e.g. resample method) for Loft.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).

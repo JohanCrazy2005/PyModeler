@@ -13,7 +13,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 
 ## Recently completed
 - Restored complete MainWindow shell (feature tree/property docks, create/view/manufacturing menus, SketchEditorDialog) so the application remains runnable.
-- Control-point editing helper in SweepDialog (points list + Add/Remove/Clear + status). Wired to existing path_points text field; tests updated.
+- Closed guide-rail option for Loft (schema, feature sampling, dialog checkbox, MainWindow creation now functional).\n- Control-point editing helper in SweepDialog (points list + Add/Remove/Clear + status). Wired to existing path_points text field; tests updated.
 - Spline-specific controls in SweepDialog (spline_segments spinbox shown when path_type=spline). Wired through to SweepFeature. Tests updated.
 - Arc-specific controls in SweepDialog (center, radius, start/sweep angle, axis, segments shown when path_type=arc; path points hidden). Wired through to SweepFeature. Tests updated.
 - Path-point / guide-rail UI for Sweep and Loft dialogs (text fields that parse into path_points / guide_rails; wired through MainWindow creation methods). Tests updated.
@@ -74,4 +74,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-26 (added closed-path option to SweepFeature + SweepDialog).
+Last updated: 2026-12-26 (added closed guide-rail option to LoftFeature + LoftDialog; functional loft creation in MainWindow).
