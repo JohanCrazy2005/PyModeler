@@ -74,4 +74,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-26 (added closed guide-rail option to LoftFeature + LoftDialog; functional loft creation in MainWindow).
+Last updated: 2026-12-26 (restored complete runnable MainWindow).
