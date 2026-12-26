@@ -43,4 +43,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-26 (ruled mode + end-condition stubs for Loft; restored checklist).
+Last updated: 2026-12-26 (restored functional MainWindow shell).
