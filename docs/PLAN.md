@@ -11,6 +11,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 
 ## Recently completed
+- Control-point editing helper in SweepDialog (points list + Add/Remove/Clear + status). Wired to existing path_points text field; tests updated.
 - Spline-specific controls in SweepDialog (spline_segments spinbox shown when path_type=spline). Wired through to SweepFeature. Tests updated.
 - Arc-specific controls in SweepDialog (center, radius, start/sweep angle, axis, segments shown when path_type=arc; path points hidden). Wired through to SweepFeature. Tests updated.
 - Path-point / guide-rail UI for Sweep and Loft dialogs (text fields that parse into path_points / guide_rails; wired through MainWindow creation methods). Tests updated.
@@ -71,6 +72,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-26 (added spline-specific controls to SweepDialog).
+Last updated: 2026-12-26 (added control-point editing helper to SweepDialog).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
