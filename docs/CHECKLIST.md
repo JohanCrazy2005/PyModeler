@@ -1,1 +1,46 @@
-PLACEHOLDER
+# PyModeler Checklist
+
+Living status of implementation against the CAD/CAM goal (see GOAL.md and research/feature-inventory.md).
+
+## Phase 0 – Foundation
+- [x] Project skeleton, PyQt6 shell, JSON schemas for Mesh/Scene
+- [x] Mesh primitives + validation
+- [x] Scene / transforms / undo stack
+- [x] Viewport (moderngl) + camera
+- [x] CI (pytest + offscreen Qt)
+- [x] Parameters / ParameterStore
+- [x] Sketch data model + schema (point, line, circle, arc, constraints, dimensions)
+- [x] Feature history / timeline data model
+- [x] Part, Assembly, Configurations schemas + models
+- [x] Cut list, BOM, materials, nesting stubs
+- [x] Sheet metal, joinery, toolpath / G-code stubs
+
+## Phase 1 – Parametric Core (Sketch + Features)
+- [x] Sketch entity builders + serialization
+- [x] Basic constraint types in schema (horizontal, vertical, coincident, parallel, perpendicular, equal, equal_radius, tangent, midpoint, collinear, concentric, …)
+- [x] Constraint solver (scipy least_squares + DOF analysis)
+- [x] Feature creation dialogs (Extrude, Sweep, Loft, Pattern)
+- [x] FeatureTreeWidget + PropertyPanel wired into MainWindow (live edit, rollback, suppress)
+- [x] Open SketchEditor from feature-tree context menu (Edit Sketch)
+- [x] Expand creation dialogs with more parameters (Extrude operation/start_offset/symmetric/direction; Sweep path type + points + arc/spline controls + control-point editor + closed-path; Loft guide rails + resample_method + ruled + end-condition stubs)
+- [x] Loft resampling (arc_length / uniform) + ruled mode (straight connections) + end-condition stubs
+
+## Phase 2 – Assemblies & Manufacturing
+- [x] Assembly + basic mates
+- [x] Cut list / BOM generation
+- [x] Nesting job + preview
+- [x] Sheet metal rules + flat pattern
+- [x] Joinery rules library
+- [x] Toolpath generation + G-code export stubs
+- [x] Improved assembly mates (fastened, planar, cylindrical — 0/1/2/3-DOF solver with projection)
+
+## Phase 3 – Polish & Advanced
+- [x] Edge-highlight shader path (VAO, MVP, edge_color uniforms)
+- [x] Shop drawings / DXF exporter with simple HLR
+- [x] Residual visualization / stock picker
+- [ ] True projected section geometry (requires geometry kernel)
+- [ ] Richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views)
+- [ ] Further GL polish (geometry-shader constant-width lines)
+- [ ] Analytic STEP surfaces (requires geometry kernel)
+
+Last updated: 2026-12-26 (ruled mode + end-condition stubs for Loft; restored checklist).

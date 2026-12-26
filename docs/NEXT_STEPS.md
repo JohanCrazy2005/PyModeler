@@ -1,17 +1,18 @@
 # Immediate Next Steps
 
-Updated after adding optional resample_method (arc_length / uniform) to LoftFeature.
+Updated after adding ruled mode and end-condition stubs to LoftFeature.
 
 ## Just Completed
-- Added optional `resample_method` string ("arc_length" default, or "uniform") to LoftFeature (schema-validated).
-- LoftDialog now exposes a "Resample method" combo. get_values() includes the flag; MainWindow `_create_loft` passes it through.
-- Feature resampling logic supports both arc-length even spacing and uniform parameter steps. Tests cover dialog, round-trip, and mesh generation for both methods.
+- Completed the previously claimed `resample_method` ("arc_length" / "uniform") on LoftFeature (schema, class, dialog combo, MainWindow pass-through, resampling logic, tests).
+- Added optional `ruled` boolean (forces straight-line connections, effective sections=1).
+- Added stub `start_condition` / `end_condition` ("free" / "tangent" / "curvature") stored and schema-validated; mild placeholder bias in intermediate stations.
+- LoftDialog exposes ruled checkbox + condition combos; get_values and creation handler wired. Tests cover dialog, round-trip, and mesh differences.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: end conditions or ruled-mode stubs for Loft.
+4. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).

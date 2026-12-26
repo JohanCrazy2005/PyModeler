@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/loft.schema.json",
   "title": "LoftFeature",
-  "description": "Parametric Loft feature: loft between two or more sketch profiles using linear interpolation to create a solid. Supports resampling for better point alignment and optional guide rails.",
+  "description": "Parametric Loft feature: loft between two or more sketch profiles using linear interpolation to create a solid. Supports resampling (arc_length/uniform), optional guide rails, ruled (straight) mode, and end-condition stubs.",
   "type": "object",
   "required": [
     "id",
@@ -96,6 +96,23 @@
       "type": "boolean",
       "default": false,
       "description": "When true, guide rails are treated as closed loops for intermediate sampling"
+    },
+    "ruled": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, loft uses straight-line ruled connections (no intermediate smoothing stations; forces sections=1)"
+    },
+    "start_condition": {
+      "type": "string",
+      "enum": ["free", "tangent", "curvature"],
+      "default": "free",
+      "description": "Stub end condition for the first profile (free = default linear; tangent/curvature reserved for future G1/G2)"
+    },
+    "end_condition": {
+      "type": "string",
+      "enum": ["free", "tangent", "curvature"],
+      "default": "free",
+      "description": "Stub end condition for the last profile (free = default linear; tangent/curvature reserved for future G1/G2)"
     }
   }
 }
