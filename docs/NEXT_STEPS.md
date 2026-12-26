@@ -1,18 +1,17 @@
 # Immediate Next Steps
 
-Updated after restoring a fully runnable MainWindow that includes the SweepDialog control-point editing helper.
+Updated after adding closed-path support to Sweep (schema + feature + dialog).
 
 ## Just Completed
-- Restored complete MainWindow (feature tree + property docks, create menus, View line-path actions with QSettings persistence, Manufacturing Stock Picker, SketchEditorDialog hook).
-- SweepDialog control-point helper (points list + Add/Remove/Clear + X/Y/Z spins + status label) is present and stays in sync with the path-points text field; hidden for pure arc paths.
-- get_values() continues to return parsed path_points (schema-validated). Tests in test_creation_dialogs.py cover add/remove/clear, sync, and arc visibility.
-- App remains runnable; Qt tests skip cleanly when system EGL libs are absent.
+- Added optional `closed` boolean to SweepFeature (schema-validated). When true for polyline or spline paths, the generated stations return to the start point so the sweep forms a closed loop.
+- SweepDialog now exposes a "Closed path" checkbox, visible only for polyline/spline (hidden for arc). get_values() includes the flag; MainWindow wires it through to SweepFeature.
+- Tests cover dialog visibility/get_values and station closure for both path types.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: closed-path option or additional sampling controls for Sweep / Loft.
+4. Optional: additional sampling controls or guide-rail closed options for Loft.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).

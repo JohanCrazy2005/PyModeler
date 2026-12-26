@@ -436,6 +436,7 @@ class SweepFeature:
         spline_segments: int = 32,
         segments: int = 1,
         operation: str = "new",
+        closed: bool = False,
         metadata: Optional[dict] = None,
         id: Optional[str] = None,
     ):
@@ -457,6 +458,7 @@ class SweepFeature:
         self.spline_segments = max(4, int(spline_segments))
         self.segments = max(1, int(segments))
         self.operation = operation
+        self.closed = bool(closed)
         self.metadata = metadata or {}
         self.validate()
 
@@ -483,6 +485,8 @@ class SweepFeature:
             data["arc_segments"] = self.arc_segments
         if self.path_type == "spline":
             data["spline_segments"] = self.spline_segments
+        if self.closed and self.path_type in ("polyline", "spline"):
+            data["closed"] = True
         if self.twist not in (0, 0.0, "0", "0.0"):
             data["twist"] = self.twist
         if self.segments != 1:
@@ -514,6 +518,7 @@ class SweepFeature:
             spline_segments=data.get("spline_segments", 32),
             segments=data.get("segments", 1),
             operation=data.get("operation", "new"),
+            closed=data.get("closed", False),
             metadata=data.get("metadata"),
             id=data.get("id"),
         )
@@ -562,6 +567,9 @@ class SweepFeature:
             try:
                 from scipy.interpolate import CubicSpline
                 pts = np.asarray(self.path_points, dtype=float)
+                # If closed and not already looping, append first point for sampling
+                if self.closed and len(pts) >= 3 and np.linalg.norm(pts[0] - pts[-1]) > 1e-6:
+                    pts = np.vstack([pts, pts[0]])
                 # Parameterize by cumulative chord length
                 dists = np.zeros(len(pts))
                 for i in range(1, len(pts)):
@@ -571,14 +579,24 @@ class SweepFeature:
                 t = np.linspace(0, dists[-1], self.spline_segments + 1)
                 cs = CubicSpline(dists, pts, axis=0, bc_type="natural")
                 sampled = cs(t)
-                return sampled.tolist()
+                stations = sampled.tolist()
+                # Ensure exact closure if requested
+                if self.closed and len(stations) >= 2:
+                    stations[-1] = stations[0]
+                return stations
             except Exception:
                 # Fallback to polyline
-                return [list(map(float, p)) for p in self.path_points]
+                pts = [list(map(float, p)) for p in self.path_points]
+                if self.closed and len(pts) >= 3 and pts[0] != pts[-1]:
+                    pts = pts + [pts[0]]
+                return pts
         else:
             # Polyline or straight
             if self.path_points and len(self.path_points) >= 2:
-                return [list(map(float, p)) for p in self.path_points]
+                pts = [list(map(float, p)) for p in self.path_points]
+                if self.closed and len(pts) >= 3 and pts[0] != pts[-1]:
+                    pts = pts + [pts[0]]
+                return pts
             dist = self.resolved_distance(parameters)
             direction = np.asarray(self.direction, dtype=float)
             direction = direction / (np.linalg.norm(direction) or 1.0)

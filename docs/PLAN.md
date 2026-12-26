@@ -6,7 +6,7 @@ Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Moz
 Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters (including Sweep control-point helper); edge-highlight shader path prepares the vertex buffer, issues glDrawArrays, and supports persistent VAO + MVP/edge_color uniform upload when a persistent context is current (QOpenGLWidget preferred base).
 
 - Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
-- Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, Loft, and Extrude dialogs expose additional parameters (twist, pattern type, operations, start offset, symmetric, direction, control-point editor).
+- Create menu dialogs continue to produce schema-validated features and now refresh the tree. Sweep, Pattern, Loft, and Extrude dialogs expose additional parameters (twist, pattern type, operations, start offset, symmetric, direction, control-point editor, closed-path option).
 - "Edit Sketch" context menu opens a modal SketchEditorDialog; changes refresh the part live.
 - Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 - MainWindow is fully restored and runnable (View line-path preferences persist via QSettings; Manufacturing Stock Picker present).
@@ -74,4 +74,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-26 (restored full runnable MainWindow with SweepDialog control-point helper).
+Last updated: 2026-12-26 (added closed-path option to SweepFeature + SweepDialog).

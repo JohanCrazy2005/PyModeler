@@ -281,3 +281,31 @@ def test_revolve_arbitrary_axis():
     assert max(ys) - min(ys) > 1.0
     assert max(zs) - min(zs) > 1.0
     feat.validate()
+
+
+def test_sweep_closed_path_stations():
+    """Closed polyline/spline path should return to the start station."""
+    from pymodeler.core.features_more import SweepFeature
+    feat = SweepFeature(
+        sketch_id="sk",
+        path_type="polyline",
+        path_points=[[0, 0, 0], [10, 0, 0], [10, 10, 0]],
+        closed=True,
+    )
+    stations = feat._generate_stations()
+    assert len(stations) == 4
+    assert stations[0] == stations[-1]
+    feat.validate()
+
+    feat2 = SweepFeature(
+        sketch_id="sk",
+        path_type="spline",
+        path_points=[[0, 0, 0], [5, 5, 0], [10, 0, 0]],
+        closed=True,
+        spline_segments=8,
+    )
+    stations2 = feat2._generate_stations()
+    assert len(stations2) >= 2
+    assert abs(stations2[0][0] - stations2[-1][0]) < 1e-4
+    assert abs(stations2[0][1] - stations2[-1][1]) < 1e-4
+    feat2.validate()

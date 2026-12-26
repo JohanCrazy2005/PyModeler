@@ -259,6 +259,11 @@ class SweepDialog(QDialog):
         self.spline_segments_spin.setToolTip("Number of segments used to sample the cubic spline path")
         form.addRow("Spline segments:", self.spline_segments_spin)
 
+        # Closed path option (polyline / spline)
+        self.closed_check = QCheckBox("Closed path")
+        self.closed_check.setToolTip("Close the path by connecting the last point back to the first (polyline / spline only)")
+        form.addRow(self.closed_check)
+
         self.operation_combo = QComboBox()
         self.operation_combo.addItems(["new", "join", "cut", "intersect"])
         form.addRow("Operation:", self.operation_combo)
@@ -275,6 +280,7 @@ class SweepDialog(QDialog):
             self.arc_segments_spin,
         ]
         self._spline_widgets = [self.spline_segments_spin]
+        self._closed_widgets = [self.closed_check]
         self._on_path_type_changed(self.path_type_combo.currentText())
 
     def _parse_points_from_text(self) -> list:
@@ -325,6 +331,8 @@ class SweepDialog(QDialog):
             w.setVisible(is_arc)
         for w in self._spline_widgets:
             w.setVisible(is_spline)
+        for w in self._closed_widgets:
+            w.setVisible(not is_arc)
         self.path_points_edit.setVisible(not is_arc)
         for w in (self.points_list, self.add_point_btn, self.remove_point_btn,
                   self.clear_points_btn, self.new_pt_x, self.new_pt_y, self.new_pt_z,
@@ -355,6 +363,7 @@ class SweepDialog(QDialog):
             "path_points": path_points,
             "twist": self.twist_spin.value(),
             "operation": self.operation_combo.currentText(),
+            "closed": self.closed_check.isChecked() and path_type != "arc",
         }
         if path_type == "arc":
             vals["arc_center"] = [self.arc_center_x.value(), self.arc_center_y.value(), self.arc_center_z.value()]
@@ -721,7 +730,7 @@ class MainWindow(QMainWindow):
         if dlg.exec() == QDialog.DialogCode.Accepted:
             vals = dlg.get_values()
             allowed = {"sketch_id", "distance", "path_type", "path_points", "twist", "operation",
-                       "arc_center", "arc_radius", "arc_start_angle", "arc_sweep_angle", "arc_axis", "arc_segments", "spline_segments"}
+                       "arc_center", "arc_radius", "arc_start_angle", "arc_sweep_angle", "arc_axis", "arc_segments", "spline_segments", "closed"}
             feat = SweepFeature(**{k: v for k, v in vals.items() if k in allowed})
             self.current_part.add_feature(feat)
             self._bind_feature_ui_to_part(self.current_part)

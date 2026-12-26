@@ -177,6 +177,11 @@
       "maximum": 256,
       "default": 32,
       "description": "Number of segments to sample the cubic spline path (for path_type=spline)"
+    },
+    "closed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the path is closed (loops back to start). Applies to polyline and spline path types. For closed paths the final station coincides with the first."
     }
   }
 }

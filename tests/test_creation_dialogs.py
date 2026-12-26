@@ -43,9 +43,20 @@ def test_sweep_dialog_creation(app):
     assert vals["operation"] == "join"
     assert vals["spline_segments"] == 48
     assert "arc_radius" not in vals
+    assert vals["closed"] is False
     # Switch to polyline hides spline controls
     dlg.path_type_combo.setCurrentText("polyline")
     assert not dlg.spline_segments_spin.isVisible()
+    # Closed checkbox visible for polyline/spline
+    assert dlg.closed_check.isVisible()
+    dlg.closed_check.setChecked(True)
+    vals2 = dlg.get_values()
+    assert vals2["closed"] is True
+    # Hidden on arc
+    dlg.path_type_combo.setCurrentText("arc")
+    assert not dlg.closed_check.isVisible()
+    vals3 = dlg.get_values()
+    assert vals3["closed"] is False
 
 
 def test_sweep_dialog_point_editor(app):
