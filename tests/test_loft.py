@@ -127,3 +127,37 @@ def test_loft_resample_method_roundtrip_and_mesh():
         assert isinstance(mesh, Mesh)
         assert len(mesh.vertices) > 0
         assert len(mesh.faces) > 0
+
+
+def test_loft_ruled_mode_forces_straight_connections():
+    """ruled=True produces fewer stations (straight ruled loft) than sections>1."""
+    s1 = create_rectangle_sketch(width=10, height=10)
+    s2 = create_rectangle_sketch(width=8, height=8)
+    feat_smooth = LoftFeature(sketch_ids=[s1.id, s2.id], sections=4, resample_count=8)
+    mesh_smooth = feat_smooth.generate_mesh([s1, s2])
+    feat_ruled = LoftFeature(sketch_ids=[s1.id, s2.id], sections=4, resample_count=8, ruled=True)
+    assert feat_ruled.ruled is True
+    data = feat_ruled.to_dict()
+    assert data.get("ruled") is True
+    feat2 = LoftFeature.from_dict(data)
+    assert feat2.ruled is True
+    mesh_ruled = feat_ruled.generate_mesh([s1, s2])
+    assert isinstance(mesh_ruled, Mesh)
+    # Ruled has fewer vertices (only the two original profiles)
+    assert len(mesh_ruled.vertices) < len(mesh_smooth.vertices)
+    # End conditions round-trip
+    feat_cond = LoftFeature(
+        sketch_ids=[s1.id, s2.id],
+        start_condition="tangent",
+        end_condition="curvature",
+    )
+    assert feat_cond.start_condition == "tangent"
+    assert feat_cond.end_condition == "curvature"
+    data_c = feat_cond.to_dict()
+    assert data_c.get("start_condition") == "tangent"
+    assert data_c.get("end_condition") == "curvature"
+    feat_c2 = LoftFeature.from_dict(data_c)
+    assert feat_c2.start_condition == "tangent"
+    assert feat_c2.end_condition == "curvature"
+    mesh_c = feat_cond.generate_mesh([s1, s2])
+    assert isinstance(mesh_c, Mesh)
