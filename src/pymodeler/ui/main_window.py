@@ -1,1 +1,1 @@
-PLACEHOLDER_WILL_REPLACE
+see /tmp/main_content.txt
