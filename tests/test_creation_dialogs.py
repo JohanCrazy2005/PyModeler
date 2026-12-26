@@ -147,3 +147,34 @@ def test_main_window_has_create_actions(app):
     win = MainWindow()
     # Smoke: window constructs and has expected menu structure
     assert win is not None
+    # Additional smoke that creation methods exist
+    assert hasattr(win, "_create_sweep")
+    assert hasattr(win, "_create_loft")
+    assert hasattr(win, "_create_pattern")
+    assert hasattr(win, "_create_extrude")
+
+
+def test_sweep_feature_roundtrip(app):
+    part = Part(name="P")
+    sid = "sk1"
+    feat = SweepFeature(sketch_id=sid, distance=5.0, path_points=[[0,0,0],[10,0,0]], path_type="polyline")
+    part.add_feature(feat)
+    assert part.feature_history.features[0].get("path_points") == [[0, 0, 0], [10, 0, 0]]
+
+
+def test_extrude_dialog_creation(app):
+    dlg = ExtrudeDialog(["sk1", "sk2"])
+    assert dlg.windowTitle() == "Extrude"
+    dlg.sketch_combo.setCurrentText("sk1")
+    dlg.distance_spin.setValue(20.0)
+    dlg.offset_spin.setValue(2.5)
+    dlg.symmetric_check.setChecked(True)
+    dlg.operation_combo.setCurrentText("cut")
+    vals = dlg.get_values()
+    assert vals["sketch_id"] == "sk1"
+    assert vals["distance"] == 20.0
+    assert vals["start_offset"] == 2.5
+    assert vals["symmetric"] is True
+    assert vals["operation"] == "cut"
+    assert len(vals["direction"]) == 3
+    assert abs(vals["direction"][2] - 1.0) < 1e-6
