@@ -28,11 +28,14 @@ def test_sweep_dialog_creation(app):
     dlg.sketch_combo.setCurrentText("sk1")
     dlg.distance_spin.setValue(15.0)
     dlg.twist_spin.setValue(45.0)
+    dlg.path_type_combo.setCurrentText("spline")
+    dlg.path_points_edit.setText("0,0,0; 10,0,0; 10,10,5")
     dlg.operation_combo.setCurrentText("join")
     vals = dlg.get_values()
     assert vals["sketch_id"] == "sk1"
     assert vals["distance"] == 15.0
-    assert vals["path_type"] == "polyline"
+    assert vals["path_type"] == "spline"
+    assert vals["path_points"] == [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 5.0]]
     assert vals["twist"] == 45.0
     assert vals["operation"] == "join"
 
@@ -41,10 +44,12 @@ def test_loft_dialog_creation(app):
     dlg = LoftDialog(["a", "b"])
     dlg.sections_spin.setValue(4)
     dlg.offset_spin.setValue(1)
+    dlg.guide_rails_edit.setText("0,0,0; 0,20,0 | 5,0,0; 5,20,0")
     vals = dlg.get_values()
     assert "sketch1" in vals
     assert vals["sections"] == 4
     assert vals["start_offset"] == 1
+    assert vals["guide_rails"] == [[[0.0, 0.0, 0.0], [0.0, 20.0, 0.0]], [[5.0, 0.0, 0.0], [5.0, 20.0, 0.0]]]
     assert "operation" in vals
 
 
@@ -82,11 +87,12 @@ def test_ensure_default_sketch_and_feature_add(app):
     win.current_part = part
     sid = win._ensure_default_sketch(part)
     assert sid in part.sketches
-    # Simulate adding a sweep
-    feat = SweepFeature(sketch_id=sid, distance=5.0)
+    # Simulate adding a sweep with path points
+    feat = SweepFeature(sketch_id=sid, distance=5.0, path_points=[[0,0,0],[10,0,0]], path_type="polyline")
     part.feature_history.add(feat.to_dict())
     assert len(part.feature_history.features) == 1
     assert part.feature_history.features[0]["type"] == "sweep"
+    assert part.feature_history.features[0].get("path_points") == [[0, 0, 0], [10, 0, 0]]
     win.close()
 
 

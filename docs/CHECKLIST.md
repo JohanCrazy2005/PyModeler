@@ -39,7 +39,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Multi-pass edge colors (base vs selection) on edge-highlight path
 - [x] Deeper Boolean residual UI refinements (threshold filter + volume label + color/alpha in StockPicker)
 - [x] Deeper joinery integration (auto-suggest material category + edge length from selection)
-- [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction)
+- [x] Expand creation dialogs with more parameters (Extrude now includes operation, start_offset, symmetric, direction; Sweep path type + path points; Loft guide rails)
 - [ ] True analytic surfaces in STEP export (geometry kernel)
 
-Last updated: 2026-12-25 (completed shop-drawing DXF exporter with optional HLR).
+Last updated: 2026-12-25 (added path-point / guide-rail UI for Sweep and Loft dialogs).

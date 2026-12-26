@@ -149,6 +149,12 @@ class SweepDialog(QDialog):
         self.twist_spin.setRange(-3600.0, 3600.0)
         self.twist_spin.setValue(0.0)
         form.addRow("Twist (deg):", self.twist_spin)
+        self.path_type_combo = QComboBox()
+        self.path_type_combo.addItems(["polyline", "arc", "spline"])
+        form.addRow("Path type:", self.path_type_combo)
+        self.path_points_edit = QLineEdit()
+        self.path_points_edit.setPlaceholderText("0,0,0; 10,0,0; 10,10,0  (semicolon-separated)")
+        form.addRow("Path points:", self.path_points_edit)
         self.operation_combo = QComboBox()
         self.operation_combo.addItems(["new", "join", "cut", "intersect"])
         form.addRow("Operation:", self.operation_combo)
@@ -159,10 +165,24 @@ class SweepDialog(QDialog):
         layout.addWidget(buttons)
 
     def get_values(self) -> dict:
+        path_points = None
+        raw = self.path_points_edit.text().strip()
+        if raw:
+            try:
+                path_points = []
+                for part in raw.split(";"):
+                    coords = [float(x.strip()) for x in part.split(",") if x.strip()]
+                    if len(coords) >= 3:
+                        path_points.append(coords[:3])
+                if not path_points:
+                    path_points = None
+            except Exception:
+                path_points = None
         return {
             "sketch_id": self.sketch_combo.currentText(),
             "distance": self.distance_spin.value(),
-            "path_type": "polyline",
+            "path_type": self.path_type_combo.currentText(),
+            "path_points": path_points,
             "twist": self.twist_spin.value(),
             "operation": self.operation_combo.currentText(),
         }
@@ -182,6 +202,9 @@ class LoftDialog(QDialog):
         self.offset_spin.setRange(-1000.0, 1000.0)
         self.offset_spin.setValue(0.0)
         form.addRow("Start offset:", self.offset_spin)
+        self.guide_rails_edit = QLineEdit()
+        self.guide_rails_edit.setPlaceholderText("0,0,0; 0,10,0 | 5,0,0; 5,10,0  (rails separated by |)")
+        form.addRow("Guide rails:", self.guide_rails_edit)
         self.operation_combo = QComboBox()
         self.operation_combo.addItems(["new", "join", "cut", "intersect"])
         form.addRow("Operation:", self.operation_combo)
@@ -192,10 +215,28 @@ class LoftDialog(QDialog):
         layout.addWidget(buttons)
 
     def get_values(self) -> dict:
+        guide_rails = None
+        raw = self.guide_rails_edit.text().strip()
+        if raw:
+            try:
+                guide_rails = []
+                for rail_str in raw.split("|"):
+                    points = []
+                    for part in rail_str.split(";"):
+                        coords = [float(x.strip()) for x in part.split(",") if x.strip()]
+                        if len(coords) >= 3:
+                            points.append(coords[:3])
+                    if len(points) >= 2:
+                        guide_rails.append(points)
+                if not guide_rails:
+                    guide_rails = None
+            except Exception:
+                guide_rails = None
         return {
             "sketch1": self.sections_spin.value(),
             "sections": self.sections_spin.value(),
             "start_offset": self.offset_spin.value(),
+            "guide_rails": guide_rails,
             "operation": self.operation_combo.currentText(),
         }
 
@@ -602,7 +643,14 @@ class MainWindow(QMainWindow):
         dlg = SweepDialog(list(self.current_part.sketches.keys()), self)
         if dlg.exec():
             vals = dlg.get_values()
-            feat = SweepFeature(sketch_id=vals["sketch_id"], distance=vals["distance"], twist=vals.get("twist", 0.0), operation=vals.get("operation", "new"))
+            feat = SweepFeature(
+                sketch_id=vals["sketch_id"],
+                distance=vals["distance"],
+                path_type=vals.get("path_type", "polyline"),
+                path_points=vals.get("path_points"),
+                twist=vals.get("twist", 0.0),
+                operation=vals.get("operation", "new"),
+            )
             self.current_part.feature_history.add(feat.to_dict())
             self._bind_feature_ui_to_part(self.current_part)
             self.statusBar().showMessage("Added Sweep")
@@ -614,7 +662,12 @@ class MainWindow(QMainWindow):
         dlg = LoftDialog(list(self.current_part.sketches.keys()), self)
         if dlg.exec():
             vals = dlg.get_values()
-            feat = LoftFeature(sketch_ids=[sid, sid], start_offset=vals.get("start_offset", 0.0), operation=vals.get("operation", "new"))
+            feat = LoftFeature(
+                sketch_ids=[sid, sid],
+                start_offset=vals.get("start_offset", 0.0),
+                guide_rails=vals.get("guide_rails"),
+                operation=vals.get("operation", "new"),
+            )
             self.current_part.feature_history.add(feat.to_dict())
             self._bind_feature_ui_to_part(self.current_part)
             self.statusBar().showMessage("Added Loft")

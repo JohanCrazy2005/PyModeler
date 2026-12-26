@@ -1,19 +1,18 @@
 # Immediate Next Steps
 
-Updated after restoring and completing the shop-drawing DXF exporter (including the optional hidden-line removal path that was previously truncated).
+Updated after adding path-point and guide-rail UI to the Sweep and Loft creation dialogs.
 
 ## Just Completed
-- Restored `shop_drawing_summary` and `export_part_shop_drawing` in `src/pymodeler/io/shop_drawing.py` (the main functions had been lost while the HLR helpers were added).
-- Optional `hidden_line_removal` flag (default False) is now wired through to `_project_edges` / `_is_edge_visible`.
-- Simple orthographic HLR: edges whose adjacent faces are all back-facing relative to the view are omitted.
-- New test `test_export_part_shop_drawing_hidden_line_removal_reduces_lines` confirms a cube yields fewer EDGES-layer LINE entities when HLR is enabled.
-- All existing shop-drawing tests pass (title block, section hatching, centerlines, sheet border, isometric, units, etc.). Headless-safe.
+- SweepDialog now exposes Path type (polyline/arc/spline) and a Path points text field (semicolon-separated "x,y,z; ..."). Values are parsed and passed to SweepFeature.
+- LoftDialog now exposes a Guide rails text field (rails separated by "|", points by ";"). Parsed into the guide_rails list expected by LoftFeature.
+- Creation methods in MainWindow wire the new parameters through. Existing schema validation still applies.
+- Tests in test_creation_dialogs.py updated to cover the new fields and a path_points round-trip. Qt tests skip cleanly when system EGL libs are absent.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: more path-point / guide-rail UI for Sweep and Loft when needed.
+4. Optional: arc-specific controls in SweepDialog (center, radius, sweep angle) when path_type=arc.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).

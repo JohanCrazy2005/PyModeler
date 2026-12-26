@@ -11,6 +11,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 
 ## Recently completed
+- Path-point / guide-rail UI for Sweep and Loft dialogs (text fields that parse into path_points / guide_rails; wired through MainWindow creation methods). Tests updated.
 - Restored and completed shop-drawing DXF exporter (`export_part_shop_drawing` + `shop_drawing_summary`) with optional simple hidden-line removal. Tests in test_shop_drawing.py.
 - Explanatory tooltips on JoineryRulesDialog # Fit and Score columns (headers + per-cell formula breakdown). Tests in test_joinery_dialog.py.
 - Suitability score column in JoineryRulesDialog: table now shows Score (same ranking used by suggest: n_fasteners * 100 + strength when edge length known). Tests in test_joinery_dialog.py.
@@ -68,6 +69,6 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-25 (restored + completed shop-drawing exporter with HLR).
+Last updated: 2026-12-25 (added path-point / guide-rail UI for Sweep and Loft dialogs).
 ---
 Last updated: 2026-12-23 (CAM helical entry + multi-setup polish).
