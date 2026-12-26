@@ -49,6 +49,12 @@
       "default": 0,
       "description": "Target number of points to resample each profile to (0 = auto, use max profile length or 16)"
     },
+    "resample_method": {
+      "type": "string",
+      "enum": ["arc_length", "uniform"],
+      "default": "arc_length",
+      "description": "How to distribute sample points on each profile: arc_length (even spacing by distance) or uniform (equal parameter steps along the polyline)"
+    },
     "start_offset": {
       "type": "integer",
       "minimum": 0,

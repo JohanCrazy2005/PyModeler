@@ -1,17 +1,17 @@
 # Immediate Next Steps
 
-Updated after adding closed guide-rail support to Loft (schema + feature + dialog + creation wiring).
+Updated after adding optional resample_method (arc_length / uniform) to LoftFeature.
 
 ## Just Completed
-- Added optional `guide_closed` boolean to LoftFeature (schema-validated). When true, guide-rail sampling wraps continuously for intermediate stations.
-- LoftDialog now exposes a "Closed guide rails" checkbox. get_values() includes the flag; MainWindow `_create_loft` now actually constructs a LoftFeature, adds it to the part, and refreshes the scene (no longer a stub).
-- Tests cover dialog checkbox / get_values and feature round-trip + mesh generation with the flag.
+- Added optional `resample_method` string ("arc_length" default, or "uniform") to LoftFeature (schema-validated).
+- LoftDialog now exposes a "Resample method" combo. get_values() includes the flag; MainWindow `_create_loft` passes it through.
+- Feature resampling logic supports both arc-length even spacing and uniform parameter steps. Tests cover dialog, round-trip, and mesh generation for both methods.
 
 ## Highest priority
 1. Optional: true projected section geometry once a geometry kernel is present.
 2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
 3. Optional: further GL polish (geometry-shader constant-width lines).
-4. Optional: additional sampling controls (e.g. resample method) for Loft.
+4. Optional: end conditions or ruled-mode stubs for Loft.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
