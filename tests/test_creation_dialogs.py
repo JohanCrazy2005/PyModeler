@@ -136,11 +136,19 @@ def test_loft_dialog_creation(app):
     dlg.offset_spin.setValue(1)
     dlg.guide_rails_edit.setText("0,0,0; 0,20,0 | 5,0,0; 5,20,0")
     dlg.guide_closed_cb.setChecked(True)
+    dlg.ruled_cb.setChecked(True)
+    dlg.resample_combo.setCurrentText("uniform")
+    dlg.start_cond_combo.setCurrentText("tangent")
+    dlg.end_cond_combo.setCurrentText("curvature")
     vals = dlg.get_values()
     assert vals["sections"] == 4
     assert vals["start_offset"] == 1
     assert vals["guide_rails"] == [[[0.0, 0.0, 0.0], [0.0, 20.0, 0.0]], [[5.0, 0.0, 0.0], [5.0, 20.0, 0.0]]]
     assert vals["guide_closed"] is True
+    assert vals["ruled"] is True
+    assert vals["resample_method"] == "uniform"
+    assert vals["start_condition"] == "tangent"
+    assert vals["end_condition"] == "curvature"
     assert "operation" in vals
 
 
