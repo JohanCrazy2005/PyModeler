@@ -11,9 +11,13 @@ except ImportError:
     export_mesh_to_step = export_mesh_to_step_str = choose_mesh_for_step_export = None  # type: ignore
 
 try:
-    from .shop_drawing import export_part_shop_drawing, shop_drawing_summary
+    from .shop_drawing import (
+        export_part_shop_drawing,
+        export_part_shop_drawing_dxf,
+        shop_drawing_summary,
+    )
 except ImportError:
-    export_part_shop_drawing = shop_drawing_summary = None  # type: ignore
+    export_part_shop_drawing = export_part_shop_drawing_dxf = shop_drawing_summary = None  # type: ignore
 
 from .gcode import export_gcode, apply_post
 
@@ -25,6 +29,7 @@ __all__ = [
     "export_mesh_to_step_str",
     "choose_mesh_for_step_export",
     "export_part_shop_drawing",
+    "export_part_shop_drawing_dxf",
     "shop_drawing_summary",
     "export_gcode",
     "apply_post",
