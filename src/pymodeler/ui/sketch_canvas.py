@@ -13,7 +13,7 @@ import math
 from typing import Optional
 
 from PyQt6.QtCore import Qt, QPointF, QRectF, pyqtSignal
-from PyQt6.QtGui import QPen, QBrush, QColor, QPainterPath, QFont
+from PyQt6.QtGui import QPen, QBrush, QColor, QPainterPath, QFont, QPainter
 from PyQt6.QtWidgets import (
     QGraphicsView,
     QGraphicsScene,
@@ -57,7 +57,7 @@ class SketchCanvasWidget(QGraphicsView):
         super().__init__(parent)
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
-        self.setRenderHint(self.RenderHint.Antialiasing)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setDragMode(QGraphicsView.DragMode.NoDrag)
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
