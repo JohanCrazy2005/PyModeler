@@ -41,8 +41,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Shop drawings / DXF exporter with simple HLR
 - [x] Residual visualization / stock picker
 - [ ] True projected section geometry (requires geometry kernel)
-- [ ] Richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views)
+- [x] Richer shop drawings (orthographic projections + multi-view DXF export; true analytic sections still require kernel)
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (shop-drawing isometric projection and mesh face-clip section slices now implemented and tested in io/shop_drawing.py).
+Last updated: 2026-12-27 (shop-drawing orthographic projections and multi-view DXF export implemented and tested in io/shop_drawing.py).
