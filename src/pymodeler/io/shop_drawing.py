@@ -9,8 +9,12 @@ Section views use a face-clip plane intersection that collects line segments
 where faces cross the cutting plane (mid-plane by default). These are mesh
 approximations; true analytic section geometry requires a B-Rep kernel.
 
-DXF export writes multi-view geometry (iso + orthographic + section) to layers
-via ezdxf for practical shop-drawing hand-off.
+Silhouette edges are detected by comparing adjacent face normals against the
+view direction (opposite signs indicate a silhouette). Used for richer outlines
+in orthographic shop drawings.
+
+DXF export writes multi-view geometry (iso + orthographic + silhouette + section)
+to layers via ezdxf for practical shop-drawing hand-off.
 """
 
 from __future__ import annotations
@@ -66,6 +70,59 @@ def _project_iso_edges(mesh: Mesh) -> List[Tuple[Tuple[float, float], Tuple[floa
 def _project_ortho_edges(mesh: Mesh, view: str = "front") -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
     """Orthographic projected unique edges."""
     return _project_edges(mesh, lambda p: _ortho_project(p, view))
+
+
+def _view_direction(view: str) -> np.ndarray:
+    """Return the viewing direction for an orthographic view (camera looks along this)."""
+    if view == "front":
+        return np.array([0.0, 0.0, -1.0])  # looking toward -Z, project XY
+    if view == "top":
+        return np.array([0.0, -1.0, 0.0])  # looking toward -Y, project XZ
+    if view == "right":
+        return np.array([-1.0, 0.0, 0.0])  # looking toward -X, project YZ
+    return np.array([0.0, 0.0, -1.0])
+
+
+def get_silhouette_edges(mesh: Mesh, view: str = "front") -> List[Tuple[int, int]]:
+    """Return unique edges that are silhouettes for the given orthographic view.
+
+    An edge is a silhouette if:
+    - its two adjacent faces have normals whose dots with the view direction
+      have opposite signs (classic silhouette), or
+    - both faces are edge-on to the view (|n · v| ~ 0), i.e. a pure profile edge.
+    Edges with fewer or more than two adjacent faces are skipped.
+    """
+    if not mesh.faces or not mesh.vertices:
+        return []
+    view_dir = _view_direction(view)
+    ef_map = mesh.edge_face_map()
+    silhouettes: List[Tuple[int, int]] = []
+    eps = 1e-8
+    for edge, face_indices in ef_map.items():
+        if len(face_indices) != 2:
+            continue
+        n1 = np.asarray(mesh.compute_face_normal(face_indices[0]), dtype=float)
+        n2 = np.asarray(mesh.compute_face_normal(face_indices[1]), dtype=float)
+        d1 = float(np.dot(n1, view_dir))
+        d2 = float(np.dot(n2, view_dir))
+        # Classic silhouette: opposite sides of the view plane
+        if d1 * d2 < 0.0:
+            silhouettes.append(edge)
+        # Pure profile edge: both faces edge-on to the view direction
+        elif abs(d1) < eps and abs(d2) < eps:
+            silhouettes.append(edge)
+    return sorted(silhouettes)
+
+
+def _project_silhouette_edges(mesh: Mesh, view: str = "front") -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Project only the silhouette edges for the given view."""
+    edges = get_silhouette_edges(mesh, view)
+    lines = []
+    for a, b in edges:
+        pa = _ortho_project(mesh.vertices[a], view)
+        pb = _ortho_project(mesh.vertices[b], view)
+        lines.append((pa, pb))
+    return lines
 
 
 def _point_plane_side(p: Sequence[float], plane_point: Sequence[float], plane_normal: Sequence[float]) -> float:
@@ -164,8 +221,9 @@ def shop_drawing_summary(part: Part) -> Dict[str, Any]:
         "has_body": body is not None,
         "iso_edge_count": 0,
         "ortho_edge_counts": {"front": 0, "top": 0, "right": 0},
+        "silhouette_edge_counts": {"front": 0, "top": 0, "right": 0},
         "section_segment_count": 0,
-        "notes": "Mesh-based isometric + orthographic projections and mid-plane face-clip section. Analytic geometry requires a B-Rep kernel. DXF multi-view export available.",
+        "notes": "Mesh-based isometric + orthographic projections, silhouette outlines, and mid-plane face-clip section. Analytic geometry requires a B-Rep kernel. DXF multi-view export available.",
     }
     if body is not None:
         summary["iso_edge_count"] = len(_project_iso_edges(body))
@@ -174,12 +232,17 @@ def shop_drawing_summary(part: Part) -> Dict[str, Any]:
             "top": len(_project_ortho_edges(body, "top")),
             "right": len(_project_ortho_edges(body, "right")),
         }
+        summary["silhouette_edge_counts"] = {
+            "front": len(get_silhouette_edges(body, "front")),
+            "top": len(get_silhouette_edges(body, "top")),
+            "right": len(get_silhouette_edges(body, "right")),
+        }
         summary["section_segment_count"] = len(slice_mesh_with_plane(body))
     return summary
 
 
 def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str, Any]:
-    """Generate shop-drawing data (isometric + orthographic edges + section segments).
+    """Generate shop-drawing data (isometric + orthographic edges + silhouettes + section segments).
 
     If path is given, writes a simple JSON summary. Always returns the data dict.
     """
@@ -192,6 +255,7 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
         "part_name": part.name,
         "isometric_edges": [],
         "orthographic": {"front": [], "top": [], "right": []},
+        "silhouettes": {"front": [], "top": [], "right": []},
         "section_segments": [],
         "section_projected": {},
         "summary": shop_drawing_summary(part),
@@ -205,6 +269,10 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
             lines = _project_ortho_edges(body, view)
             data["orthographic"][view] = [
                 {"p1": list(p1), "p2": list(p2)} for p1, p2 in lines
+            ]
+            sil_lines = _project_silhouette_edges(body, view)
+            data["silhouettes"][view] = [
+                {"p1": list(p1), "p2": list(p2)} for p1, p2 in sil_lines
             ]
         segs = slice_mesh_with_plane(body)
         data["section_segments"] = [
@@ -222,9 +290,9 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
 
 
 def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
-    """Export multi-view shop drawing (iso + orthographic edges + section) to DXF.
+    """Export multi-view shop drawing (iso + orthographic edges + silhouettes + section) to DXF.
 
-    Layers: ISO, FRONT, TOP, RIGHT, SECTION_FRONT (and similar).
+    Layers: ISO, FRONT, TOP, RIGHT, SILHOUETTE_FRONT (and similar), SECTION_FRONT (and similar).
     Uses ezdxf. Returns the written path.
     """
     import ezdxf
@@ -235,7 +303,12 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
     msp = doc.modelspace()
 
     # Layers
-    for layer in ("ISO", "FRONT", "TOP", "RIGHT", "SECTION_FRONT", "SECTION_TOP", "SECTION_RIGHT"):
+    layers = (
+        "ISO", "FRONT", "TOP", "RIGHT",
+        "SILHOUETTE_FRONT", "SILHOUETTE_TOP", "SILHOUETTE_RIGHT",
+        "SECTION_FRONT", "SECTION_TOP", "SECTION_RIGHT",
+    )
+    for layer in layers:
         if layer not in doc.layers:
             doc.layers.add(layer)
 
@@ -250,6 +323,15 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
     # Orthographic
     for view, layer in (("front", "FRONT"), ("top", "TOP"), ("right", "RIGHT")):
         for p1, p2 in _project_ortho_edges(body, view):
+            msp.add_line(p1, p2, dxfattribs={"layer": layer})
+
+    # Silhouettes (outlines)
+    for view, layer in (
+        ("front", "SILHOUETTE_FRONT"),
+        ("top", "SILHOUETTE_TOP"),
+        ("right", "SILHOUETTE_RIGHT"),
+    ):
+        for p1, p2 in _project_silhouette_edges(body, view):
             msp.add_line(p1, p2, dxfattribs={"layer": layer})
 
     # Section projections

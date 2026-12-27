@@ -42,7 +42,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Residual visualization / stock picker
 - [ ] True projected section geometry (requires geometry kernel)
 - [x] Richer shop drawings (orthographic projections + multi-view DXF export; true analytic sections still require kernel)
+- [x] Silhouette / outline edges for orthographic shop drawings (mesh normal-based detection; pure profile + classic straddling)
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (shop-drawing orthographic projections and multi-view DXF export implemented and tested in io/shop_drawing.py).
+Last updated: 2026-12-27 (silhouette edge detection added to shop drawings in io/shop_drawing.py).
