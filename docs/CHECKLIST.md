@@ -19,11 +19,13 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Sketch entity builders + serialization
 - [x] Basic constraint types in schema (horizontal, vertical, coincident, parallel, perpendicular, equal, equal_radius, tangent, midpoint, collinear, concentric, …)
 - [x] Constraint solver (scipy least_squares + DOF analysis)
-- [x] Feature creation dialogs (Extrude, Sweep, Loft, Pattern, Revolve, Hole)
+- [x] Feature creation dialogs (Extrude, Sweep, Loft, Pattern)
 - [x] FeatureTreeWidget + PropertyPanel wired into MainWindow (live edit, rollback, suppress)
 - [x] Open SketchEditor from feature-tree context menu (Edit Sketch)
-- [x] Expand creation dialogs with more parameters (Extrude operation/start_offset/symmetric/direction; Sweep path type + points + arc/spline controls + control-point editor + closed-path; Loft guide rails + resample_method + ruled + end-condition stubs; Revolve angle/segments/symmetric; Hole diameter/depth/extent)
+- [x] Expand creation dialogs with more parameters (Extrude operation/start_offset/symmetric/direction; Sweep path type + points + arc/spline controls + control-point editor + closed-path; Loft guide rails + resample_method + ruled + end-condition stubs)
 - [x] Loft resampling (arc_length / uniform) + ruled mode (straight connections) + end-condition stubs
+- [x] Wire remaining feature types into Create menu (Revolve, Hole, Fillet, Chamfer, Shell) + expanded Extrude/Sweep/Loft/Pattern dialogs
+- [x] FeatureHistory active/rollback helpers (get_active_count, active_features, recompute_meshes)
 
 ## Phase 2 – Assemblies & Manufacturing
 - [x] Assembly + basic mates
@@ -43,4 +45,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-26 (wired Revolve and Hole creation dialogs into MainWindow Create menu).
+Last updated: 2026-12-27 (Create-menu feature dialogs + FeatureHistory rollback helpers).
