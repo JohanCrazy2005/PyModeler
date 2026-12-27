@@ -1049,8 +1049,29 @@ class FeatureHistory:
     @classmethod
     def from_dict(cls, data: dict) -> "FeatureHistory":
         validate_history_data(data)
+        raw = data.get("features", [])
+        features = []
+        for item in raw:
+            if isinstance(item, dict) and "type" in item:
+                t = item["type"]
+                try:
+                    if t == "extrude":
+                        from .features_core_a import ExtrudeFeature
+                        features.append(ExtrudeFeature.from_dict(item))
+                    elif t == "hole":
+                        from .features_core_b import HoleFeature
+                        features.append(HoleFeature.from_dict(item))
+                    elif t == "revolve":
+                        from .features_core_b import RevolveFeature
+                        features.append(RevolveFeature.from_dict(item))
+                    else:
+                        features.append(item)
+                except Exception:
+                    features.append(item)
+            else:
+                features.append(item)
         return cls(
-            features=data.get("features", []),
+            features=features,
             name=data.get("name", "Feature History"),
             metadata=data.get("metadata"),
             id=data.get("id"),
@@ -1065,3 +1086,50 @@ class FeatureHistory:
         if 0 <= index <= len(self.features):
             self.features = self.features[:index]
             self.validate()
+
+    def add_extrude(self, feature) -> None:
+        """Convenience: append an ExtrudeFeature (or any feature)."""
+        self.add(feature)
+
+    def add_hole(self, feature) -> None:
+        """Convenience: append a HoleFeature (or any feature)."""
+        self.add(feature)
+
+    def get_extrude_features(self):
+        """Return list of features whose type is 'extrude'."""
+        return [f for f in self.features if getattr(f, "type", None) == "extrude"]
+
+    def get_active_count(self) -> int:
+        """Number of currently active (non-rolled-back) features."""
+        return len(self.features)
+
+    def active_features(self):
+        """Return list of active feature dicts (or objects)."""
+        return [f.to_dict() if hasattr(f, "to_dict") else f for f in self.features]
+
+    def recompute_meshes(self, sketches, parameters=None):
+        """Recompute meshes for all features that can generate one.
+
+        sketches: dict of sketch_id -> Sketch
+        parameters: optional ParameterStore or dict
+        Returns dict of feature.id -> Mesh
+        """
+        meshes = {}
+        for feat in self.features:
+            if not hasattr(feat, "generate_mesh"):
+                continue
+            sketch = None
+            sid = getattr(feat, "sketch_id", None)
+            if sid and isinstance(sketches, dict):
+                sketch = sketches.get(sid)
+            try:
+                if sketch is not None:
+                    mesh = feat.generate_mesh(sketch, parameters)
+                else:
+                    mesh = feat.generate_mesh(parameters=parameters)
+                if mesh is not None:
+                    meshes[getattr(feat, "id", id(feat))] = mesh
+            except Exception:
+                # Skip features that cannot generate (missing sketch, etc.)
+                continue
+        return meshes

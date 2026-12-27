@@ -147,6 +147,50 @@ def _project_edges(
     return segments
 
 
+
+def slice_mesh_with_plane(mesh: Mesh, origin, normal) -> list[tuple[tuple[float, float, float], tuple[float, float, float]]]:
+    """Compute intersection line segments of a mesh with a plane.
+
+    Clips each triangular face against the plane and returns the resulting
+    line segments (one per crossed face). Useful for approximate section views.
+    """
+    if mesh is None or not mesh.vertices or not mesh.faces:
+        return []
+    try:
+        import numpy as np
+    except ImportError:
+        return []
+    o = np.asarray(origin, dtype=float)
+    n = np.asarray(normal, dtype=float)
+    nlen = np.linalg.norm(n)
+    if nlen < 1e-8:
+        return []
+    n = n / nlen
+    segments = []
+    for face in mesh.faces:
+        if len(face) < 3:
+            continue
+        # Fan triangulation for n-gons
+        for i in range(1, len(face) - 1):
+            idxs = [face[0], face[i], face[i + 1]]
+            pts = [np.asarray(mesh.vertices[k], dtype=float) for k in idxs]
+            ds = [float(np.dot(p - o, n)) for p in pts]
+            # Find crossings
+            crossings = []
+            for a, b in ((0, 1), (1, 2), (2, 0)):
+                da, db = ds[a], ds[b]
+                if da * db < 0:
+                    t = da / (da - db)
+                    crossings.append(pts[a] + t * (pts[b] - pts[a]))
+                elif abs(da) < 1e-8:
+                    crossings.append(pts[a])
+            if len(crossings) >= 2:
+                p1, p2 = crossings[0], crossings[1]
+                if np.linalg.norm(p1 - p2) > 1e-6:
+                    segments.append((tuple(p1.tolist()), tuple(p2.tolist())))
+    return segments
+
+
 def shop_drawing_summary(part: Part) -> dict[str, Any]:
     """Return a dict summarizing the shop-drawing content for a Part.
 
@@ -303,7 +347,22 @@ def export_part_shop_drawing(
         add_text(sx, sy + sh + 8, "SECTION A-A", "SECTION")
         add_box((sx, sy), sw, sh, "SECTION")
 
-        # Dense hatch lines
+        # Real section geometry when a body exists (slice at mid-depth)
+        if mesh is not None and mesh.vertices:
+            try:
+                # Mid-plane along Y (depth)
+                mid_y = mins[1] + depth_mm * 0.5
+                segs = slice_mesh_with_plane(mesh, origin=(0, mid_y, 0), normal=(0, 1, 0))
+                for p1, p2 in segs:
+                    # Project to XZ (front-like) relative to mins
+                    a = (sx + (p1[0] - mins[0]) * scale, sy + (p1[2] - mins[2]) * scale)
+                    b = (sx + (p2[0] - mins[0]) * scale, sy + (p2[2] - mins[2]) * scale)
+                    if abs(a[0] - b[0]) > 1e-4 or abs(a[1] - b[1]) > 1e-4:
+                        add_line(a, b, "SECTION")
+            except Exception:
+                pass
+
+        # Dense hatch lines (behind the section outline)
         hatch_count = 8
         for i in range(hatch_count):
             t = (i + 0.5) / hatch_count

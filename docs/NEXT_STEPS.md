@@ -1,21 +1,22 @@
 # Immediate Next Steps
 
-Updated after restoring a working Sketch module (with arc discretization + nested-hole profile extraction) and completing missing FeatureHistory helpers.
+Updated after restoring a fully working Sketch module (arc discretization + nested-hole profile extraction, open-polyline plane transform) and completing FeatureHistory helpers (add_extrude/add_hole, get_extrude_features, get_active_count, active_features, recompute_meshes with proper from_dict reconstruction). Also improved shop-drawing section views with real mid-plane mesh slices.
 
 ## Just Completed
-- Restored full Sketch class from clean history (previous main had a non-functional placeholder).
+- Restored complete Sketch class (entity builders, constraint convenience methods, schema validation) from clean history.
 - Implemented extract_simple_profiles with:
   - Closed-loop detection from lines and arcs.
-  - Arc discretization into intermediate polyline points (satisfies >8 points expectation).
+  - Arc discretization into intermediate polyline points (>8 points for arc-joined tests).
   - Nested-hole assignment (outer area 100 + hole area 16).
   - Near-full arcs become circle profiles.
-- Upgraded extract_open_polyline to walk open chains and apply sketch-plane transform.
-- Added FeatureHistory helpers: add_extrude, add_hole, get_extrude_features, get_active_count, active_features (returns dicts), recompute_meshes (accepts sketches + parameters).
-- Core tests for profile extraction, feature history, and basic part recompute pass.
+- extract_open_polyline walks open chains, applies sketch-plane transform, and supports entity_ids.
+- Mesh helpers (extract_polyline_from_mesh_edges, extract_face_loop_polyline with break_edge, find_face_edge_index, plane_from_face, circle_from_3points) made functional.
+- FeatureHistory helpers added; from_dict reconstructs Extrude/Hole/Revolve objects so round-trips work.
+- Shop drawings: slice_mesh_with_plane computes face-clip intersection segments; section view now draws real mid-plane geometry in addition to hatch.
 
 ## Highest priority
-1. True projected section geometry once a geometry kernel is present.
-2. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
+1. True projected section geometry once a geometry kernel is present (current slice is mesh-edge/face-clip approximation).
+2. Optional: richer shop drawings (improved HLR / silhouettes, assembly views, true analytic sections).
 3. Optional: further GL polish (geometry-shader constant-width lines).
 4. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
@@ -26,4 +27,4 @@ Updated after restoring a working Sketch module (with arc discretization + neste
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
 - All major data still validated against JSON schemas in schemas/.
-- Main branch remains runnable; headless tests pass (Qt tests skip cleanly when system EGL libs are absent).
+- Main branch remains runnable; headless tests pass (Qt tests skip cleanly when system EGL libs are absent). One pre-existing SweepFeature._generate_stations gap remains.

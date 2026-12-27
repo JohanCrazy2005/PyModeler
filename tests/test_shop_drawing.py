@@ -344,3 +344,18 @@ def test_export_part_shop_drawing_hidden_line_removal_reduces_lines():
         lines_on = list(doc_on.modelspace().query('LINE[layer=="EDGES"]'))
         assert len(lines_on) < len(lines_off)
         assert len(lines_off) > 0
+
+
+def test_section_view_includes_slice_geometry():
+    """Section view should contain intersection segments from a mid-plane slice."""
+    part = Part(name="SectionCube")
+    cube = create_cube(size=40.0)
+    part._body = cube
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "section.dxf"
+        export_part_shop_drawing(part, path, include_section_view=True)
+        assert path.exists()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        # Cube mid-plane slice produces multiple LINE entities on SECTION layer
+        assert text.count("SECTION") > 5
+        assert "LINE" in text

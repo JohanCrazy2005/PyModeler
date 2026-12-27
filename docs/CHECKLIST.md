@@ -45,4 +45,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (working Sketch restored with arc discretization + nested holes; FeatureHistory helpers completed).
+Last updated: 2026-12-27 (working Sketch + FeatureHistory helpers + section-slice shop drawings restored).
