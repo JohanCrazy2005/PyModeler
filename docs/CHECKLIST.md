@@ -45,4 +45,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (shop-drawing isometric now projects mesh edges; Sketch/FeatureHistory + section slices previously restored).
+Last updated: 2026-12-27 (shop-drawing isometric projection and mesh face-clip section slices now implemented and tested in io/shop_drawing.py).
