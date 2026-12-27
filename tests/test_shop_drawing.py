@@ -1,13 +1,20 @@
-"""Tests for shop-drawing isometric projection and section slices."""
+"""Tests for shop-drawing isometric/orthographic projection, section slices, and DXF export."""
+
+import math
+from pathlib import Path
 
 from pymodeler.core.mesh import create_cube, Mesh
 from pymodeler.core.part import Part
 from pymodeler.io.shop_drawing import (
     _iso_project,
+    _ortho_project,
     _project_iso_edges,
+    _project_ortho_edges,
     slice_mesh_with_plane,
+    project_section_segments,
     shop_drawing_summary,
     export_part_shop_drawing,
+    export_part_shop_drawing_dxf,
 )
 
 
@@ -18,6 +25,13 @@ def test_iso_project_basic():
     assert abs(y) < 1e-8
 
 
+def test_ortho_project_views():
+    p = (1.0, 2.0, 3.0)
+    assert _ortho_project(p, "front") == (1.0, 2.0)
+    assert _ortho_project(p, "top") == (1.0, 3.0)
+    assert _ortho_project(p, "right") == (2.0, 3.0)
+
+
 def test_cube_iso_edges_count():
     cube = create_cube()
     lines = _project_iso_edges(cube)
@@ -25,6 +39,15 @@ def test_cube_iso_edges_count():
     # All lines are finite
     for p1, p2 in lines:
         assert all(math.isfinite(c) for c in p1 + p2)
+
+
+def test_cube_ortho_edges_count():
+    cube = create_cube()
+    for view in ("front", "top", "right"):
+        lines = _project_ortho_edges(cube, view)
+        assert len(lines) == 12
+        for p1, p2 in lines:
+            assert all(math.isfinite(c) for c in p1 + p2)
 
 
 def test_slice_cube_midplane():
@@ -37,6 +60,15 @@ def test_slice_cube_midplane():
         assert len(a) == 3 and len(b) == 3
 
 
+def test_project_section_segments():
+    cube = create_cube()
+    segs = slice_mesh_with_plane(cube)
+    proj = project_section_segments(segs, "front")
+    assert len(proj) == len(segs)
+    for p1, p2 in proj:
+        assert len(p1) == 2 and len(p2) == 2
+
+
 def test_shop_drawing_summary_with_part():
     part = Part(name="TestCube")
     # Minimal history that produces a cube body via a sketch-less path is hard;
@@ -46,6 +78,7 @@ def test_shop_drawing_summary_with_part():
     summary = shop_drawing_summary(part)
     assert summary["has_body"] is True
     assert summary["iso_edge_count"] == 12
+    assert summary["ortho_edge_counts"]["front"] == 12
     assert summary["section_segment_count"] >= 3
     assert "kernel" in summary["notes"].lower() or "mesh" in summary["notes"].lower()
 
@@ -56,8 +89,16 @@ def test_export_part_shop_drawing():
     data = export_part_shop_drawing(part)
     assert data["part_name"] == "ExportTest"
     assert len(data["isometric_edges"]) == 12
+    assert len(data["orthographic"]["front"]) == 12
     assert len(data["section_segments"]) >= 3
+    assert "section_projected" in data
     assert "summary" in data
 
 
-import math  # used above
+def test_export_part_shop_drawing_dxf(tmp_path: Path):
+    part = Part(name="DXFTest")
+    part._body = create_cube()
+    out = tmp_path / "shop.dxf"
+    written = export_part_shop_drawing_dxf(part, str(out))
+    assert Path(written).exists()
+    assert Path(written).stat().st_size > 100  # non-empty DXF
