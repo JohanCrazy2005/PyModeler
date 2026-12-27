@@ -24,4 +24,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-27 (StockPickerDialog residual overlay).
+Last updated: 2026-12-27 (sketch-canvas RenderHint + nested-hole profiles).
