@@ -1,15 +1,17 @@
 # Immediate Next Steps
 
-Updated after restoring Sketch module and completing arc-into-loop discretization + nested-hole profile extraction.
+Updated after restoring a working Sketch module (with arc discretization + nested-hole profile extraction) and completing missing FeatureHistory helpers.
 
 ## Just Completed
-- Restored full Sketch class (previous commit had accidentally replaced sketch.py with a placeholder).
-- Rewrote extract_simple_profiles:
-  - Detects all closed loops from lines and arcs.
-  - Discretizes arcs that join existing points into intermediate polyline points (satisfies test_profile_extraction_arc_joined_into_loop expecting >8 points).
-  - Nests contained polygons as holes on the smallest outer profile (holes list of point lists). Matches outer area 100 + hole area 16.
-  - Near-full arcs and pure circles become circle profiles.
-- Tests: test_profile_extraction_nested_holes, test_profile_extraction_arc_joined_into_loop, and test_profile_extraction_arc_near_circle pass.
+- Restored full Sketch class from clean history (previous main had a non-functional placeholder).
+- Implemented extract_simple_profiles with:
+  - Closed-loop detection from lines and arcs.
+  - Arc discretization into intermediate polyline points (satisfies >8 points expectation).
+  - Nested-hole assignment (outer area 100 + hole area 16).
+  - Near-full arcs become circle profiles.
+- Upgraded extract_open_polyline to walk open chains and apply sketch-plane transform.
+- Added FeatureHistory helpers: add_extrude, add_hole, get_extrude_features, get_active_count, active_features (returns dicts), recompute_meshes (accepts sketches + parameters).
+- Core tests for profile extraction, feature history, and basic part recompute pass.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present.
