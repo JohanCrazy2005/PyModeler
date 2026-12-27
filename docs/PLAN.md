@@ -24,4 +24,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-27 (Sketch/FeatureHistory restored; section views use mid-plane mesh slices).
+Last updated: 2026-12-27 (isometric shop-drawing edges projected; section views use mid-plane mesh slices).
