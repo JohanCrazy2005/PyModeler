@@ -1,1 +1,27 @@
-PLACEHOLDER_PLAN
+# Development Plan
+
+Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
+
+## Current phase
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live editing and rollback; SketchEditor now opens from the feature-tree context menu; creation dialogs expanded with more parameters (including Revolve, Hole, Fillet, Chamfer, Shell); edge-highlight shader path; residual visualization via StockPickerDialog (multi-body residual overlay with color/alpha/threshold).
+
+- Feature tree (left dock) and property panel (right dock) are live: selection fills the panel, property edits / rollback / suppress recompute the Part and update the scene.
+- Create menu dialogs produce schema-validated features and refresh the tree.
+- "Edit Sketch" context menu opens a modal SketchEditorDialog; changes refresh the part live.
+- Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
+- Manufacturing menu Stock Picker opens StockPickerDialog: selects stock + machined bodies, computes residual (Boolean cut or AABB fallback), applies colored translucent wireframe overlay to the viewport.
+- MainWindow is fully restored and runnable (View line-path preferences persist via QSettings).
+
+## Near-term plan
+1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
+2. Optional: further GL polish (geometry-shader constant-width lines, multi-pass edge colors for selection vs base).
+3. Optional: richer shop drawings (true section geometry, improved HLR / silhouettes, assembly views).
+
+## Architecture reminders
+- All major modules validated against JSON Schemas in `schemas/`.
+- PyQt6 for UI.
+- Cross-platform public libraries only (numpy, scipy, trimesh, ezdxf, moderngl, jsonschema, …).
+- Keep main branch always runnable; tests must pass before push.
+- Research notes live in `docs/research/`.
+
+Last updated: 2026-12-27 (Sketch restored + arc discretization + nested-hole profiles).
