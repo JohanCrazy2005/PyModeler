@@ -1,8 +1,9 @@
 # Immediate Next Steps
 
-Updated after restoring a fully working Sketch module (arc discretization + nested-hole profile extraction, open-polyline plane transform) and completing FeatureHistory helpers (add_extrude/add_hole, get_extrude_features, get_active_count, active_features, recompute_meshes with proper from_dict reconstruction). Also improved shop-drawing section views with real mid-plane mesh slices.
+Updated after restoring a fully working Sketch module (arc discretization + nested-hole profile extraction, open-polyline plane transform) and completing FeatureHistory helpers (add_extrude/add_hole, get_extrude_features, get_active_count, active_features, recompute_meshes with proper from_dict reconstruction). Also improved shop-drawing section views with real mid-plane mesh slices and replaced the isometric placeholder with projected mesh edges.
 
 ## Just Completed
+- Shop drawings: isometric view now projects unique mesh edges (30° isometric) instead of a placeholder diamond; cube produces 12 projected lines.
 - Restored complete Sketch class (entity builders, constraint convenience methods, schema validation) from clean history.
 - Implemented extract_simple_profiles with:
   - Closed-loop detection from lines and arcs.
