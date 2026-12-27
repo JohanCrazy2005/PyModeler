@@ -338,7 +338,7 @@ def compute_residual_against_stock(stock: Mesh, machined: Mesh) -> Dict[str, Any
     """
     try:
         from .boolean import mesh_boolean
-        residual_mesh = mesh_boolean(stock, machined, "difference")
+        residual_mesh = mesh_boolean(stock, machined, "cut")
         method = "boolean_cut"
         if residual_mesh and hasattr(residual_mesh, "get_aabb"):
             mins, maxs = residual_mesh.get_aabb()

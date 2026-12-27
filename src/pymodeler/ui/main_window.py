@@ -18,7 +18,14 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QStatusBar,
     QVBoxLayout,
+    QHBoxLayout,
     QPushButton,
+    QComboBox,
+    QListWidget,
+    QLabel,
+    QDoubleSpinBox,
+    QFormLayout,
+    QDialogButtonBox,
 )
 
 from pymodeler.core import Part, Scene, CommandStack, create_rectangle_sketch
@@ -51,6 +58,149 @@ class SketchEditorDialog(QDialog):
         self.resize(800, 600)
 
 
+class StockPickerDialog(QDialog):
+    """Dialog to pick stock and machined bodies, compute residual overlay for visualization.
+
+    Supports multi-body machined selection, residual color/alpha, and volume threshold filtering.
+    """
+
+    _COLORS = {
+        "Orange": [1.0, 0.6, 0.1],
+        "Red": [0.9, 0.2, 0.2],
+        "Blue": [0.2, 0.4, 0.9],
+    }
+
+    def __init__(self, objects: List, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Stock Picker — Residual Overlay")
+        self.objects = list(objects)
+        self.result_overlay = None
+
+        # Prefer stock-named items first in the combo
+        named = [(getattr(o, "name", "Object") or "Object", o) for o in self.objects]
+        named.sort(key=lambda x: (0 if "stock" in x[0].lower() else 1, x[0].lower()))
+        self._sorted = named
+
+        layout = QVBoxLayout(self)
+
+        form = QFormLayout()
+        self.stock_combo = QComboBox()
+        for name, _ in self._sorted:
+            self.stock_combo.addItem(name)
+        form.addRow("Stock body:", self.stock_combo)
+
+        self.machined_list = QListWidget()
+        self.machined_list.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+        for name, _ in self._sorted:
+            self.machined_list.addItem(name)
+        form.addRow("Machined bodies:", self.machined_list)
+
+        self.color_combo = QComboBox()
+        self.color_combo.addItems(list(self._COLORS.keys()))
+        self.color_combo.setCurrentText("Orange")
+        form.addRow("Residual color:", self.color_combo)
+
+        self.alpha_spin = QDoubleSpinBox()
+        self.alpha_spin.setRange(0.0, 1.0)
+        self.alpha_spin.setSingleStep(0.05)
+        self.alpha_spin.setValue(0.35)
+        form.addRow("Alpha:", self.alpha_spin)
+
+        self.threshold_spin = QDoubleSpinBox()
+        self.threshold_spin.setRange(0.0, 1e9)
+        self.threshold_spin.setDecimals(1)
+        self.threshold_spin.setValue(0.0)
+        self.threshold_spin.setSpecialValueText("None")
+        form.addRow("Min residual volume:", self.threshold_spin)
+
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self._accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.resize(420, 360)
+
+    def _accept(self) -> None:
+        from pymodeler.core.toolpath import compute_residual_against_stock
+        from pymodeler.core.mesh import Mesh
+
+        idx = self.stock_combo.currentIndex()
+        if idx < 0 or not self._sorted:
+            self.reject()
+            return
+        stock_obj = self._sorted[idx][1]
+        stock_mesh = getattr(stock_obj, "mesh", None)
+        if stock_mesh is None:
+            self.reject()
+            return
+
+        selected_items = self.machined_list.selectedItems()
+        machined_meshes = []
+        for item in selected_items:
+            # Find matching object (skip the stock itself if selected)
+            for name, obj in self._sorted:
+                if name == item.text() and obj is not stock_obj:
+                    m = getattr(obj, "mesh", None)
+                    if m is not None:
+                        machined_meshes.append(m)
+                    break
+
+        if not machined_meshes:
+            # Fallback: treat all non-stock as machined
+            for name, obj in self._sorted:
+                if obj is not stock_obj:
+                    m = getattr(obj, "mesh", None)
+                    if m is not None:
+                        machined_meshes.append(m)
+
+        color_name = self.color_combo.currentText()
+        residual_color = self._COLORS.get(color_name, [1.0, 0.6, 0.1])
+        residual_alpha = float(self.alpha_spin.value())
+        threshold = float(self.threshold_spin.value())
+
+        # Compute residual: sequential or multi
+        if len(machined_meshes) == 1:
+            result = compute_residual_against_stock(stock_mesh, machined_meshes[0])
+            method = result.get("method", "aabb_diff")
+            volume = float(result.get("volume", 0.0))
+            residual_mesh = result.get("mesh")
+            machined_count = 1
+        else:
+            # Multi: subtract each in turn (or approximate by volume sum)
+            volume = 0.0
+            residual_mesh = None
+            method = "multi_aabb_diff"
+            current_stock = stock_mesh
+            for m in machined_meshes:
+                r = compute_residual_against_stock(current_stock, m)
+                volume = float(r.get("volume", 0.0))
+                residual_mesh = r.get("mesh")
+                if residual_mesh is not None:
+                    current_stock = residual_mesh
+                method = "multi_" + r.get("method", "aabb_diff")
+            machined_count = len(machined_meshes)
+
+        filtered = False
+        if threshold > 0 and volume < threshold:
+            volume = 0.0
+            residual_mesh = None
+            filtered = True
+
+        self.result_overlay = {
+            "volume": volume,
+            "method": method,
+            "mesh": residual_mesh,
+            "residual_color": residual_color,
+            "residual_alpha": residual_alpha,
+            "residual_threshold": threshold,
+            "filtered": filtered,
+            "machined_count": machined_count,
+            "notes": f"Residual from {machined_count} machined body(ies)",
+        }
+        self.accept()
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -59,6 +209,7 @@ class MainWindow(QMainWindow):
         self.scene = Scene()
         self.history = CommandStack()
         self.current_part = Part(name="Part 1")
+        self.parts: List[Part] = [self.current_part]
         self.viewport = ViewportWidget(self)
         self.viewport.set_scene(self.scene)
         self.setCentralWidget(self.viewport)
@@ -116,6 +267,8 @@ class MainWindow(QMainWindow):
 
     def _bind_feature_ui_to_part(self, part: Part) -> None:
         self.current_part = part
+        if part not in self.parts:
+            self.parts.append(part)
         self.feature_tree.set_history(part.feature_history)
         self.property_panel.set_context(part.feature_history, part.parameters)
 
@@ -183,8 +336,39 @@ class MainWindow(QMainWindow):
         settings.sync()
 
     def _open_stock_picker(self) -> None:
-        self.status.showMessage("Stock picker not yet fully implemented")
-        QMessageBox.information(self, "Stock Picker", "Stock picker dialog coming soon.")
+        # Collect scene objects that have meshes (or synthetic from current part if empty)
+        objs = list(self.scene.objects)
+        if not objs and self.current_part is not None:
+            # Provide a fallback stock/machined pair for quick residual preview
+            from pymodeler.core import create_stock_box, create_cube
+            stock = create_stock_box(50.0, 40.0, 20.0, name="DefaultStock")
+            pocket = create_cube(size=15.0, name="SamplePocket")
+            class _Obj:
+                def __init__(self, m, n):
+                    self.mesh = m
+                    self.name = n
+            objs = [_Obj(stock, "DefaultStock"), _Obj(pocket, "SamplePocket")]
+
+        dlg = StockPickerDialog(objs, self)
+        if dlg.exec() == QDialog.DialogCode.Accepted and dlg.result_overlay is not None:
+            ov = dlg.result_overlay
+            mesh = ov.get("mesh")
+            if mesh is not None:
+                self.viewport.set_residual_overlay(
+                    mesh,
+                    color=tuple(ov.get("residual_color", [1.0, 0.6, 0.1])),
+                    alpha=ov.get("residual_alpha", 0.35),
+                    name="Residual",
+                    volume=ov.get("volume"),
+                    wireframe=True,
+                )
+                self.viewport.update()
+            vol = ov.get("volume", 0.0)
+            method = ov.get("method", "?")
+            filt = " (filtered)" if ov.get("filtered") else ""
+            self.status.showMessage(f"Residual overlay: vol={vol:.2f} method={method}{filt}")
+        else:
+            self.status.showMessage("Stock picker cancelled")
 
 
 def run_app() -> int:

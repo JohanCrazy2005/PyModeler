@@ -45,4 +45,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [ ] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (Create-menu feature dialogs + FeatureHistory rollback helpers).
+Last updated: 2026-12-27 (StockPickerDialog residual overlay + multi-body support).
