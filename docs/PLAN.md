@@ -11,11 +11,11 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Edge shader: ViewportWidget prefers QOpenGLWidget; paintGL prepares unique-edge segments, binds a persistent VBO/VAO, uploads MVP and edge_color uniforms, and issues glDrawArrays when the context is current and highlight_edges is enabled.
 - Manufacturing menu Stock Picker opens StockPickerDialog: selects stock + machined bodies, computes residual (Boolean cut or AABB fallback), applies colored translucent wireframe overlay to the viewport.
 - MainWindow is fully restored and runnable (View line-path preferences persist via QSettings).
-- Shop drawings now include orthographic edge projections, silhouette outlines, simple HLR (visible/hidden by front-facing faces), multi-view DXF export, and chained section polylines (still mesh-based).
+- Shop drawings now include orthographic edge projections, silhouette outlines, simple + occlusion-aware HLR (ray-cast refinement), multi-view DXF export (extra OCCLUSION_* layers), and chained section polylines (still mesh-based).
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
-2. Optional: occlusion-aware HLR and assembly views for richer shop drawings.
+2. Optional: assembly views for richer shop drawings.
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## Architecture reminders
@@ -25,4 +25,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-27 (section slice segments chained into continuous polylines for cleaner projected section geometry).
+Last updated: 2026-12-27 (occlusion-aware HLR added via edge-sample ray casting for richer shop drawings).
