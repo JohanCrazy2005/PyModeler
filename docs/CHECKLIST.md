@@ -41,10 +41,10 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Shop drawings / DXF exporter with simple HLR
 - [x] Residual visualization / stock picker
 - [ ] True projected section geometry (requires geometry kernel)
-- [x] Richer shop drawings (orthographic projections + multi-view DXF export; true analytic sections still require kernel)
+- [x] Richer shop drawings (orthographic projections + multi-view DXF export; section segments chained into continuous polylines; true analytic sections still require kernel)
 - [x] Silhouette / outline edges for orthographic shop drawings (mesh normal-based detection; pure profile + classic straddling)
 - [x] Simple HLR for orthographic shop drawings (visible edges = front-facing face edges; hidden = remainder; DXF layers)
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (geometry-shader constant-width line path added to viewport edge rendering).
+Last updated: 2026-12-27 (section slice segments now chained into continuous polylines for cleaner projected section geometry).
