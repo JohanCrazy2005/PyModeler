@@ -16,6 +16,8 @@ from pymodeler.io.shop_drawing import (
     get_hidden_edges,
     slice_mesh_with_plane,
     project_section_segments,
+    chain_section_segments,
+    project_section_polylines,
     shop_drawing_summary,
     export_part_shop_drawing,
     export_part_shop_drawing_dxf,
@@ -99,6 +101,19 @@ def test_project_section_segments():
         assert len(p1) == 2 and len(p2) == 2
 
 
+def test_chain_section_segments_cube():
+    cube = create_cube()
+    segs = slice_mesh_with_plane(cube)
+    polys = chain_section_segments(segs)
+    # Mid-plane cut of a cube should chain into a single closed quadrilateral
+    assert len(polys) == 1
+    assert len(polys[0]) == 4  # closed loop without duplicated point
+    # Projected polyline is also 4 points
+    proj = project_section_polylines(polys, "front")
+    assert len(proj) == 1
+    assert len(proj[0]) == 4
+
+
 def test_shop_drawing_summary_with_part():
     part = Part(name="TestCube")
     # Minimal history that produces a cube body via a sketch-less path is hard;
@@ -113,6 +128,7 @@ def test_shop_drawing_summary_with_part():
     assert summary["visible_edge_counts"]["front"] == 4
     assert summary["hidden_edge_counts"]["front"] == 8
     assert summary["section_segment_count"] >= 3
+    assert summary["section_polyline_count"] >= 1
     assert "kernel" in summary["notes"].lower() or "mesh" in summary["notes"].lower()
 
 
@@ -127,7 +143,10 @@ def test_export_part_shop_drawing():
     assert len(data["visible"]["front"]) == 4
     assert len(data["hidden"]["front"]) == 8
     assert len(data["section_segments"]) >= 3
+    assert "section_polylines" in data
+    assert len(data["section_polylines"]) >= 1
     assert "section_projected" in data
+    assert "section_polylines_projected" in data
     assert "summary" in data
 
 
