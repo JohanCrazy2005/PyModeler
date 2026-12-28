@@ -1,4 +1,4 @@
-"""Tests for assembly shop-drawing views (transformed instances + merged HLR)."""
+"""Tests for assembly shop-drawing views (transformed instances + merged HLR + exploded)."""
 
 import math
 from pathlib import Path
@@ -12,6 +12,7 @@ from pymodeler.io.shop_drawing import (
     export_assembly_shop_drawing,
     _collect_transformed_meshes,
     _merge_meshes,
+    _explode_meshes,
 )
 
 
@@ -58,6 +59,7 @@ def test_assembly_summary_two_cubes():
     assert summary["ortho_edge_counts"]["front"] == 24
     # Occlusion should hide some of the rear cube
     assert summary["occlusion_visible_edge_counts"]["front"] < summary["visible_edge_counts"]["front"]
+    assert summary.get("explode_factor", 0.0) == 0.0
 
 
 def test_export_assembly_shop_drawing(tmp_path: Path):
@@ -82,3 +84,33 @@ def test_invisible_instance_skipped():
     summary = shop_drawing_summary_assembly(asm)
     assert summary["visible_instance_count"] == 0
     assert summary["has_body"] is False
+
+
+def test_explode_meshes_offsets_instances():
+    part = _make_cube_part()
+    asm = Assembly(name="ExplodeAsm")
+    asm.add_instance(part, transform=Transform(location=[0, 0, 0]), name="Center")
+    asm.add_instance(part, transform=Transform(location=[2.0, 0, 0]), name="Right")
+    meshes = _collect_transformed_meshes(asm)
+    exploded = _explode_meshes(meshes, explode_factor=1.5)
+    assert len(exploded) == 2
+    # Right instance should have moved further in +X
+    orig_right_xs = [v[0] for v in meshes[1].vertices]
+    exp_right_xs = [v[0] for v in exploded[1].vertices]
+    assert max(exp_right_xs) > max(orig_right_xs)
+    # Summary should record the factor
+    summary = shop_drawing_summary_assembly(asm, explode_factor=1.5)
+    assert summary["explode_factor"] == 1.5
+    assert summary["has_body"] is True
+
+
+def test_export_exploded_shop_drawing(tmp_path: Path):
+    part = _make_cube_part()
+    asm = Assembly(name="ExplodedExport")
+    asm.add_instance(part, name="A")
+    asm.add_instance(part, transform=Transform(location=[1.0, 0, 0]), name="B")
+    out = tmp_path / "exploded.json"
+    data = export_assembly_shop_drawing(asm, str(out), explode_factor=2.0)
+    assert data["explode_factor"] == 2.0
+    assert data["summary"]["explode_factor"] == 2.0
+    assert Path(out).exists()
