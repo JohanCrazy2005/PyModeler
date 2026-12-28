@@ -10,6 +10,7 @@ from pymodeler.core.scene import Transform
 from pymodeler.io.shop_drawing import (
     shop_drawing_summary_assembly,
     export_assembly_shop_drawing,
+    export_assembly_shop_drawing_dxf,
     _collect_transformed_meshes,
     _merge_meshes,
     _explode_meshes,
@@ -114,3 +115,23 @@ def test_export_exploded_shop_drawing(tmp_path: Path):
     assert data["explode_factor"] == 2.0
     assert data["summary"]["explode_factor"] == 2.0
     assert Path(out).exists()
+
+
+def test_export_assembly_shop_drawing_dxf_per_instance(tmp_path: Path):
+    part = _make_cube_part("Cube")
+    asm = Assembly(name="DXFAsm")
+    asm.add_instance(part, name="Left")
+    asm.add_instance(part, transform=Transform(location=[3.0, 0, 0]), name="Right")
+    out = tmp_path / "asm_shop.dxf"
+    written = export_assembly_shop_drawing_dxf(asm, str(out), explode_factor=1.0, include_per_instance=True)
+    assert Path(written).exists()
+    assert Path(written).stat().st_size > 200
+    # Basic sanity: file is readable by ezdxf
+    try:
+        import ezdxf
+        doc = ezdxf.readfile(str(out))
+        layers = [l.dxf.name for l in doc.layers]
+        assert any("INST_" in name for name in layers)
+        assert "OCCLUSION_VISIBLE_FRONT" in layers
+    except ImportError:
+        pass  # ezdxf optional for this smoke test

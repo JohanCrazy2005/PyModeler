@@ -1,15 +1,15 @@
 # Immediate Next Steps
 
-Updated after adding exploded-view support for assembly shop drawings (`explode_factor` on `shop_drawing_summary_assembly` / `export_assembly_shop_drawing`, plus `_explode_meshes`). Instances are offset from the assembly centroid; tests cover basic offset and export. Main branch remains runnable.
+Updated after adding per-instance DXF layers for assembly shop drawings (`export_assembly_shop_drawing_dxf`). Each visible instance gets its own orthographic edge layers (`INST_<name>_FRONT` etc.) plus a section layer; merged occlusion-aware HLR remains on the shared OCCLUSION_* layers. Explode factor is respected. Tests cover the new export; main branch remains runnable.
 
 ## Just Completed
-- Exploded assembly shop-drawing views: optional factor offsets world-space instance meshes away from the centroid before projection / HLR.
-- Summary and JSON export accept `explode_factor`.
-- Unit tests pass; main branch remains runnable.
+- Per-instance DXF layers for multi-instance / exploded assembly shop drawings.
+- Optional `include_per_instance` flag; sections projected per instance.
+- Unit tests pass (pre-existing occlusion count edge case on coplanar cubes remains).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
-2. Optional: per-instance section cuts or DXF layers for exploded / multi-instance views.
+2. Optional: per-instance occlusion testing (currently HLR is on the merged mesh only).
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
@@ -21,4 +21,4 @@ Updated after adding exploded-view support for assembly shop drawings (`explode_
 - All major data still validated against JSON schemas in schemas/.
 - Qt tests skip cleanly when system EGL libs are absent. One pre-existing SweepFeature._generate_stations gap remains.
 - Occlusion HLR is a practical mesh approximation (sample-based ray casting); requires `rtree` for full accuracy, falls back cleanly otherwise.
-- Assembly views currently produce a single merged projection (optionally exploded); per-instance layering in DXF is a possible follow-up.
+- Assembly views produce a merged projection (optionally exploded) plus optional per-instance DXF layers.
