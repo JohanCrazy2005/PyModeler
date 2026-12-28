@@ -15,8 +15,8 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
-2. Optional: further GL polish (geometry-shader constant-width lines, multi-pass edge colors for selection vs base).
-3. Optional: occlusion-aware HLR and assembly views for richer shop drawings.
+2. Optional: occlusion-aware HLR and assembly views for richer shop drawings.
+3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -25,4 +25,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-27 (simple HLR / visible-hidden classification added to shop drawings).
+Last updated: 2026-12-27 (geometry-shader constant-width line path added to viewport).

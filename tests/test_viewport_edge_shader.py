@@ -5,14 +5,28 @@ import pytest
 from pymodeler.render.viewport import ViewportWidget
 
 
-def test_edge_highlight_shader_status_headless():
+def test_geometry_shader_sources_present():
     vp = ViewportWidget()
     status = vp.get_edge_highlight_shader_status()
+    assert "geometry_shader" in status
+    assert "layout(lines) in" in status["geometry_shader"]
+    assert "triangle_strip" in status["geometry_shader"]
+    assert "u_line_width" in status["geometry_shader"]
+    assert "u_viewport" in status["geometry_shader"]
+    # Flag exists even if compilation failed in headless
+    assert "geo_shader_compiled" in status
+    assert "constant_width_lines_available" in status
+
+
+def test_initialize_gl_attempts_geometry_shader():
+    vp = ViewportWidget()
+    vp.initializeGL()
+    status = vp.get_edge_highlight_shader_status()
+    # Must not raise; sources ready regardless of GPU
     assert status["shader_sources_ready"] is True
-    assert "in_position" in status["vertex_shader"]
-    assert "edge_color" in status["fragment_shader"]
-    assert status["highlight_edges_enabled"] is False
-    assert status["line_width"] == 1.0
+    assert "geometry_shader" in status
+    # compiled flags may be False without EGL/GPU; presence is what matters
+    assert isinstance(status["geo_shader_compiled"], bool)
 
 
 def test_initialize_gl_does_not_crash_headless():

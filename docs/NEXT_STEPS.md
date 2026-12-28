@@ -1,18 +1,18 @@
 # Immediate Next Steps
 
-Updated after implementing simple hidden-line classification (HLR) for orthographic shop drawings. Code lives in `src/pymodeler/io/shop_drawing.py` with tests in `tests/test_shop_drawing.py`. All mesh-based; true analytic sections and full occlusion still require a geometry kernel.
+Updated after adding optional geometry-shader constant-width line support in the viewport edge path (`src/pymodeler/render/viewport.py`). Falls back to glLineWidth when the geometry shader is unavailable. Tests cover source presence and headless initialization.
 
 ## Just Completed
-- Simple HLR: `get_visible_edges` (edges belonging to ≥1 front-facing face) and `get_hidden_edges` (remainder).
-- Front-facing defined as face_normal · view_dir < 0 (view_dir = camera look direction).
-- `shop_drawing_summary`, `export_part_shop_drawing`, and `export_part_shop_drawing_dxf` now include visible/hidden counts and VISIBLE_* / HIDDEN_* layers.
-- Unit tests cover cube (exactly 4 visible / 8 hidden per view); main branch remains runnable.
+- Geometry shader (`_EDGE_GEO_SHADER`) expands GL_LINES to screen-space width quads (triangle strip).
+- `initializeGL` attempts to compile both the base and geo programs via moderngl.
+- `_issue_edge_draw` prefers the geo program when `screen_space_line_width` is True and compilation succeeded; uploads `u_line_width` / `u_viewport`.
+- Status includes `geometry_shader`, `geo_shader_compiled`, `constant_width_lines_available`, and `used_geometry_shader`.
+- Unit tests in `tests/test_viewport_edge_shader.py` pass; main branch remains runnable.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice remains mesh face-clip approximation only).
-2. Optional: further GL polish (geometry-shader constant-width lines).
+2. Optional: improved occlusion-aware HLR and assembly views for richer shop drawings.
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-4. Optional: improved occlusion-aware HLR and assembly views for richer shop drawings.
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).

@@ -253,6 +253,32 @@ in vec3 in_position; uniform mat4 mvp; void main() { gl_Position = mvp * vec4(in
     _EDGE_FRAG_SHADER = """#version 330
 uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge_color, 1.0); }"""
 
+    # Geometry shader for constant screen-space width lines (expands GL_LINES to quads).
+    # Used when screen_space_line_width is True and the program compiles.
+    _EDGE_GEO_SHADER = """#version 330
+layout(lines) in;
+layout(triangle_strip, max_vertices = 4) out;
+uniform float u_line_width;
+uniform vec2 u_viewport;
+void main() {
+    vec4 p0 = gl_in[0].gl_Position;
+    vec4 p1 = gl_in[1].gl_Position;
+    // Clip to NDC
+    vec2 n0 = p0.xy / p0.w;
+    vec2 n1 = p1.xy / p1.w;
+    vec2 dir = normalize(n1 - n0);
+    vec2 perp = vec2(-dir.y, dir.x);
+    // Half-width in NDC
+    float hw = (u_line_width / u_viewport.y) * 0.5;
+    vec2 offset = perp * hw;
+    // Emit quad (triangle strip)
+    gl_Position = vec4(n0 + offset, 0.0, 1.0); EmitVertex();
+    gl_Position = vec4(n0 - offset, 0.0, 1.0); EmitVertex();
+    gl_Position = vec4(n1 + offset, 0.0, 1.0); EmitVertex();
+    gl_Position = vec4(n1 - offset, 0.0, 1.0); EmitVertex();
+    EndPrimitive();
+}"""
+
     def _collect_edge_positions(self):
         base_segments = []
         selection_segments = []
@@ -322,9 +348,11 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
     def _ensure_shader_state(self) -> None:
         if not hasattr(self, "_edge_program"):
             self._edge_program = None
+            self._edge_geo_program = None
             self._edge_vao = None
             self._edge_vbo = None
             self._shader_compiled = False
+            self._geo_shader_compiled = False
             self._gl_context_available = False
             self._mvp_matrix = None
             self._edge_color = [0.2, 0.7, 1.0]
@@ -338,13 +366,16 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
             "shader_sources_ready": True,
             "vertex_shader": self._EDGE_VERT_SHADER.strip(),
             "fragment_shader": self._EDGE_FRAG_SHADER.strip(),
+            "geometry_shader": self._EDGE_GEO_SHADER.strip(),
             "compiled": self._shader_compiled,
+            "geo_shader_compiled": self._geo_shader_compiled,
             "gl_context_available": self._gl_context_available,
             "highlight_edges_enabled": self.highlight_edges,
             "line_width": self.line_width,
             "highlight_line_width": self.highlight_line_width,
             "screen_space_line_width": self.screen_space_line_width,
             "uses_qopenglwidget": _BaseWidget is not object and "QOpenGLWidget" in str(_BaseWidget),
+            "constant_width_lines_available": self._geo_shader_compiled and self.screen_space_line_width,
         }
         if hasattr(self, "_last_edge_draw_data"):
             prepared = dict(self._last_edge_draw_data)
@@ -386,15 +417,32 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
             import moderngl
             try:
                 ctx = moderngl.create_standalone_context(require=330)
-                self._edge_program = ctx.program(vertex_shader=self._EDGE_VERT_SHADER, fragment_shader=self._EDGE_FRAG_SHADER)
+                # Base program (GL_LINES + glLineWidth fallback)
+                self._edge_program = ctx.program(
+                    vertex_shader=self._EDGE_VERT_SHADER,
+                    fragment_shader=self._EDGE_FRAG_SHADER,
+                )
                 self._shader_compiled = True
+                # Optional geometry-shader program for constant-width lines
+                try:
+                    self._edge_geo_program = ctx.program(
+                        vertex_shader=self._EDGE_VERT_SHADER,
+                        geometry_shader=self._EDGE_GEO_SHADER,
+                        fragment_shader=self._EDGE_FRAG_SHADER,
+                    )
+                    self._geo_shader_compiled = True
+                except Exception:
+                    self._edge_geo_program = None
+                    self._geo_shader_compiled = False
                 self._gl_context_available = True
                 ctx.release()
             except Exception:
                 self._shader_compiled = False
+                self._geo_shader_compiled = False
                 self._gl_context_available = False
         except Exception:
             self._shader_compiled = False
+            self._geo_shader_compiled = False
             self._gl_context_available = False
 
     def paintGL(self) -> None:
@@ -418,16 +466,22 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
         draw_data["mvp_uploaded"] = False
         draw_data["color_uploaded"] = False
         draw_data["passes"] = 0
+        draw_data["used_geometry_shader"] = False
         self._last_edge_draw_data = draw_data
         if total_vertices < 2 or not self._shader_compiled:
             return
         draw_data["draw_attempted"] = True
+        use_geo = (
+            self.screen_space_line_width
+            and getattr(self, "_geo_shader_compiled", False)
+            and getattr(self, "_edge_geo_program", None) is not None
+        )
         try:
             from OpenGL.GL import (
                 glGenBuffers, glGenVertexArrays, glBindVertexArray, glBindBuffer,
                 glBufferData, glEnableVertexAttribArray, glVertexAttribPointer,
                 glUseProgram, glDrawArrays, glLineWidth, glUniformMatrix4fv,
-                glUniform3fv, glGetUniformLocation,
+                glUniform3fv, glUniform1f, glUniform2f, glGetUniformLocation,
                 GL_ARRAY_BUFFER, GL_STATIC_DRAW, GL_LINES, GL_FLOAT, GL_FALSE,
             )
             import ctypes
@@ -438,7 +492,7 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
                 self._vao_persistent = True
             glBindVertexArray(self._edge_vao)
             glBindBuffer(GL_ARRAY_BUFFER, self._edge_vbo)
-            prog = self._edge_program
+            prog = self._edge_geo_program if use_geo else self._edge_program
             prog_id = None
             if prog is not None and hasattr(prog, "glo"):
                 prog_id = prog.glo
@@ -454,6 +508,19 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
                         draw_data["mvp_uploaded"] = True
                 except Exception:
                     pass
+            if use_geo and prog_id is not None:
+                try:
+                    # Default viewport size if not known; real size comes from widget
+                    vp_w = float(getattr(self, "width", lambda: 800)() if callable(getattr(self, "width", None)) else 800)
+                    vp_h = float(getattr(self, "height", lambda: 600)() if callable(getattr(self, "height", None)) else 600)
+                    loc_w = glGetUniformLocation(prog_id, "u_line_width")
+                    loc_vp = glGetUniformLocation(prog_id, "u_viewport")
+                    if loc_vp >= 0:
+                        glUniform2f(loc_vp, vp_w, vp_h)
+                    # width uploaded per pass below
+                    draw_data["used_geometry_shader"] = True
+                except Exception:
+                    use_geo = False
             def _draw_pass(positions, color, width, pass_name: str) -> bool:
                 if len(positions) < 6:
                     return False
@@ -469,10 +536,18 @@ uniform vec3 edge_color; out vec4 fragColor; void main() { fragColor = vec4(edge
                             draw_data["color_uploaded"] = True
                     except Exception:
                         pass
-                try:
-                    glLineWidth(float(width))
-                except Exception:
-                    pass
+                    if use_geo:
+                        try:
+                            loc_w = glGetUniformLocation(prog_id, "u_line_width")
+                            if loc_w >= 0:
+                                glUniform1f(loc_w, float(width))
+                        except Exception:
+                            pass
+                if not use_geo:
+                    try:
+                        glLineWidth(float(width))
+                    except Exception:
+                        pass
                 glDrawArrays(GL_LINES, 0, len(positions) // 3)
                 return True
             base_color = draw_data.get("base_edge_color") or getattr(self, "_base_edge_color", [0.35, 0.35, 0.35])

@@ -44,7 +44,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Richer shop drawings (orthographic projections + multi-view DXF export; true analytic sections still require kernel)
 - [x] Silhouette / outline edges for orthographic shop drawings (mesh normal-based detection; pure profile + classic straddling)
 - [x] Simple HLR for orthographic shop drawings (visible edges = front-facing face edges; hidden = remainder; DXF layers)
-- [ ] Further GL polish (geometry-shader constant-width lines)
+- [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-27 (simple HLR / visible-hidden edge classification added to shop drawings in io/shop_drawing.py).
+Last updated: 2026-12-27 (geometry-shader constant-width line path added to viewport edge rendering).
