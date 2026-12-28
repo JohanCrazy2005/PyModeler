@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-28 (per-instance DXF layers for assembly shop drawings).
+Last updated: 2026-12-28 (implemented missing export_assembly_shop_drawing_dxf).

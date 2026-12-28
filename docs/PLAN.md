@@ -26,4 +26,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-28 (per-instance DXF layers for assembly shop drawings added).
+Last updated: 2026-12-28 (implemented missing export_assembly_shop_drawing_dxf).
