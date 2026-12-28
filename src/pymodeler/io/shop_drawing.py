@@ -13,8 +13,12 @@ Silhouette edges are detected by comparing adjacent face normals against the
 view direction (opposite signs indicate a silhouette). Used for richer outlines
 in orthographic shop drawings.
 
-DXF export writes multi-view geometry (iso + orthographic + silhouette + section)
-to layers via ezdxf for practical shop-drawing hand-off.
+Simple hidden-line classification (HLR) marks edges that belong to at least one
+front-facing face as visible; the remaining edges are treated as hidden. This is
+a first-order mesh approximation (no full occlusion testing).
+
+DXF export writes multi-view geometry (iso + orthographic + silhouette + section
++ visible/hidden) to layers via ezdxf for practical shop-drawing hand-off.
 """
 
 from __future__ import annotations
@@ -125,6 +129,47 @@ def _project_silhouette_edges(mesh: Mesh, view: str = "front") -> List[Tuple[Tup
     return lines
 
 
+def get_visible_edges(mesh: Mesh, view: str = "front") -> List[Tuple[int, int]]:
+    """Return edges that belong to at least one front-facing face.
+
+    Front-facing is defined as face_normal · view_dir < 0, where view_dir is the
+    camera look direction (see _view_direction). Edges with any number of
+    adjacent faces are considered if at least one is front-facing.
+    This is a simple first-order visibility classification (no occlusion test).
+    """
+    if not mesh.faces or not mesh.vertices:
+        return []
+    view_dir = _view_direction(view)
+    ef_map = mesh.edge_face_map()
+    visible: List[Tuple[int, int]] = []
+    for edge, face_indices in ef_map.items():
+        for fi in face_indices:
+            n = np.asarray(mesh.compute_face_normal(fi), dtype=float)
+            if float(np.dot(n, view_dir)) < 0.0:
+                visible.append(edge)
+                break
+    return sorted(set(visible))
+
+
+def get_hidden_edges(mesh: Mesh, view: str = "front") -> List[Tuple[int, int]]:
+    """Return unique edges that are not marked visible for the given view."""
+    if not mesh.faces or not mesh.vertices:
+        return []
+    visible = set(get_visible_edges(mesh, view))
+    all_edges = set(mesh.get_unique_edges())
+    return sorted(all_edges - visible)
+
+
+def _project_edge_list(mesh: Mesh, edges: Sequence[Tuple[int, int]], view: str) -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Project a list of vertex-index edges to 2D using the orthographic projector."""
+    lines = []
+    for a, b in edges:
+        pa = _ortho_project(mesh.vertices[a], view)
+        pb = _ortho_project(mesh.vertices[b], view)
+        lines.append((pa, pb))
+    return lines
+
+
 def _point_plane_side(p: Sequence[float], plane_point: Sequence[float], plane_normal: Sequence[float]) -> float:
     """Signed distance of point to plane (positive = same side as normal)."""
     p = np.asarray(p, dtype=float)
@@ -222,8 +267,10 @@ def shop_drawing_summary(part: Part) -> Dict[str, Any]:
         "iso_edge_count": 0,
         "ortho_edge_counts": {"front": 0, "top": 0, "right": 0},
         "silhouette_edge_counts": {"front": 0, "top": 0, "right": 0},
+        "visible_edge_counts": {"front": 0, "top": 0, "right": 0},
+        "hidden_edge_counts": {"front": 0, "top": 0, "right": 0},
         "section_segment_count": 0,
-        "notes": "Mesh-based isometric + orthographic projections, silhouette outlines, and mid-plane face-clip section. Analytic geometry requires a B-Rep kernel. DXF multi-view export available.",
+        "notes": "Mesh-based isometric + orthographic projections, silhouette outlines, simple HLR (visible/hidden by front-facing faces), and mid-plane face-clip section. Analytic geometry requires a B-Rep kernel. DXF multi-view export available.",
     }
     if body is not None:
         summary["iso_edge_count"] = len(_project_iso_edges(body))
@@ -236,6 +283,16 @@ def shop_drawing_summary(part: Part) -> Dict[str, Any]:
             "front": len(get_silhouette_edges(body, "front")),
             "top": len(get_silhouette_edges(body, "top")),
             "right": len(get_silhouette_edges(body, "right")),
+        }
+        summary["visible_edge_counts"] = {
+            "front": len(get_visible_edges(body, "front")),
+            "top": len(get_visible_edges(body, "top")),
+            "right": len(get_visible_edges(body, "right")),
+        }
+        summary["hidden_edge_counts"] = {
+            "front": len(get_hidden_edges(body, "front")),
+            "top": len(get_hidden_edges(body, "top")),
+            "right": len(get_hidden_edges(body, "right")),
         }
         summary["section_segment_count"] = len(slice_mesh_with_plane(body))
     return summary
@@ -256,6 +313,8 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
         "isometric_edges": [],
         "orthographic": {"front": [], "top": [], "right": []},
         "silhouettes": {"front": [], "top": [], "right": []},
+        "visible": {"front": [], "top": [], "right": []},
+        "hidden": {"front": [], "top": [], "right": []},
         "section_segments": [],
         "section_projected": {},
         "summary": shop_drawing_summary(part),
@@ -273,6 +332,14 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
             sil_lines = _project_silhouette_edges(body, view)
             data["silhouettes"][view] = [
                 {"p1": list(p1), "p2": list(p2)} for p1, p2 in sil_lines
+            ]
+            vis_lines = _project_edge_list(body, get_visible_edges(body, view), view)
+            data["visible"][view] = [
+                {"p1": list(p1), "p2": list(p2)} for p1, p2 in vis_lines
+            ]
+            hid_lines = _project_edge_list(body, get_hidden_edges(body, view), view)
+            data["hidden"][view] = [
+                {"p1": list(p1), "p2": list(p2)} for p1, p2 in hid_lines
             ]
         segs = slice_mesh_with_plane(body)
         data["section_segments"] = [
@@ -292,7 +359,7 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
 def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
     """Export multi-view shop drawing (iso + orthographic edges + silhouettes + section) to DXF.
 
-    Layers: ISO, FRONT, TOP, RIGHT, SILHOUETTE_FRONT (and similar), SECTION_FRONT (and similar).
+    Layers: ISO, FRONT, TOP, RIGHT, SILHOUETTE_*, VISIBLE_*, HIDDEN_*, SECTION_*.
     Uses ezdxf. Returns the written path.
     """
     import ezdxf
@@ -306,6 +373,8 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
     layers = (
         "ISO", "FRONT", "TOP", "RIGHT",
         "SILHOUETTE_FRONT", "SILHOUETTE_TOP", "SILHOUETTE_RIGHT",
+        "VISIBLE_FRONT", "VISIBLE_TOP", "VISIBLE_RIGHT",
+        "HIDDEN_FRONT", "HIDDEN_TOP", "HIDDEN_RIGHT",
         "SECTION_FRONT", "SECTION_TOP", "SECTION_RIGHT",
     )
     for layer in layers:
@@ -332,6 +401,24 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
         ("right", "SILHOUETTE_RIGHT"),
     ):
         for p1, p2 in _project_silhouette_edges(body, view):
+            msp.add_line(p1, p2, dxfattribs={"layer": layer})
+
+    # Visible edges (front-facing face edges)
+    for view, layer in (
+        ("front", "VISIBLE_FRONT"),
+        ("top", "VISIBLE_TOP"),
+        ("right", "VISIBLE_RIGHT"),
+    ):
+        for p1, p2 in _project_edge_list(body, get_visible_edges(body, view), view):
+            msp.add_line(p1, p2, dxfattribs={"layer": layer})
+
+    # Hidden edges
+    for view, layer in (
+        ("front", "HIDDEN_FRONT"),
+        ("top", "HIDDEN_TOP"),
+        ("right", "HIDDEN_RIGHT"),
+    ):
+        for p1, p2 in _project_edge_list(body, get_hidden_edges(body, view), view):
             msp.add_line(p1, p2, dxfattribs={"layer": layer})
 
     # Section projections
