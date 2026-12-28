@@ -1,16 +1,16 @@
 # Immediate Next Steps
 
-Updated after adding optional geometry-shader constant-width line support in the viewport edge path (`src/pymodeler/render/viewport.py`). Falls back to glLineWidth when the geometry shader is unavailable. Tests cover source presence and headless initialization.
+Updated after improving projected section geometry by chaining face-clip intersection segments into continuous polylines (`src/pymodeler/io/shop_drawing.py`). DXF export now emits LWPOLYLINE entities for section views. Tests cover cube mid-plane chaining into a closed quadrilateral.
 
 ## Just Completed
-- Geometry shader (`_EDGE_GEO_SHADER`) expands GL_LINES to screen-space width quads (triangle strip).
-- `initializeGL` attempts to compile both the base and geo programs via moderngl.
-- `_issue_edge_draw` prefers the geo program when `screen_space_line_width` is True and compilation succeeded; uploads `u_line_width` / `u_viewport`.
-- Status includes `geometry_shader`, `geo_shader_compiled`, `constant_width_lines_available`, and `used_geometry_shader`.
-- Unit tests in `tests/test_viewport_edge_shader.py` pass; main branch remains runnable.
+- `chain_section_segments` connects raw face-clip segments whose endpoints lie within tolerance into continuous polylines (closed loops drop the duplicated point).
+- `project_section_polylines` projects the chained results.
+- Shop-drawing summary and JSON export now include `section_polyline_count` and `section_polylines` / `section_polylines_projected`.
+- DXF multi-view export prefers `add_lwpolyline` for section layers (falls back to lines if chaining yields nothing).
+- Unit tests in `tests/test_shop_drawing.py` pass (including new cube chaining test); main branch remains runnable.
 
 ## Highest priority
-1. True projected section geometry once a geometry kernel is present (current slice remains mesh face-clip approximation only).
+1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
 2. Optional: improved occlusion-aware HLR and assembly views for richer shop drawings.
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
