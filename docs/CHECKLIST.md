@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-28 (assembly views added for shop drawings; section chaining remains).
+Last updated: 2026-12-28 (exploded assembly shop-drawing views added; section chaining remains).
