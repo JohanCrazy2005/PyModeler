@@ -12,6 +12,8 @@ from pymodeler.io.shop_drawing import (
     _project_ortho_edges,
     get_silhouette_edges,
     _project_silhouette_edges,
+    get_visible_edges,
+    get_hidden_edges,
     slice_mesh_with_plane,
     project_section_segments,
     shop_drawing_summary,
@@ -64,6 +66,20 @@ def test_cube_silhouette_edges():
             assert all(math.isfinite(c) for c in p1 + p2)
 
 
+def test_cube_visible_hidden_edges():
+    cube = create_cube()
+    for view in ("front", "top", "right"):
+        vis = get_visible_edges(cube, view)
+        hid = get_hidden_edges(cube, view)
+        # Cube has 12 unique edges; one front face contributes 4 visible edges
+        assert len(vis) == 4
+        assert len(hid) == 8
+        # No overlap
+        assert set(vis).isdisjoint(set(hid))
+        # All edges accounted for
+        assert len(set(vis) | set(hid)) == 12
+
+
 def test_slice_cube_midplane():
     cube = create_cube()  # typically spans [-0.5, 0.5] or [0,1]
     segs = slice_mesh_with_plane(cube)
@@ -94,6 +110,8 @@ def test_shop_drawing_summary_with_part():
     assert summary["iso_edge_count"] == 12
     assert summary["ortho_edge_counts"]["front"] == 12
     assert summary["silhouette_edge_counts"]["front"] == 4
+    assert summary["visible_edge_counts"]["front"] == 4
+    assert summary["hidden_edge_counts"]["front"] == 8
     assert summary["section_segment_count"] >= 3
     assert "kernel" in summary["notes"].lower() or "mesh" in summary["notes"].lower()
 
@@ -106,6 +124,8 @@ def test_export_part_shop_drawing():
     assert len(data["isometric_edges"]) == 12
     assert len(data["orthographic"]["front"]) == 12
     assert len(data["silhouettes"]["front"]) == 4
+    assert len(data["visible"]["front"]) == 4
+    assert len(data["hidden"]["front"]) == 8
     assert len(data["section_segments"]) >= 3
     assert "section_projected" in data
     assert "summary" in data
