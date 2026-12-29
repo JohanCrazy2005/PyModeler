@@ -1,16 +1,16 @@
 # Immediate Next Steps
 
-Updated after adding optional raster logo (ezdxf IMAGE) support to the shop-drawing title block.
+Updated after improving mesh plane-slice + chaining for shop-drawing sections.
 
 ## Just Completed
-- Added optional `logo_image_path` parameter to `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`.
-- When a valid image file path is supplied, a raster logo is inserted via ezdxf IMAGE into the bottom-left of the title block on the TITLEBLOCK layer.
-- Existing vector `include_logo` (circle + cross) remains unchanged and independent.
-- New focused test creates a minimal PNG and verifies an IMAGE entity appears on TITLEBLOCK while the title-block polyline stays intact.
+- Replaced the crude dummy `slice_mesh_with_plane` with a real face-edge intersection that returns exact segments on the cutting plane.
+- Improved `chain_section_segments` to greedily connect endpoints (with tolerance) into polylines, closing loops when endpoints meet.
+- Optional `section_origin` / `section_normal` / `section_view` parameters on `export_part_shop_drawing_dxf` now emit a SECTION layer containing the chained, projected polylines.
+- New tests verify a unit cube mid-plane yields exactly one closed square and that the DXF contains a closed SECTION polyline.
 - All shop-drawing tests pass; main branch remains runnable.
 
 ## Highest priority
-1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
+1. True analytic section geometry once a geometry kernel is present (current implementation is a robust mesh-face clip + chaining approximation).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
@@ -26,3 +26,4 @@ Updated after adding optional raster logo (ezdxf IMAGE) support to the shop-draw
 - Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
 - Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
 - Title block size, absolute position, optional simple vector logo, and optional raster image logo are supported; default auto-placement is unchanged. Extra fields remain fully supported.
+- Section polylines are now exact for planar faces and properly chained; non-planar or non-manifold meshes may still produce open chains.

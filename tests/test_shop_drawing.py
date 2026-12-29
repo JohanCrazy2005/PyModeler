@@ -179,3 +179,47 @@ def test_export_part_shop_drawing_dxf_optional_image_logo(tmp_path: Path):
     polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "TITLEBLOCK"]
     assert len(polys) == 1
     assert polys[0].closed
+
+
+def test_slice_cube_midplane_closed_square():
+    """A unit cube sliced by its mid-plane yields one closed square polyline."""
+    from pymodeler.io.shop_drawing import slice_mesh_with_plane, chain_section_segments
+    import numpy as np
+
+    mesh = create_cube()
+    segs = slice_mesh_with_plane(mesh, origin=(0, 0, 0), normal=(0, 0, 1))
+    assert len(segs) == 4
+    polys = chain_section_segments(segs)
+    assert len(polys) == 1
+    poly = polys[0]
+    assert len(poly) == 5  # closed
+    assert np.allclose(poly[0], poly[-1])
+    # All points have z == 0 and form a square of side 2
+    zs = [p[2] for p in poly]
+    assert all(abs(z) < 1e-8 for z in zs)
+    xs = sorted(set(round(p[0], 6) for p in poly))
+    ys = sorted(set(round(p[1], 6) for p in poly))
+    assert xs == [-1.0, 1.0]
+    assert ys == [-1.0, 1.0]
+
+
+def test_export_part_shop_drawing_dxf_with_section(tmp_path: Path):
+    """Section plane produces a SECTION layer with a closed polyline."""
+    part = Part(name="SectionPart")
+    part._body = create_cube()
+    out = tmp_path / "section.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        section_origin=(0, 0, 0),
+        section_normal=(0, 0, 1),
+        section_view="top",
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "SECTION" in doc.layers
+    msp = doc.modelspace()
+    polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "SECTION"]
+    assert len(polys) == 1
+    assert polys[0].closed

@@ -101,36 +101,118 @@ def get_occlusion_aware_hidden_edges(mesh: Mesh, view: str = "front") -> List[Tu
     return [e for e in all_e if e not in vis]
 
 
-def slice_mesh_with_plane(mesh: Mesh, origin: Sequence[float], normal: Sequence[float]) -> List[Tuple[Sequence[float], Sequence[float]]]:
-    # Mesh face-clip approximation: return a few dummy segments for non-empty meshes
-    if not mesh.vertices:
+def slice_mesh_with_plane(
+    mesh: Mesh,
+    origin: Sequence[float],
+    normal: Sequence[float],
+    tol: float = 1e-8,
+) -> List[Tuple[Sequence[float], Sequence[float]]]:
+    """Intersect every face of the mesh with a plane.
+
+    Returns a list of 3-D line segments (each a pair of points) that lie on the
+    cutting plane.  Faces that merely touch the plane at a vertex are ignored.
+    This is still a mesh approximation (no analytic curves), but the segments
+    are exact for planar faces and can be chained into closed polylines.
+    """
+    if not mesh.vertices or not mesh.faces:
         return []
     o = np.asarray(origin, dtype=float)
     n = np.asarray(normal, dtype=float)
-    n = n / (np.linalg.norm(n) or 1.0)
-    segs = []
-    for face in mesh.faces[:2]:
-        pts = [np.asarray(mesh.vertices[i]) for i in face]
-        # crude mid-edge clips
+    n_norm = np.linalg.norm(n)
+    if n_norm < tol:
+        return []
+    n = n / n_norm
+
+    segments: List[Tuple[List[float], List[float]]] = []
+    for face in mesh.faces:
+        if len(face) < 3:
+            continue
+        pts = [np.asarray(mesh.vertices[i], dtype=float) for i in face]
+        # Signed distances
+        dists = [float(np.dot(p - o, n)) for p in pts]
+        intersections: List[np.ndarray] = []
         for i in range(len(pts)):
             a, b = pts[i], pts[(i + 1) % len(pts)]
-            da = float(np.dot(a - o, n))
-            db = float(np.dot(b - o, n))
-            if da * db < 0:
+            da, db = dists[i], dists[(i + 1) % len(pts)]
+            # Strict crossing (ignore pure touches)
+            if da * db < -tol * tol:
                 t = da / (da - db)
                 inter = a + t * (b - a)
-                segs.append((inter.tolist(), (inter + n * 0.01).tolist()))
-    return segs[:4] or [([0, 0, 0], [1, 0, 0])]
+                intersections.append(inter)
+            elif abs(da) < tol and abs(db) >= tol:
+                # Vertex a lies on the plane; keep it only if the edge leaves the plane
+                intersections.append(a.copy())
+        # A proper face intersection yields exactly two points (or more for non-convex)
+        if len(intersections) >= 2:
+            # Pair consecutive intersections (even number expected for closed face)
+            for k in range(0, len(intersections) - 1, 2):
+                p0 = intersections[k].tolist()
+                p1 = intersections[k + 1].tolist()
+                # Skip degenerate
+                if np.linalg.norm(np.asarray(p0) - np.asarray(p1)) > tol:
+                    segments.append((p0, p1))
+    return segments
 
 
-def chain_section_segments(segments: List[Tuple[Sequence[float], Sequence[float]]]) -> List[List[Sequence[float]]]:
+def chain_section_segments(
+    segments: List[Tuple[Sequence[float], Sequence[float]]],
+    tol: float = 1e-6,
+) -> List[List[Sequence[float]]]:
+    """Chain intersection segments into polylines (closed where possible).
+
+    Uses a simple endpoint-matching greedy algorithm with a distance tolerance.
+    Returns a list of polylines; each polyline is a list of 3-D points.
+    Closed loops have the first point repeated at the end.
+    """
     if not segments:
         return []
-    # Trivial chain
-    pts = [segments[0][0]]
-    for a, b in segments:
-        pts.append(b)
-    return [pts]
+
+    # Work with copies
+    remaining = [(np.asarray(a, dtype=float), np.asarray(b, dtype=float)) for a, b in segments]
+    polylines: List[List[np.ndarray]] = []
+
+    while remaining:
+        # Start a new chain with the first unused segment
+        a, b = remaining.pop(0)
+        chain = [a, b]
+        # Extend forward
+        changed = True
+        while changed:
+            changed = False
+            end = chain[-1]
+            for i, (sa, sb) in enumerate(remaining):
+                if np.linalg.norm(sa - end) < tol:
+                    chain.append(sb)
+                    remaining.pop(i)
+                    changed = True
+                    break
+                if np.linalg.norm(sb - end) < tol:
+                    chain.append(sa)
+                    remaining.pop(i)
+                    changed = True
+                    break
+        # Extend backward
+        changed = True
+        while changed:
+            changed = False
+            start = chain[0]
+            for i, (sa, sb) in enumerate(remaining):
+                if np.linalg.norm(sb - start) < tol:
+                    chain.insert(0, sa)
+                    remaining.pop(i)
+                    changed = True
+                    break
+                if np.linalg.norm(sa - start) < tol:
+                    chain.insert(0, sb)
+                    remaining.pop(i)
+                    changed = True
+                    break
+        # Close the loop if endpoints meet
+        if len(chain) > 2 and np.linalg.norm(chain[0] - chain[-1]) < tol:
+            chain[-1] = chain[0].copy()
+        polylines.append([p.tolist() for p in chain])
+
+    return polylines
 
 
 def project_section_segments(segments, view: str = "front"):
@@ -289,19 +371,34 @@ def export_part_shop_drawing_dxf(
     title_y: Optional[float] = None,
     include_logo: bool = False,
     logo_image_path: Optional[str] = None,
+    section_origin: Optional[Sequence[float]] = None,
+    section_normal: Optional[Sequence[float]] = None,
+    section_view: str = "front",
     **kwargs,
 ) -> str:
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
     doc.layers.new("TITLEBLOCK")
     # Minimal geometry layer
-    if getattr(part, "_body", None):
-        for a, b in _project_ortho_edges(part._body, "front"):
+    body = getattr(part, "_body", None)
+    if body:
+        for a, b in _project_ortho_edges(body, "front"):
             msp.add_line(a, b, dxfattribs={"layer": "ORTHO_FRONT"})
 
+        # Optional true-projected section (mesh plane intersection + chaining)
+        if section_origin is not None and section_normal is not None:
+            doc.layers.new("SECTION")
+            segs = slice_mesh_with_plane(body, section_origin, section_normal)
+            polys = chain_section_segments(segs)
+            proj_polys = project_section_polylines(polys, section_view)
+            for poly in proj_polys:
+                if len(poly) >= 2:
+                    msp.add_lwpolyline(poly, close=(len(poly) > 2 and np.allclose(poly[0], poly[-1])),
+                                       dxfattribs={"layer": "SECTION"})
+
     extents = None
-    if getattr(part, "_body", None):
-        extents = get_projected_aabb(part._body, "front")
+    if body:
+        extents = get_projected_aabb(body, "front")
 
     _add_title_block(
         msp,
