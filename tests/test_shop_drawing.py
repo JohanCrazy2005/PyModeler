@@ -1,1 +1,108 @@
-PLACEHOLDER
+import pytest
+"""Tests for shop-drawing isometric/orthographic projection, silhouettes, section slices, and DXF export."""
+
+import math
+from pathlib import Path
+
+from pymodeler.core.mesh import create_cube, Mesh
+from pymodeler.core.part import Part
+from pymodeler.io.shop_drawing import (
+    _iso_project,
+    _ortho_project,
+    _project_iso_edges,
+    _project_ortho_edges,
+    get_silhouette_edges,
+    _project_silhouette_edges,
+    get_visible_edges,
+    get_hidden_edges,
+    get_occlusion_aware_visible_edges,
+    get_occlusion_aware_hidden_edges,
+    slice_mesh_with_plane,
+    chain_section_segments,
+    project_section_segments,
+    project_section_polylines,
+    get_projected_aabb,
+    get_overall_dimensions,
+    export_part_shop_drawing,
+    export_part_shop_drawing_dxf,
+    shop_drawing_summary,
+)
+
+
+def test_export_part_shop_drawing_dxf_has_title_block(tmp_path: Path):
+    part = Part(name="TitleTestPart")
+    part._body = create_cube()
+    out = tmp_path / "title.dxf"
+    written = export_part_shop_drawing_dxf(part, str(out))
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "TITLEBLOCK" in doc.layers
+    msp = doc.modelspace()
+    texts = list(msp.query("TEXT"))
+    text_contents = [t.dxf.text for t in texts if t.dxf.layer == "TITLEBLOCK"]
+    assert any("TitleTestPart" in t for t in text_contents)
+    assert any("PyModeler" in t for t in text_contents)
+    polylines = list(msp.query("LWPOLYLINE"))
+    title_polys = [p for p in polylines if p.dxf.layer == "TITLEBLOCK"]
+    assert len(title_polys) >= 1
+    # Closed
+    assert title_polys[0].closed
+
+
+def test_export_part_shop_drawing_dxf_title_block_customization(tmp_path: Path):
+    part = Part(name="CustomTitle")
+    part._body = create_cube()
+    out = tmp_path / "custom_title.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        scale="1:2",
+        units="in",
+        extra_fields={"Revision": "A", "Material": "Al6061", "Drawn by": "PyModeler"},
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    msp = doc.modelspace()
+    texts = [t.dxf.text for t in msp.query("TEXT") if t.dxf.layer == "TITLEBLOCK"]
+    joined = " | ".join(texts)
+    assert "CustomTitle" in joined
+    assert "1:2" in joined
+    assert "in" in joined
+    assert "Revision: A" in joined
+    assert "Material: Al6061" in joined
+    assert "Drawn by: PyModeler" in joined
+
+
+def test_export_part_shop_drawing_dxf_title_block_size_and_position(tmp_path: Path):
+    part = Part(name="SizedTitle")
+    part._body = create_cube()
+    out = tmp_path / "sized_title.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        title_width=120.0,
+        title_height=50.0,
+        title_x=10.0,
+        title_y=20.0,
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    msp = doc.modelspace()
+    polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "TITLEBLOCK"]
+    assert len(polys) == 1
+    poly = polys[0]
+    assert poly.closed
+    pts = list(poly.get_points())
+    # Bottom-left should be at (10, 20); top-right at (130, 70)
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    assert min(xs) == pytest.approx(10.0)
+    assert max(xs) == pytest.approx(130.0)
+    assert min(ys) == pytest.approx(20.0)
+    assert max(ys) == pytest.approx(70.0)
+    # Text should still appear
+    texts = [t.dxf.text for t in msp.query("TEXT") if t.dxf.layer == "TITLEBLOCK"]
+    assert any("SizedTitle" in t for t in texts)
