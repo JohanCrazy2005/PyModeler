@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-29 (restored full shop_drawing.py + correctly added title block).
+Last updated: 2026-12-29 (title-block customization parameters exposed on DXF exporters).

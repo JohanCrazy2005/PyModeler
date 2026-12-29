@@ -524,7 +524,14 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
     return data
 
 
-def export_part_shop_drawing_dxf(part: Part, path: str, include_dimensions: bool = True) -> str:
+def export_part_shop_drawing_dxf(
+    part: Part,
+    path: str,
+    include_dimensions: bool = True,
+    scale: str = "1:1",
+    units: str = "mm",
+    extra_fields: Optional[Dict[str, str]] = None,
+) -> str:
     if ezdxf is None:
         raise RuntimeError("ezdxf is required for DXF export")
     doc = ezdxf.new("R2010")
@@ -589,7 +596,7 @@ def export_part_shop_drawing_dxf(part: Part, path: str, include_dimensions: bool
         if include_dimensions:
             _add_overall_dimensions(msp, mesh, view, layer="DIMENSIONS")
     # Title block
-    _add_title_block(msp, doc, part.name or "Part")
+    _add_title_block(msp, doc, part.name or "Part", scale=scale, units=units, extra_fields=extra_fields)
     doc.saveas(path)
     return path
 
@@ -701,6 +708,9 @@ def export_assembly_shop_drawing_dxf(
     explode_factor: float = 0.0,
     include_per_instance: bool = False,
     include_dimensions: bool = True,
+    scale: str = "1:1",
+    units: str = "mm",
+    extra_fields: Optional[Dict[str, str]] = None,
 ) -> str:
     if ezdxf is None:
         raise RuntimeError("ezdxf is required for DXF export")
@@ -777,6 +787,6 @@ def export_assembly_shop_drawing_dxf(
                         doc.layers.add(dim_layer)
                     _add_overall_dimensions(msp, m, view, layer=dim_layer)
     # Title block for assembly
-    _add_title_block(msp, doc, assembly.name or "Assembly")
+    _add_title_block(msp, doc, assembly.name or "Assembly", scale=scale, units=units, extra_fields=extra_fields)
     doc.saveas(path)
     return path
