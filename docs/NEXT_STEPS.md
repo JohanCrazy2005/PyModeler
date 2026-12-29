@@ -1,14 +1,12 @@
 # Immediate Next Steps
 
-Updated after restoring the full shop_drawing.py implementation (which had been accidentally emptied) and correctly adding the title-block helper.
+Updated after exposing title-block customization (scale, units, extra fields) on the DXF shop-drawing exporters.
 
 ## Just Completed
-- Restored complete shop_drawing.py from the last good commit (per-instance dimensions, occlusion HLR, silhouettes, sections, etc.).
-- Restored matching test files.
-- Added `_add_title_block` helper that writes a closed LWPOLYLINE border and TEXT entities (name, "PyModeler shop drawing", scale/units, date) on a TITLEBLOCK layer.
-- Title block is automatically added at the end of both `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`, placed relative to existing geometry extents.
-- New tests verify TITLEBLOCK layer, presence of part/assembly name and "PyModeler" text, and a closed polyline.
-- All shop-drawing tests pass (29/29).
+- Exposed optional `scale`, `units`, and `extra_fields` parameters on both `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`.
+- These are forwarded to the existing `_add_title_block` helper so callers can supply revision, material, drawn-by, etc.
+- Added a focused test that verifies the custom scale/units and extra fields appear as TEXT entities on the TITLEBLOCK layer.
+- All title-block related tests pass.
 - Main branch remains runnable.
 
 ## Highest priority
@@ -18,14 +16,14 @@ Updated after restoring the full shop_drawing.py implementation (which had been 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - Additional manufacturing helpers or joinery rule editing UI if useful.
-- Optional title-block customization (logo, revision, material, drawn-by).
+- Optional title-block logo / image support or configurable block size/position.
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
 - All major data still validated against JSON schemas in schemas/.
-- Qt tests skip cleanly when system EGL libs are absent. One pre-existing SweepFeature._generate_stations gap remains.
+- Qt tests skip cleanly when system EGL libs are absent.
 - Occlusion HLR is a practical mesh approximation (sample-based depth banding); requires `rtree` for full accuracy, falls back cleanly otherwise.
 - Assembly views produce a merged projection (optionally exploded) plus optional per-instance DXF layers (including silhouette + occlusion + overall dimensions).
 - Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
 - Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
-- Title block is a simple fixed-size box; future work can make size/position configurable or add more fields.
+- Title block is a simple fixed-size box; size/position can be made configurable later. Extra fields are now fully supported.
