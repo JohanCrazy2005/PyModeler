@@ -1,11 +1,13 @@
 # Immediate Next Steps
 
-Updated after adding a simple title block (border + name / scale / date text) to both part and assembly shop-drawing DXF exports. The title block is written on a TITLEBLOCK layer and placed relative to existing geometry extents so it does not collide with views or dimensions.
+Updated after restoring the full shop_drawing.py implementation (which had been accidentally emptied) and correctly adding the title-block helper.
 
 ## Just Completed
-- `_add_title_block` helper creates a closed LWPOLYLINE border and four TEXT entities (title, "PyModeler shop drawing", scale/units, date).
-- Called automatically at the end of `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`.
-- New tests confirm the TITLEBLOCK layer, presence of the part/assembly name and "PyModeler" text, and a closed polyline on that layer.
+- Restored complete shop_drawing.py from the last good commit (per-instance dimensions, occlusion HLR, silhouettes, sections, etc.).
+- Restored matching test files.
+- Added `_add_title_block` helper that writes a closed LWPOLYLINE border and TEXT entities (name, "PyModeler shop drawing", scale/units, date) on a TITLEBLOCK layer.
+- Title block is automatically added at the end of both `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`, placed relative to existing geometry extents.
+- New tests verify TITLEBLOCK layer, presence of part/assembly name and "PyModeler" text, and a closed polyline.
 - All shop-drawing tests pass (29/29).
 - Main branch remains runnable.
 

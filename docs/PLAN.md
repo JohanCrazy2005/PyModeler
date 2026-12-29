@@ -26,4 +26,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-29 (title block added to part and assembly shop-drawing DXF exports).
+Last updated: 2026-12-29 (restored full shop_drawing.py + correctly added title block).
