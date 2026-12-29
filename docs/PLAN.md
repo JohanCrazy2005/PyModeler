@@ -26,4 +26,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-28 (per-instance occlusion testing in assembly shop-drawing DXF).
+Last updated: 2026-12-28 (per-instance silhouette layers in assembly shop-drawing DXF).

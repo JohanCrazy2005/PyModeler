@@ -136,5 +136,7 @@ def test_export_assembly_shop_drawing_dxf_per_instance(tmp_path: Path):
         # Per-instance occlusion layers against the merged scene
         assert any("OCCLUSION_VISIBLE_FRONT" in name and name.startswith("INST_") for name in layers)
         assert any("OCCLUSION_HIDDEN_FRONT" in name and name.startswith("INST_") for name in layers)
+        # Per-instance silhouette layers
+        assert any("SILHOUETTE_FRONT" in name and name.startswith("INST_") for name in layers)
     except ImportError:
         pass  # ezdxf optional for this smoke test
