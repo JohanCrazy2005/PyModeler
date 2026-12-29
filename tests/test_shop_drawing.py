@@ -142,3 +142,40 @@ def test_export_part_shop_drawing_dxf_optional_logo(tmp_path: Path):
     assert max(xs) == pytest.approx(110.0)
     assert min(ys) == pytest.approx(10.0)
     assert max(ys) == pytest.approx(60.0)
+
+
+def test_export_part_shop_drawing_dxf_optional_image_logo(tmp_path: Path):
+    """Optional raster logo via ezdxf IMAGE appears when a valid image path is supplied."""
+    # Create a minimal valid 1x1 PNG (no Pillow required)
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n"
+        b"\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
+        b"\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N"
+        b"\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    logo_path = tmp_path / "logo.png"
+    logo_path.write_bytes(png_bytes)
+
+    part = Part(name="ImageLogoPart")
+    part._body = create_cube()
+    out = tmp_path / "image_logo.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        logo_image_path=str(logo_path),
+        title_width=100.0,
+        title_height=50.0,
+        title_x=0.0,
+        title_y=0.0,
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    msp = doc.modelspace()
+    images = list(msp.query("IMAGE"))
+    assert len(images) == 1
+    assert images[0].dxf.layer == "TITLEBLOCK"
+    # Title block still present
+    polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "TITLEBLOCK"]
+    assert len(polys) == 1
+    assert polys[0].closed

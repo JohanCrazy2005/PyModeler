@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-29 (shop-drawing module restored; optional simple vector logo added to title block).
+Last updated: 2026-12-29 (optional raster image logo added to shop-drawing title block).

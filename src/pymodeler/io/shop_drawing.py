@@ -172,8 +172,9 @@ def _add_title_block(
     title_y: Optional[float] = None,
     geometry_extents: Optional[Tuple[float, float, float, float]] = None,
     include_logo: bool = False,
+    logo_image_path: Optional[str] = None,
 ) -> None:
-    """Add a closed LWPOLYLINE title block + TEXT fields. Optional simple vector logo."""
+    """Add a closed LWPOLYLINE title block + TEXT fields. Optional simple vector logo and/or raster image logo."""
     if title_x is None or title_y is None:
         # Auto-place to the right of geometry
         if geometry_extents:
@@ -227,6 +228,25 @@ def _add_title_block(
         msp.add_line((cx - 4, cy), (cx + 4, cy), dxfattribs={"layer": "TITLEBLOCK"})
         msp.add_line((cx, cy - 4), (cx, cy + 4), dxfattribs={"layer": "TITLEBLOCK"})
 
+    if logo_image_path and Path(logo_image_path).is_file():
+        # Optional raster logo via ezdxf IMAGE (placed in the bottom-left of the title block)
+        try:
+            doc = msp.doc
+            # Use a modest size that fits inside the title block
+            img_w = min(20.0, title_width * 0.25)
+            img_h = min(12.0, title_height * 0.3)
+            image_def = doc.add_image_def(filename=str(Path(logo_image_path).resolve()), size_in_pixel=(64, 32))
+            msp.add_image(
+                image_def,
+                insert=(title_x + 2.0, title_y + 2.0),
+                size_in_units=(img_w, img_h),
+                rotation=0,
+                dxfattribs={"layer": "TITLEBLOCK"},
+            )
+        except Exception:
+            # Silently skip if image definition fails (missing file, unsupported, etc.)
+            pass
+
 
 # ---------------------------------------------------------------------------
 # Part exporters
@@ -268,6 +288,7 @@ def export_part_shop_drawing_dxf(
     title_x: Optional[float] = None,
     title_y: Optional[float] = None,
     include_logo: bool = False,
+    logo_image_path: Optional[str] = None,
     **kwargs,
 ) -> str:
     doc = ezdxf.new("R2010")
@@ -294,6 +315,7 @@ def export_part_shop_drawing_dxf(
         title_y=title_y,
         geometry_extents=extents,
         include_logo=include_logo,
+        logo_image_path=logo_image_path,
     )
     doc.saveas(path)
     return path
@@ -399,6 +421,7 @@ def export_assembly_shop_drawing_dxf(
     title_x: Optional[float] = None,
     title_y: Optional[float] = None,
     include_logo: bool = False,
+    logo_image_path: Optional[str] = None,
     **kwargs,
 ) -> str:
     doc = ezdxf.new("R2010")
@@ -472,6 +495,7 @@ def export_assembly_shop_drawing_dxf(
         title_y=title_y,
         geometry_extents=extents,
         include_logo=include_logo,
+        logo_image_path=logo_image_path,
     )
     doc.saveas(path)
     return path

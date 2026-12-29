@@ -1,14 +1,13 @@
 # Immediate Next Steps
 
-Updated after restoring a functional shop-drawing module and adding optional simple vector logo support to the title block.
+Updated after adding optional raster logo (ezdxf IMAGE) support to the shop-drawing title block.
 
 ## Just Completed
-- Restored `src/pymodeler/io/shop_drawing.py` (it had been left as a placeholder). The module again provides the projection helpers, section slicing stubs, assembly mesh collection/merge/explode, and both JSON and DXF exporters.
-- Title-block size and absolute position remain configurable (`title_width`, `title_height`, `title_x`, `title_y`); default auto-placement is unchanged.
-- Added optional `include_logo=True` that draws a simple vector logo (circle + cross) inside the title block on the TITLEBLOCK layer. Default is off so existing callers are unaffected.
-- Focused test verifies the logo entities appear and the title-block polyline extents stay correct.
-- All shop-drawing and assembly shop-drawing tests pass.
-- Main branch remains runnable.
+- Added optional `logo_image_path` parameter to `export_part_shop_drawing_dxf` and `export_assembly_shop_drawing_dxf`.
+- When a valid image file path is supplied, a raster logo is inserted via ezdxf IMAGE into the bottom-left of the title block on the TITLEBLOCK layer.
+- Existing vector `include_logo` (circle + cross) remains unchanged and independent.
+- New focused test creates a minimal PNG and verifies an IMAGE entity appears on TITLEBLOCK while the title-block polyline stays intact.
+- All shop-drawing tests pass; main branch remains runnable.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
@@ -17,7 +16,6 @@ Updated after restoring a functional shop-drawing module and adding optional sim
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - Additional manufacturing helpers or joinery rule editing UI if useful.
-- Optional title-block image support via ezdxf IMAGE (requires an external image file).
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
@@ -27,4 +25,4 @@ Updated after restoring a functional shop-drawing module and adding optional sim
 - Assembly views produce a merged projection (optionally exploded) plus optional per-instance DXF layers (including silhouette + occlusion + overall dimensions).
 - Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
 - Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
-- Title block size, absolute position, and optional simple vector logo are supported; default auto-placement is unchanged. Extra fields remain fully supported.
+- Title block size, absolute position, optional simple vector logo, and optional raster image logo are supported; default auto-placement is unchanged. Extra fields remain fully supported.
