@@ -1,16 +1,17 @@
 # Immediate Next Steps
 
-Updated after adding optional per-instance silhouette layers in assembly shop-drawing DXF export. When include_per_instance=True, each instance now emits INST_*_SILHOUETTE_* layers (mesh normal-based profile edges) in addition to the existing orthographic and occlusion layers.
+Updated after adding optional overall dimension annotations to part shop-drawing DXF export. When include_dimensions=True (default), each orthographic view receives two linear overall dimensions (width + height of the projected AABB) on a DIMENSIONS layer.
 
 ## Just Completed
-- Restored / completed the shop_drawing module with full projection, silhouette, simple + occlusion-aware HLR, section chaining, and multi-view DXF export.
-- Added per-instance silhouette layers (INST_*_SILHOUETTE_FRONT/TOP/RIGHT) to export_assembly_shop_drawing_dxf.
-- All shop-drawing and assembly shop-drawing tests pass (22/22).
+- Added get_projected_aabb / get_overall_dimensions helpers and _add_overall_dimensions for ezdxf linear dimensions.
+- export_part_shop_drawing_dxf now accepts include_dimensions (default True) and writes overall dims for front/top/right.
+- New tests verify cube dimensions (span 2.0) and presence/absence of DIMENSION entities.
+- All shop-drawing and assembly shop-drawing tests pass (25/25).
 - Main branch remains runnable.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
-2. Optional: further per-instance refinements (e.g. dimension annotations on shop drawings) if useful.
+2. Optional: per-instance overall dimensions on assembly shop drawings (currently only on part export).
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
@@ -24,3 +25,4 @@ Updated after adding optional per-instance silhouette layers in assembly shop-dr
 - Occlusion HLR is a practical mesh approximation (sample-based depth banding); requires `rtree` for full accuracy, falls back cleanly otherwise.
 - Assembly views produce a merged projection (optionally exploded) plus optional per-instance DXF layers (including silhouette + occlusion).
 - Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
+- Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.

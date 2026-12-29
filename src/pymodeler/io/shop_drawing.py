@@ -23,6 +23,8 @@ rtree is available; falls back to simple classification otherwise.
 
 DXF export writes multi-view geometry (iso + orthographic + silhouette + section
 + visible/hidden + occlusion + optional per-instance layers) to layers via ezdxf.
+Optional overall dimension annotations (AABB of projected vertices) are added
+to a DIMENSIONS layer when include_dimensions=True.
 """
 
 from __future__ import annotations
@@ -330,6 +332,56 @@ def project_section_polylines(
     return [[_ortho_project(p, view) for p in chain] for chain in chains]
 
 
+
+# ---------------------------------------------------------------------------
+# Overall dimension annotations (AABB of projected vertices)
+# ---------------------------------------------------------------------------
+
+def get_projected_aabb(mesh: Mesh, view: str) -> Tuple[Tuple[float, float], Tuple[float, float]]:
+    """Return ((xmin, ymin), (xmax, ymax)) of the orthographic projection of all vertices."""
+    if not mesh.vertices:
+        return ((0.0, 0.0), (0.0, 0.0))
+    pts = [_ortho_project(v, view) for v in mesh.vertices]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    return ((min(xs), min(ys)), (max(xs), max(ys)))
+
+
+def get_overall_dimensions(mesh: Mesh, view: str) -> Tuple[float, float]:
+    """Width and height of the projected AABB (always positive)."""
+    (xmin, ymin), (xmax, ymax) = get_projected_aabb(mesh, view)
+    return abs(xmax - xmin), abs(ymax - ymin)
+
+
+def _add_overall_dimensions(msp, mesh: Mesh, view: str, layer: str = "DIMENSIONS") -> None:
+    """Add two linear overall dimensions (width + height) offset from the projected bbox.
+    Uses ezdxf linear dimensions; placement is deterministic for tests.
+    """
+    if not mesh.vertices:
+        return
+    (xmin, ymin), (xmax, ymax) = get_projected_aabb(mesh, view)
+    width = abs(xmax - xmin)
+    height = abs(ymax - ymin)
+    if width < 1e-8 and height < 1e-8:
+        return
+    # Horizontal dimension below the bbox
+    msp.add_linear_dim(
+        base=(xmin, ymin - max(width, height) * 0.15 - 0.5),
+        p1=(xmin, ymin),
+        p2=(xmax, ymin),
+        dimstyle="Standard",
+        dxfattribs={"layer": layer},
+    ).render()
+    # Vertical dimension to the left of the bbox
+    msp.add_linear_dim(
+        base=(xmin - max(width, height) * 0.15 - 0.5, ymin),
+        p1=(xmin, ymin),
+        p2=(xmin, ymax),
+        angle=90,
+        dimstyle="Standard",
+        dxfattribs={"layer": layer},
+    ).render()
+
 # ---------------------------------------------------------------------------
 # Part-level summary + export
 # ---------------------------------------------------------------------------
@@ -410,7 +462,7 @@ def export_part_shop_drawing(part: Part, path: Optional[str] = None) -> Dict[str
     return data
 
 
-def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
+def export_part_shop_drawing_dxf(part: Part, path: str, include_dimensions: bool = True) -> str:
     if ezdxf is None:
         raise RuntimeError("ezdxf is required for DXF export")
     doc = ezdxf.new("R2010")
@@ -435,6 +487,7 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
         "HIDDEN_FRONT",
         "OCCLUSION_VISIBLE_FRONT",
         "OCCLUSION_HIDDEN_FRONT",
+        "DIMENSIONS",
     ):
         doc.layers.add(name)
     # Iso
@@ -471,6 +524,8 @@ def export_part_shop_drawing_dxf(part: Part, path: str) -> str:
             p1 = _ortho_project(mesh.vertices[a], view)
             p2 = _ortho_project(mesh.vertices[b], view)
             msp.add_line(p1, p2, dxfattribs={"layer": occ_h})
+        if include_dimensions:
+            _add_overall_dimensions(msp, mesh, view, layer="DIMENSIONS")
     doc.saveas(path)
     return path
 

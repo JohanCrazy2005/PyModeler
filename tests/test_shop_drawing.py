@@ -23,6 +23,8 @@ from pymodeler.io.shop_drawing import (
     shop_drawing_summary,
     export_part_shop_drawing,
     export_part_shop_drawing_dxf,
+    get_projected_aabb,
+    get_overall_dimensions,
 )
 
 
@@ -187,3 +189,39 @@ def test_occlusion_aware_hides_back_cube():
     assert len(occ) == 4
     assert occ.issubset(simple)
     assert len(simple - occ) == 4
+
+
+def test_get_overall_dimensions_cube():
+    cube = create_cube()
+    # Unit cube typically spans 1.0 in each axis
+    for view in ("front", "top", "right"):
+        w, h = get_overall_dimensions(cube, view)
+        assert abs(w - 2.0) < 1e-6
+        assert abs(h - 2.0) < 1e-6
+        aabb = get_projected_aabb(cube, view)
+        assert len(aabb) == 2
+
+
+def test_export_part_shop_drawing_dxf_with_dimensions(tmp_path: Path):
+    part = Part(name="DimCube")
+    part._body = create_cube()
+    out = tmp_path / "shop_dims.dxf"
+    written = export_part_shop_drawing_dxf(part, str(out), include_dimensions=True)
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "DIMENSIONS" in doc.layers
+    dims = list(doc.modelspace().query("DIMENSION"))
+    # Three views × two overall dims each = at least 6
+    assert len(dims) >= 6
+
+
+def test_export_part_shop_drawing_dxf_without_dimensions(tmp_path: Path):
+    part = Part(name="NoDimCube")
+    part._body = create_cube()
+    out = tmp_path / "shop_nodims.dxf"
+    written = export_part_shop_drawing_dxf(part, str(out), include_dimensions=False)
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    dims = list(doc.modelspace().query("DIMENSION"))
+    assert len(dims) == 0

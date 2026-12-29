@@ -16,7 +16,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
-2. Optional: further per-instance refinements (silhouette layers, etc.).
+2. Optional: further per-instance refinements (dimension annotations on shop drawings — overall AABB dims now present for parts).
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## Architecture reminders
@@ -26,4 +26,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-28 (per-instance silhouette layers in assembly shop-drawing DXF).
+Last updated: 2026-12-28 (overall dimension annotations in part shop-drawing DXF).
