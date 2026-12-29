@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-28 (overall dimension annotations in part shop-drawing DXF).
+Last updated: 2026-12-28 (per-instance overall dimension annotations in assembly shop-drawing DXF).

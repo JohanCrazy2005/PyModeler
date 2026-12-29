@@ -140,3 +140,51 @@ def test_export_assembly_shop_drawing_dxf_per_instance(tmp_path: Path):
         assert any("SILHOUETTE_FRONT" in name and name.startswith("INST_") for name in layers)
     except ImportError:
         pass  # ezdxf optional for this smoke test
+
+
+def test_export_assembly_shop_drawing_dxf_per_instance_dimensions(tmp_path: Path):
+    """Per-instance overall dimensions appear on INST_*_DIMENSIONS layers."""
+    part = _make_cube_part("Cube")
+    asm = Assembly(name="DimAsm")
+    asm.add_instance(part, name="Left")
+    asm.add_instance(part, transform=Transform(location=[3.0, 0, 0]), name="Right")
+    out = tmp_path / "asm_dims.dxf"
+    written = export_assembly_shop_drawing_dxf(
+        asm, str(out), include_per_instance=True, include_dimensions=True
+    )
+    assert Path(written).exists()
+    try:
+        import ezdxf
+        doc = ezdxf.readfile(str(out))
+        layers = [l.dxf.name for l in doc.layers]
+        assert "DIMENSIONS" in layers  # merged overall
+        assert "INST_0_DIMENSIONS" in layers
+        assert "INST_1_DIMENSIONS" in layers
+        msp = doc.modelspace()
+        dims = list(msp.query("DIMENSION"))
+        # 2 instances * 3 views * 2 dims each = 12, plus 3 views * 2 for merged = 18
+        assert len(dims) >= 12
+        # Confirm some dimensions live on the per-instance layers
+        inst_dims = [d for d in dims if d.dxf.layer.startswith("INST_")]
+        assert len(inst_dims) >= 12
+    except ImportError:
+        pass
+
+
+def test_export_assembly_shop_drawing_dxf_no_dimensions(tmp_path: Path):
+    """include_dimensions=False suppresses DIMENSION entities."""
+    part = _make_cube_part("Cube")
+    asm = Assembly(name="NoDimAsm")
+    asm.add_instance(part, name="Only")
+    out = tmp_path / "asm_nodims.dxf"
+    written = export_assembly_shop_drawing_dxf(
+        asm, str(out), include_per_instance=True, include_dimensions=False
+    )
+    assert Path(written).exists()
+    try:
+        import ezdxf
+        doc = ezdxf.readfile(str(out))
+        dims = list(doc.modelspace().query("DIMENSION"))
+        assert len(dims) == 0
+    except ImportError:
+        pass

@@ -25,6 +25,9 @@ DXF export writes multi-view geometry (iso + orthographic + silhouette + section
 + visible/hidden + occlusion + optional per-instance layers) to layers via ezdxf.
 Optional overall dimension annotations (AABB of projected vertices) are added
 to a DIMENSIONS layer when include_dimensions=True.
+Assembly DXF export can also add per-instance overall dimensions on
+INST_*_DIMENSIONS layers when include_per_instance and include_dimensions
+are both True.
 """
 
 from __future__ import annotations
@@ -636,6 +639,7 @@ def export_assembly_shop_drawing_dxf(
     path: str,
     explode_factor: float = 0.0,
     include_per_instance: bool = False,
+    include_dimensions: bool = True,
 ) -> str:
     if ezdxf is None:
         raise RuntimeError("ezdxf is required for DXF export")
@@ -654,6 +658,7 @@ def export_assembly_shop_drawing_dxf(
         "SILHOUETTE_FRONT",
         "OCCLUSION_VISIBLE_FRONT",
         "OCCLUSION_HIDDEN_FRONT",
+        "DIMENSIONS",
     ):
         doc.layers.add(name)
     if merged:
@@ -674,6 +679,8 @@ def export_assembly_shop_drawing_dxf(
                 p1 = _ortho_project(merged.vertices[a], view)
                 p2 = _ortho_project(merged.vertices[b], view)
                 msp.add_line(p1, p2, dxfattribs={"layer": occ_h})
+        if include_dimensions:
+            _add_overall_dimensions(msp, merged, view, layer="DIMENSIONS")
     # Per-instance layers (including silhouette + occlusion against merged)
     if include_per_instance and meshes:
         for idx, m in enumerate(meshes):
@@ -703,5 +710,10 @@ def export_assembly_shop_drawing_dxf(
                         p1 = _ortho_project(m.vertices[a], view)
                         p2 = _ortho_project(m.vertices[b], view)
                         msp.add_line(p1, p2, dxfattribs={"layer": occ_h})
+                if include_dimensions:
+                    dim_layer = f"{prefix}_DIMENSIONS"
+                    if dim_layer not in doc.layers:
+                        doc.layers.add(dim_layer)
+                    _add_overall_dimensions(msp, m, view, layer=dim_layer)
     doc.saveas(path)
     return path
