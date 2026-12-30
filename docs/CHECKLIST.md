@@ -45,6 +45,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Silhouette / outline edges for orthographic shop drawings (mesh normal-based detection; pure profile + classic straddling)
 - [x] Simple HLR for orthographic shop drawings (visible edges = front-facing face edges; hidden = remainder; DXF layers)
 - [x] Further GL polish (geometry-shader constant-width lines)
+- [x] Optional section hatching in shop-drawing DXF (ANSI31 on closed mesh-section loops; SECTION_HATCH layer)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-30 (joinery rule Duplicate UI).
+Last updated: 2026-12-30 (section hatch in shop drawings).
