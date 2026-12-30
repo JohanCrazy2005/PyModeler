@@ -17,6 +17,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Title block supports configurable size/position, optional vector logo, and optional raster image logo (ezdxf IMAGE).
 - Shop-drawing sections use a proper mesh plane intersection and endpoint chaining; closed loops are emitted as LWPOLYLINE on the SECTION layer when a section plane is supplied.
 - Joinery Rules dialog now supports full CRUD for rules (Add / Edit / Remove / Duplicate) with schema validation.
+- Shop-drawing sections support optional hatching of closed loops (ANSI31 pattern on SECTION_HATCH layer).
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
@@ -30,4 +31,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-30 (joinery rule Duplicate UI).
+Last updated: 2026-12-30 (section hatch in shop drawings).
