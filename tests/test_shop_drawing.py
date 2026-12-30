@@ -209,6 +209,57 @@ def test_export_part_shop_drawing_dxf_with_section(tmp_path: Path):
     assert polys[0].closed
 
 
+def test_export_part_shop_drawing_dxf_section_hatch(tmp_path: Path):
+    """Closed section loops receive an optional hatch on SECTION_HATCH layer."""
+    part = Part(name="HatchSectionPart")
+    part._body = create_cube()
+    out = tmp_path / "section_hatch.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        section_origin=(0, 0, 0),
+        section_normal=(0, 0, 1),
+        section_view="top",
+        hatch_section=True,
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "SECTION_HATCH" in doc.layers
+    msp = doc.modelspace()
+    hatches = list(msp.query("HATCH"))
+    assert len(hatches) >= 1
+    assert any(h.dxf.layer == "SECTION_HATCH" for h in hatches)
+    # Section polyline still present
+    polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "SECTION"]
+    assert len(polys) == 1
+    assert polys[0].closed
+
+
+def test_export_part_shop_drawing_dxf_section_no_hatch(tmp_path: Path):
+    """hatch_section=False omits the hatch layer and entities."""
+    part = Part(name="NoHatchSection")
+    part._body = create_cube()
+    out = tmp_path / "section_no_hatch.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        section_origin=(0, 0, 0),
+        section_normal=(0, 0, 1),
+        hatch_section=False,
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "SECTION_HATCH" not in doc.layers
+    msp = doc.modelspace()
+    hatches = list(msp.query("HATCH"))
+    assert len(hatches) == 0
+    # Polyline still there
+    polys = [p for p in msp.query("LWPOLYLINE") if p.dxf.layer == "SECTION"]
+    assert len(polys) == 1
+
+
 def test_silhouette_and_simple_hlr_on_cube():
     """Unit cube: silhouette is the outer square (4 edges); front-facing edges match silhouette."""
     cube = create_cube()
