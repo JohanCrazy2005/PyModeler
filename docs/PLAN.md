@@ -3,7 +3,7 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchEditor from feature-tree; creation dialogs restored in ui/feature_dialogs.py and wired into MainWindow Create menu (Extrude/Revolve/Sweep/Loft/Pattern/Hole/Fillet/Chamfer/Shell); edge-highlight shader; residual visualization via StockPickerDialog; shop drawings with HLR, sections, optional hatch; joinery full CRUD.
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchEditor from feature-tree; creation dialogs wired into MainWindow Create menu; Joinery Rules + Nesting Preview wired into Manufacturing menu (Extrude/Revolve/Sweep/Loft/Pattern/Hole/Fillet/Chamfer/Shell); edge-highlight shader; residual visualization via StockPickerDialog; shop drawings with HLR, sections, optional hatch; joinery full CRUD.
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
@@ -18,4 +18,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchE
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-30 (feature creation dialogs + Create menu).
+Last updated: 2026-12-30 (Create + Manufacturing menu wiring complete).
