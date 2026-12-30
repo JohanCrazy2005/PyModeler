@@ -6,6 +6,7 @@ SceneObject, with centers transformed from world space back to the object's loca
 
 from __future__ import annotations
 
+import json
 from typing import Any, Optional
 
 from PyQt6.QtWidgets import (
@@ -290,7 +291,6 @@ class JoineryRulesDialog(QDialog):
         path, _ = QFileDialog.getSaveFileName(self, "Export Joinery Rules", "", "JSON (*.json)")
         if path:
             try:
-                import json
                 data = self.rules.export_rules_list()
                 with open(path, "w", encoding="utf-8") as f:
                     json.dump(data, f, indent=2)
@@ -319,8 +319,6 @@ class JoineryRulesDialog(QDialog):
             return
 
         # Demo: place a few holes along a remembered edge
-        generated = 0
-        # Real implementation would iterate selected edges; this is a minimal stub
         QMessageBox.information(self, "Generate", f"Would generate holes using rule '{rule.get('name')}'.")
 
     def _add_rule(self) -> None:
