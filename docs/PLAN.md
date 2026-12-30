@@ -12,6 +12,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Manufacturing menu Stock Picker opens StockPickerDialog: selects stock + machined bodies, computes residual (Boolean cut or AABB fallback), applies colored translucent wireframe overlay to the viewport.
 - MainWindow is fully restored and runnable (View line-path preferences persist via QSettings).
 - Shop drawings now include orthographic edge projections, silhouette outlines, simple + occlusion-aware HLR (depth-band refinement), multi-view DXF export (extra OCCLUSION_* layers), and chained section polylines (still mesh-based).
+- Silhouette edges and simple HLR (visible = front-facing face edges) are now computed from face normals and edge adjacency instead of stubs.
 - Assembly shop drawings support world-space transformed instances (merged for HLR), optional exploded views, and per-instance DXF layers (INST_* layers for orthographic edges, silhouettes, and occlusion).
 - Title block supports configurable size/position, optional vector logo, and optional raster image logo (ezdxf IMAGE).
 - Shop-drawing sections use a proper mesh plane intersection and endpoint chaining; closed loops are emitted as LWPOLYLINE on the SECTION layer when a section plane is supplied.
@@ -28,4 +29,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow for live
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-29 (robust mesh plane-slice + chaining for shop-drawing sections).
+Last updated: 2026-12-29 (proper silhouette + simple HLR via face-normal classification).
