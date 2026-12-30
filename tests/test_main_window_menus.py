@@ -34,7 +34,7 @@ def test_create_menu_has_feature_actions(app):
     win.close()
 
 
-def test_manufacturing_menu_has_joinery_and_nesting(app):
+def test_manufacturing_menu_has_joinery_nesting_and_shop_drawing(app):
     win = MainWindow()
     mfg = None
     for act in win.menuBar().actions():
@@ -45,4 +45,5 @@ def test_manufacturing_menu_has_joinery_and_nesting(app):
     texts = [a.text() for a in mfg.actions() if a.text()]
     assert any("Joinery" in t for t in texts)
     assert any("Nesting" in t for t in texts)
+    assert any("Shop Drawing" in t for t in texts)
     win.close()
