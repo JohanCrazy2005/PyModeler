@@ -1,12 +1,12 @@
 # Immediate Next Steps
 
-Updated after restoring feature creation dialogs and wiring them into the MainWindow Create menu. Extrude, Sweep, Loft, Pattern, Revolve, Hole, Fillet, Chamfer, and Shell dialogs live in `ui/feature_dialogs.py`, are re-exported from `main_window`, and create schema-validated features on the current part.
+Updated after wiring feature creation dialogs and manufacturing helpers into the MainWindow menus. Extrude, Sweep, Loft, Pattern, Revolve, Hole, Fillet, Chamfer, and Shell dialogs are now reachable from the Create menu and add schema-validated features to the current part. Joinery Rules and Nesting Preview are reachable from the Manufacturing menu.
 
 ## Just Completed
-- Added `src/pymodeler/ui/feature_dialogs.py` with full creation dialogs (path-type controls, point editor, guide rails, end-condition stubs).
-- ExtrudeDialog supports both feature-mode `get_values()` and legacy mesh-extrude `get_distance()` / `get_direction()`.
-- MainWindow Create menu now lists Extrude / Revolve / Sweep / Loft / Pattern / Hole / Fillet / Chamfer / Shell; corresponding `_create_*` handlers add features and refresh the tree/scene.
-- All creation-dialog and app smoke tests pass (17 tests).
+- Wired Create menu actions (Extrude / Revolve / Sweep / Loft / Pattern / Hole / Fillet / Chamfer / Shell) to the corresponding dialogs in `ui/feature_dialogs.py`.
+- Handlers ensure a default sketch exists when needed, create the feature via `from_dict`/`add_feature`, and refresh the tree/scene.
+- Wired Manufacturing menu entries for Joinery Rules (`JoineryRulesDialog`) and Nesting Preview (simple NestingJob from current body AABB or demo panel).
+- Added `tests/test_main_window_menus.py` (skips cleanly without EGL).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining + optional hatch remains a mesh face-clip approximation only).
@@ -15,7 +15,7 @@ Updated after restoring feature creation dialogs and wiring them into the MainWi
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - Additional manufacturing helpers or joinery rule editing UI if useful.
-- Wire Manufacturing menu entries for Joinery Rules / Nesting / Shop Drawing export dialogs if not already reachable from the UI.
+- Shop Drawing export dialog reachable from the Manufacturing menu (core DXF/HLR path already exists).
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
