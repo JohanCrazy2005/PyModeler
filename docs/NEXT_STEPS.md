@@ -1,15 +1,15 @@
 # Immediate Next Steps
 
-Updated after adding a Duplicate Rule action to the Joinery Rules dialog. Users can now select a rule and create an independent copy with an auto-generated unique name ("(copy)" suffix, numbered if needed). The new rule is added via JoineryRules.add_rule (schema-validated) and the suggestion table refreshes.
+Updated after adding optional section hatching to shop-drawing DXF exports. Closed section loops (from mesh plane-slice + chaining) can now receive an ANSI31-style hatch on a dedicated SECTION_HATCH layer. The feature is optional (hatch_section=True by default) and degrades cleanly if hatch creation fails.
 
 ## Just Completed
-- JoineryRulesDialog gained a "Duplicate Rule" button.
-- Duplication deep-copies the selected rule, assigns a unique name, strips the old id, and calls add_rule.
-- Dialog instantiation test updated to assert presence of _duplicate_rule; new unit test verifies the store grows and a "(copy)" name appears.
+- export_part_shop_drawing_dxf gained a hatch_section parameter.
+- Closed section polylines now optionally generate a HATCH entity with ANSI31 pattern on SECTION_HATCH layer.
+- New unit tests verify hatch presence when enabled and absence when disabled; existing section polyline tests still pass.
 - Main branch remains runnable.
 
 ## Highest priority
-1. True projected section geometry once a geometry kernel is present (current slice + chaining remains a mesh face-clip approximation only).
+1. True projected section geometry once a geometry kernel is present (current slice + chaining + optional hatch remains a mesh face-clip approximation only).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
@@ -27,3 +27,4 @@ Updated after adding a Duplicate Rule action to the Joinery Rules dialog. Users 
 - Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
 - Title block is a simple fixed-size box; future work can make size/position configurable or add more fields.
 - Custom joinery rules can be added, edited, removed, and duplicated entirely from the UI.
+- Section hatching is a mesh-based visual aid only; true solid section fills still require a geometry kernel.
