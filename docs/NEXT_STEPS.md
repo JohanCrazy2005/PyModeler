@@ -1,12 +1,12 @@
 # Immediate Next Steps
 
-Updated after adding optional section hatching to shop-drawing DXF exports. Closed section loops (from mesh plane-slice + chaining) can now receive an ANSI31-style hatch on a dedicated SECTION_HATCH layer. The feature is optional (hatch_section=True by default) and degrades cleanly if hatch creation fails.
+Updated after restoring feature creation dialogs and wiring them into the MainWindow Create menu. Extrude, Sweep, Loft, Pattern, Revolve, Hole, Fillet, Chamfer, and Shell dialogs live in `ui/feature_dialogs.py`, are re-exported from `main_window`, and create schema-validated features on the current part.
 
 ## Just Completed
-- export_part_shop_drawing_dxf gained a hatch_section parameter.
-- Closed section polylines now optionally generate a HATCH entity with ANSI31 pattern on SECTION_HATCH layer.
-- New unit tests verify hatch presence when enabled and absence when disabled; existing section polyline tests still pass.
-- Main branch remains runnable.
+- Added `src/pymodeler/ui/feature_dialogs.py` with full creation dialogs (path-type controls, point editor, guide rails, end-condition stubs).
+- ExtrudeDialog supports both feature-mode `get_values()` and legacy mesh-extrude `get_distance()` / `get_direction()`.
+- MainWindow Create menu now lists Extrude / Revolve / Sweep / Loft / Pattern / Hole / Fillet / Chamfer / Shell; corresponding `_create_*` handlers add features and refresh the tree/scene.
+- All creation-dialog and app smoke tests pass (17 tests).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining + optional hatch remains a mesh face-clip approximation only).
@@ -15,7 +15,7 @@ Updated after adding optional section hatching to shop-drawing DXF exports. Clos
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
 - Additional manufacturing helpers or joinery rule editing UI if useful.
-- Optional title-block customization (logo, revision, material, drawn-by).
+- Wire Manufacturing menu entries for Joinery Rules / Nesting / Shop Drawing export dialogs if not already reachable from the UI.
 
 ## Notes
 - CAM generation remains a 2.5D rectangular stub (schema-validated); helical entry is an arc-sequence approximation, not a true continuous helix.
@@ -23,8 +23,6 @@ Updated after adding optional section hatching to shop-drawing DXF exports. Clos
 - Qt tests skip cleanly when system EGL libs are absent. One pre-existing SweepFeature._generate_stations gap remains.
 - Occlusion HLR is a practical mesh approximation (sample-based depth banding); requires `rtree` for full accuracy, falls back cleanly otherwise.
 - Assembly views produce a merged projection (optionally exploded) plus optional per-instance DXF layers (including silhouette + occlusion + overall dimensions).
-- Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
-- Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
-- Title block is a simple fixed-size box; future work can make size/position configurable or add more fields.
+- Title block supports configurable size/position, optional vector/raster logo, and extra fields (revision, material, drawn-by).
 - Custom joinery rules can be added, edited, removed, and duplicated entirely from the UI.
-- Section hatching is a mesh-based visual aid only; true solid section fills still require a geometry kernel.
+- Shop-drawing sections support optional hatching of closed loops (ANSI31 on SECTION_HATCH).
