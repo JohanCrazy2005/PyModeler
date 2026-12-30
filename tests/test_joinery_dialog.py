@@ -39,6 +39,7 @@ def test_joinery_dialog_creates(qapp):
     assert hasattr(dlg, "_add_rule")
     assert hasattr(dlg, "_edit_rule")
     assert hasattr(dlg, "_remove_rule")
+    assert hasattr(dlg, "_duplicate_rule")
     assert hasattr(dlg, "_selected_rule")
     dlg.close()
 
@@ -139,4 +140,20 @@ def test_bulk_import_via_dialog_helper(qapp):
     # One added, one skipped
     assert len(dlg.rules.rules) == initial + 1
     assert dlg.rules.get_rule_by_name("Test Import Rule") is not None
+    dlg.close()
+
+
+def test_duplicate_rule(qapp):
+    """Duplicate creates a new rule with a unique name and increments the store."""
+    dlg = JoineryRulesDialog()
+    initial = len(dlg.rules.rules)
+    # Select the first row
+    dlg.table.selectRow(0)
+    from unittest.mock import patch
+    with patch("pymodeler.ui.joinery_dialog.QMessageBox.information"):
+        dlg._duplicate_rule()
+    assert len(dlg.rules.rules) == initial + 1
+    # The new rule should have a name containing "(copy)"
+    names = [r.get("name", "") for r in dlg.rules.rules]
+    assert any("(copy)" in n for n in names)
     dlg.close()
