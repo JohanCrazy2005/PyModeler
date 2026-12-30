@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-30 (Create + Manufacturing menu wiring complete).
+Last updated: 2026-12-30 (Shop Drawing Export dialog wired into Manufacturing menu).
