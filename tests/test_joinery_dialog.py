@@ -36,6 +36,7 @@ def test_joinery_dialog_creates(qapp):
     assert hasattr(dlg, "_paste_import")
     assert hasattr(dlg, "_do_bulk_import")
     assert hasattr(dlg, "_export_rules")
+    assert hasattr(dlg, "_add_rule")
     dlg.close()
 
 
@@ -75,13 +76,11 @@ def test_joinery_dialog_fastener_fit_column(qapp):
 
 
 def test_joinery_dialog_score_column(qapp):
-    """When an edge length is known, the Score column shows ranking scores."""
+    """Score column reflects n*100 + strength when edge length is known."""
     dlg = JoineryRulesDialog()
     dlg._last_edge_length = 400.0
-    dlg.thickness_spin.setValue(18.0)
     dlg._refresh_suggestions()
     assert dlg.table.rowCount() >= 1
-    # Scores should be numeric and higher for rules that place more fasteners
     scores = []
     for row in range(dlg.table.rowCount()):
         item = dlg.table.item(row, 7)
