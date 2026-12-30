@@ -1,10 +1,14 @@
-"""Simple dialog for creating and previewing MultiSetupProgram G-code."""
+"""Dialog for creating and previewing MultiSetupProgram G-code.
+
+Supports sample jobs with operation type, tool number, coolant, and rest-machining flag.
+"""
 
 from __future__ import annotations
 
 from typing import List, Optional, Tuple
 
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -26,7 +30,7 @@ class MultiSetupDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Multi-Setup Program")
-        self.resize(640, 480)
+        self.resize(680, 520)
         self.jobs: List[Tuple[ToolpathJob, int]] = []
 
         layout = QVBoxLayout(self)
@@ -40,14 +44,31 @@ class MultiSetupDialog(QDialog):
         self.offset_spin.setValue(1)
         form.addRow("Next work offset (1=G54):", self.offset_spin)
 
+        self.operation_combo = QComboBox()
+        self.operation_combo.addItems(["pocket", "contour"])
+        form.addRow("Operation for next job:", self.operation_combo)
+
+        self.tool_spin = QSpinBox()
+        self.tool_spin.setRange(1, 99)
+        self.tool_spin.setValue(1)
+        form.addRow("Tool number for next job:", self.tool_spin)
+
         self.coolant_combo = QComboBox()
         self.coolant_combo.addItems(["none", "flood", "mist"])
         self.coolant_combo.setToolTip("Coolant mode for the next sample job (none / flood=M08 / mist=M07)")
         form.addRow("Coolant for next job:", self.coolant_combo)
 
+        self.rest_check = QCheckBox("Rest machining (uses previous tool Ø if set)")
+        form.addRow(self.rest_check)
+
+        btn_row = QHBoxLayout()
         add_btn = QPushButton("Add sample job")
         add_btn.clicked.connect(self._add_sample)
-        form.addRow(add_btn)
+        clear_btn = QPushButton("Clear jobs")
+        clear_btn.clicked.connect(self._clear_jobs)
+        btn_row.addWidget(add_btn)
+        btn_row.addWidget(clear_btn)
+        form.addRow(btn_row)
         layout.addLayout(form)
 
         self.list_label = QLabel("Jobs: (none)")
@@ -70,28 +91,48 @@ class MultiSetupDialog(QDialog):
 
     def _add_sample(self) -> None:
         coolant = self.coolant_combo.currentText()
+        operation = self.operation_combo.currentText()
+        tool_number = self.tool_spin.value()
+        rest = self.rest_check.isChecked()
+        # For rest machining sample, assume a larger previous tool if rest is on
+        prev_diam = 12.0 if rest else 0.0
         job = ToolpathJob(
-            operation="pocket",
+            operation=operation,
             width=40,
             height=30,
             depth=2,
-            tool_diameter=6,
+            tool_diameter=6 if tool_number > 1 else 10,
             name=f"Setup{len(self.jobs)+1}",
             coolant=coolant,
+            tool_number=tool_number,
+            rest_machining=rest,
+            previous_tool_diameter=prev_diam,
         )
         offset = self.offset_spin.value()
         self.jobs.append((job, offset))
         self.offset_spin.setValue(min(9, offset + 1))
+        # Auto-increment tool number for convenience
+        self.tool_spin.setValue(min(99, tool_number + 1))
         self._refresh_list()
+
+    def _clear_jobs(self) -> None:
+        self.jobs.clear()
+        self.offset_spin.setValue(1)
+        self.tool_spin.setValue(1)
+        self._refresh_list()
+        self.gcode_view.clear()
 
     def _refresh_list(self) -> None:
         if not self.jobs:
             self.list_label.setText("Jobs: (none)")
             return
-        lines = [
-            f"{i+1}. {j.name} @ G{53+off} (coolant: {getattr(j, 'coolant', 'none')})"
-            for i, (j, off) in enumerate(self.jobs)
-        ]
+        lines = []
+        for i, (j, off) in enumerate(self.jobs):
+            rest = " rest" if getattr(j, "rest_machining", False) else ""
+            lines.append(
+                f"{i+1}. {j.name} {j.operation} T{j.tool_number} @ G{53+off} "
+                f"(coolant: {getattr(j, 'coolant', 'none')}{rest})"
+            )
         self.list_label.setText("Jobs:\n" + "\n".join(lines))
 
     def _generate(self) -> None:

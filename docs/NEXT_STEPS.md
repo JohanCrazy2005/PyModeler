@@ -1,11 +1,11 @@
 # Immediate Next Steps
 
-Updated after wiring `MultiSetupDialog` into the Manufacturing menu of `MainWindow`.
+Updated after enhancing MultiSetupDialog with operation type, tool number, rest-machining flag, and clear-jobs control.
 
 ## Just Completed
-- Wired Multi-Setup Program action + handler into Manufacturing menu (`show_multi_setup_dialog`).
-- Manufacturing menu now has Stock Picker, Joinery Rules, Nesting Preview, Shop Drawing Export, and Multi-Setup Program.
-- Updated menu tests to assert the new action.
+- Enhanced MultiSetupDialog: operation (pocket/contour), tool number spin, rest-machining checkbox, Clear jobs button, richer job list (shows op/T#/rest).
+- Sample jobs now pass tool_number, rest_machining, and previous_tool_diameter into ToolpathJob.
+- List display and G-code generation remain schema-validated.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining + optional hatch remains a mesh face-clip approximation only).
@@ -20,5 +20,5 @@ Updated after wiring `MultiSetupDialog` into the Manufacturing menu of `MainWind
 - All major data still validated against JSON schemas in schemas/.
 - Qt tests skip cleanly when system EGL libs are absent.
 - Shop-drawing sections support optional hatching of closed loops (ANSI31 on SECTION_HATCH).
-- Multi-setup dialog supports sample jobs, work offsets, coolant, and G-code preview.
+- Multi-setup dialog now supports operation type, tool number, rest machining, clear, work offsets, coolant, and G-code preview.
 - Application remains runnable: `python -m pymodeler` (or via run_app).

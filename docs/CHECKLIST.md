@@ -47,4 +47,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-30 (Multi-Setup Program dialog wired into Manufacturing menu).
+Last updated: 2026-12-30 (MultiSetupDialog enhanced with operation, tool number, rest machining, and clear).
