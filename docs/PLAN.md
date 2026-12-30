@@ -3,13 +3,13 @@
 Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Mozaik inspired).
 
 ## Current phase
-Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchEditor from feature-tree; creation dialogs wired into MainWindow Create menu; Joinery Rules + Nesting Preview wired into Manufacturing menu (Extrude/Revolve/Sweep/Loft/Pattern/Hole/Fillet/Chamfer/Shell); edge-highlight shader; residual visualization via StockPickerDialog; shop drawings with HLR, sections, optional hatch; joinery full CRUD.
+Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchEditor from feature-tree; creation dialogs wired into MainWindow Create menu; Joinery Rules + Nesting Preview + Shop Drawing Export wired into Manufacturing menu (Extrude/Revolve/Sweep/Loft/Pattern/Hole/Fillet/Chamfer/Shell); edge-highlight shader; residual visualization via StockPickerDialog; shop drawings with HLR, sections, optional hatch; joinery full CRUD.
 
 ## Near-term plan
 1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
 2. Optional: further per-instance refinements (overall AABB dims now present for both parts and assembly instances).
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-4. Finish MainWindow Create-menu _create_* handlers if any remaining wiring gaps after dialogs restore.
+4. Shop Drawing Export dialog now wired into Manufacturing menu.
 
 ## Architecture reminders
 - All major modules validated against JSON Schemas in `schemas/`.
@@ -18,4 +18,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchE
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-30 (Create + Manufacturing menu wiring complete).
+Last updated: 2026-12-30 (Shop Drawing Export dialog wired into Manufacturing menu).
