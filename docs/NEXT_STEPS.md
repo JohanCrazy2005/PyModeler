@@ -1,13 +1,11 @@
 # Immediate Next Steps
 
-Updated after adding Edit and Remove actions to the Joinery Rules dialog. Users can now select a rule, edit its fields via a pre-filled form (validated through JoineryRules.update_rule), or remove it after confirmation. The suggestion table refreshes automatically.
+Updated after adding a Duplicate Rule action to the Joinery Rules dialog. Users can now select a rule and create an independent copy with an auto-generated unique name ("(copy)" suffix, numbered if needed). The new rule is added via JoineryRules.add_rule (schema-validated) and the suggestion table refreshes.
 
 ## Just Completed
-- JoineryRulesDialog gained "Edit Rule…" and "Remove Rule" buttons.
-- Edit opens a form pre-populated from the selected rule and calls update_rule (name uniqueness enforced).
-- Remove asks for confirmation then calls remove_rule.
-- Shared _selected_rule helper used by generate/edit/remove.
-- Dialog instantiation test updated to assert presence of the new methods.
+- JoineryRulesDialog gained a "Duplicate Rule" button.
+- Duplication deep-copies the selected rule, assigns a unique name, strips the old id, and calls add_rule.
+- Dialog instantiation test updated to assert presence of _duplicate_rule; new unit test verifies the store grows and a "(copy)" name appears.
 - Main branch remains runnable.
 
 ## Highest priority
@@ -16,7 +14,7 @@ Updated after adding Edit and Remove actions to the Joinery Rules dialog. Users 
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
-- Additional manufacturing helpers or joinery rule editing UI if useful (duplicate now a candidate).
+- Additional manufacturing helpers or joinery rule editing UI if useful.
 - Optional title-block customization (logo, revision, material, drawn-by).
 
 ## Notes
@@ -28,4 +26,4 @@ Updated after adding Edit and Remove actions to the Joinery Rules dialog. Users 
 - Known edge case: occlusion-aware counts on perfectly coplanar/overlapping cubes can match the simple classification (no strict depth difference).
 - Overall dimensions are AABB-based projected extents (mesh approximation); true dimensioning of edges/features requires richer geometry.
 - Title block is a simple fixed-size box; future work can make size/position configurable or add more fields.
-- Custom joinery rules can be added, edited, and removed entirely from the UI.
+- Custom joinery rules can be added, edited, removed, and duplicated entirely from the UI.
