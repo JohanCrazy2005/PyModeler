@@ -279,6 +279,9 @@ class MainWindow(QMainWindow):
         shop_act = QAction("Shop Drawing Export…", self)
         shop_act.triggered.connect(self._open_shop_drawing_export)
         mfg_menu.addAction(shop_act)
+        multi_act = QAction("Multi-Setup Program…", self)
+        multi_act.triggered.connect(self._open_multi_setup)
+        mfg_menu.addAction(multi_act)
 
     def _bind_feature_ui_to_part(self, part: Part) -> None:
         self.current_part = part
@@ -488,6 +491,15 @@ class MainWindow(QMainWindow):
             self.status.showMessage(f"Shop drawing exported to {path}" if path else "Shop drawing exported")
         else:
             self.status.showMessage("Shop drawing export cancelled")
+
+    def _open_multi_setup(self) -> None:
+        from pymodeler.ui.multi_setup_dialog import show_multi_setup_dialog
+        prog = show_multi_setup_dialog(self)
+        if prog is not None:
+            gcode = prog.generate()
+            self.status.showMessage(f"Multi-setup program generated ({len(gcode.splitlines())} lines)")
+        else:
+            self.status.showMessage("Multi-setup program cancelled")
 
 
 def run_app() -> int:
