@@ -47,7 +47,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [x] Section area computation + DXF labels for closed loops (mesh approximation)
 - [x] Near-circular section loop detection → DXF CIRCLE (mesh approximation)
+- [x] Overall projected AABB DIMENSION entities in shop-drawing DXF
 - [x] Multi-setup dialog G-code save-to-file
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-30 (near-circular section CIRCLE detection).
+Last updated: 2026-12-31 (overall dimensions in shop drawings).
