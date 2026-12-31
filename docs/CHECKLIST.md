@@ -45,6 +45,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Silhouette / outline edges for orthographic shop drawings
 - [x] Simple HLR for orthographic shop drawings
 - [x] Further GL polish (geometry-shader constant-width lines)
+- [x] Section area computation + DXF labels for closed loops (mesh approximation)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-30 (MultiSetupDialog enhanced with operation, tool number, rest machining, and clear).
+Last updated: 2026-12-30 (section area labels added to shop-drawing DXF export).
