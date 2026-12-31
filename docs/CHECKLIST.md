@@ -54,4 +54,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Inline pocket strategy generate into toolpath.py (no package-init monkey-patch)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-31 (added spiral / archimedean pocket strategies).
+Last updated: 2026-12-31 (added morph / facing pocket strategies).

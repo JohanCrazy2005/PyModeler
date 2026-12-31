@@ -1,1 +1,214 @@
-PLACEHOLDER
+"""Rectangular pocket fill strategies for ToolpathJob."""
+from __future__ import annotations
+
+import math
+from typing import List
+
+
+def emit_rectangular_fill(
+    lines: List[str],
+    *,
+    origin_x: float,
+    origin_y: float,
+    width: float,
+    height: float,
+    tool_r: float,
+    feed: float,
+    stepover_fraction: float,
+    tool_diameter: float,
+    strategy: str = "concentric",
+) -> None:
+    """Append G01 moves for concentric, zigzag, spiral, archimedean, morph, or facing rectangular fills."""
+    x0 = origin_x + tool_r
+    y0 = origin_y + tool_r
+    x1 = origin_x + width - tool_r
+    y1 = origin_y + height - tool_r
+    if x1 <= x0 or y1 <= y0:
+        lines.append("(region too small for tool)")
+        return
+
+    strat = (strategy or "concentric").lower()
+    step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
+
+    if strat in ("zigzag", "raster"):
+        lines.append(f"(Zigzag pocket stepover={step:.3f})")
+        y = y0
+        direction = 1
+        first_pass = True
+        while y <= y1 + 1e-9:
+            xb = x1 if direction > 0 else x0
+            if not first_pass:
+                lines.append(f"G01 Y{y:.3f} F{feed}")
+            else:
+                first_pass = False
+            lines.append(f"G01 X{xb:.3f} F{feed}")
+            y += step
+            direction *= -1
+        if abs((y - step) - y1) > 1e-6 and (y - step) < y1:
+            lines.append(f"G01 Y{y1:.3f} F{feed}")
+            lines.append(f"G01 X{x0 if direction > 0 else x1:.3f} F{feed}")
+        return
+
+    if strat in ("facing",):
+        # Facing: zigzag with overshoot beyond the usable rectangle for full coverage
+        lines.append(f"(Facing pocket stepover={step:.3f})")
+        overshoot = tool_diameter * 0.25
+        y = y0 - overshoot
+        direction = 1
+        first_pass = True
+        while y <= y1 + overshoot + 1e-9:
+            xb = (x1 + overshoot) if direction > 0 else (x0 - overshoot)
+            if not first_pass:
+                lines.append(f"G01 Y{y:.3f} F{feed}")
+            else:
+                first_pass = False
+                # Position to start of first pass
+                lines.append(f"G01 X{x0 - overshoot:.3f} Y{y:.3f} F{feed}")
+            lines.append(f"G01 X{xb:.3f} F{feed}")
+            y += step
+            direction *= -1
+        return
+
+    if strat in ("spiral", "concentric_spiral"):
+        # Multi-pass concentric loops shrinking by stepover (common pocket spiral)
+        lines.append(f"(Spiral pocket stepover={step:.3f})")
+        inset = 0.0
+        while True:
+            cx0 = x0 + inset
+            cy0 = y0 + inset
+            cx1 = x1 - inset
+            cy1 = y1 - inset
+            if cx1 <= cx0 + 1e-6 or cy1 <= cy0 + 1e-6:
+                break
+            if inset > 0:
+                # Link from previous center-ish to new start
+                lines.append(f"G01 X{cx0:.3f} Y{cy0:.3f} F{feed}")
+            lines.append(f"G01 X{cx1:.3f} F{feed}")
+            lines.append(f"G01 Y{cy1:.3f}")
+            lines.append(f"G01 X{cx0:.3f}")
+            lines.append(f"G01 Y{cy0:.3f}")
+            inset += step
+        return
+
+    if strat in ("archimedean", "archimedes"):
+        # Approximate Archimedean spiral inside the usable rectangle, clipped to bounds
+        lines.append(f"(Archimedean pocket stepover={step:.3f})")
+        cx = (x0 + x1) / 2.0
+        cy = (y0 + y1) / 2.0
+        max_r = min((x1 - x0), (y1 - y0)) / 2.0
+        if max_r < step:
+            lines.append("(region too small for spiral)")
+            return
+        # Start near center, spiral out
+        theta = 0.0
+        r = 0.0
+        max_theta = 2 * math.pi * (max_r / step) + 2 * math.pi
+        dtheta = math.pi / 12.0  # 15 deg steps
+        first = True
+        while theta <= max_theta + 1e-6 and r <= max_r + 1e-6:
+            r = (step / (2 * math.pi)) * theta
+            px = cx + r * math.cos(theta)
+            py = cy + r * math.sin(theta)
+            # Clip to usable rectangle
+            px = max(x0, min(x1, px))
+            py = max(y0, min(y1, py))
+            if first:
+                lines.append(f"G00 X{px:.3f} Y{py:.3f}")
+                first = False
+            else:
+                lines.append(f"G01 X{px:.3f} Y{py:.3f} F{feed}")
+            theta += dtheta
+        return
+
+    if strat in ("morph", "morphing"):
+        # Morphing spiral: polar spiral scaled to rectangular boundary at each angle
+        # Linear scale reduction so radial pitch ~ stepover. Covers corners.
+        lines.append(f"(Morph pocket stepover={step:.3f})")
+        cx = (x0 + x1) / 2.0
+        cy = (y0 + y1) / 2.0
+        half_w = (x1 - x0) / 2.0
+        half_h = (y1 - y0) / 2.0
+        if half_w < step or half_h < step:
+            lines.append("(region too small for morph)")
+            return
+        # Average outer radius for pitch calculation
+        avg_r = (half_w + half_h) / 2.0
+        max_turns = avg_r / step + 1.0
+        max_theta = 2 * math.pi * max_turns
+        dtheta = math.pi / 18.0  # 10 deg steps
+        theta = 0.0
+        first = True
+        while theta <= max_theta + 1e-6:
+            scale = max(0.0, 1.0 - (theta / max_theta))
+            # Ray distance to rectangular boundary
+            cos_t = math.cos(theta)
+            sin_t = math.sin(theta)
+            if abs(cos_t) < 1e-9:
+                ray = half_h / abs(sin_t) if abs(sin_t) > 1e-9 else half_h
+            elif abs(sin_t) < 1e-9:
+                ray = half_w / abs(cos_t)
+            else:
+                ray = min(half_w / abs(cos_t), half_h / abs(sin_t))
+            r = scale * ray
+            px = cx + r * cos_t
+            py = cy + r * sin_t
+            # Keep inside bounds
+            px = max(x0, min(x1, px))
+            py = max(y0, min(y1, py))
+            if first:
+                lines.append(f"G00 X{px:.3f} Y{py:.3f}")
+                first = False
+            else:
+                lines.append(f"G01 X{px:.3f} Y{py:.3f} F{feed}")
+            theta += dtheta
+            if scale <= 0.0:
+                break
+        return
+
+    # Default: single concentric inset contour loop
+    lines.append(f"G01 X{x1:.3f} F{feed}")
+    lines.append(f"G01 Y{y1:.3f}")
+    lines.append(f"G01 X{x0:.3f}")
+    lines.append(f"G01 Y{y0:.3f}")
+
+
+def estimate_fill_length(
+    width: float,
+    height: float,
+    depth: float,
+    tool_diameter: float,
+    stepover_fraction: float,
+    strategy: str = "concentric",
+) -> float:
+    """Rough path-length estimate for rectangular fill."""
+    strat = (strategy or "concentric").lower()
+    step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
+    usable_w = max(0.0, width - tool_diameter)
+    usable_h = max(0.0, height - tool_diameter)
+
+    if strat in ("zigzag", "raster", "facing"):
+        n_passes = max(1, int(usable_h / step) + 1)
+        # Facing adds a little for overshoot
+        extra = usable_w * 0.1 if strat == "facing" else 0.0
+        return n_passes * usable_w + usable_h + extra
+
+    if strat in ("spiral", "concentric_spiral"):
+        # Sum of perimeters of shrinking rectangles
+        length = 0.0
+        inset = 0.0
+        while True:
+            w = usable_w - 2 * inset
+            h = usable_h - 2 * inset
+            if w <= 0 or h <= 0:
+                break
+            length += 2 * (w + h)
+            inset += step
+        return max(10.0, length)
+
+    if strat in ("archimedean", "archimedes", "morph", "morphing"):
+        max_r = min(usable_w, usable_h) / 2.0
+        turns = max(1.0, max_r / step)
+        # Approximate spiral length ~ pi * r * turns (morph similar order)
+        return max(10.0, math.pi * max_r * turns)
+
+    return max(10.0, width + height + depth * 2)
