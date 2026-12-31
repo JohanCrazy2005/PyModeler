@@ -1,19 +1,18 @@
 # Immediate Next Steps
 
-Updated after zigzag rectangular pocket strategy wiring.
+Updated after inlining pocket strategy into ToolpathJob.generate.
 
 ## Just Completed
-- `pocket_strategies.py`: `emit_rectangular_fill` (concentric loop + zigzag raster) and `estimate_fill_length`.
-- `ToolpathJob.generate` (via package init wiring) uses strategies for non-rest, non-helical jobs — `strategy="zigzag"` emits multi-pass fill driven by `stepover_fraction`.
-- Schema already allowed `strategy` enum (`concentric`, `zigzag`, …); concentric remains the default single-loop path.
-- Tests in `tests/test_zigzag_pocket.py` cover emit helpers, length estimate, and end-to-end G-code.
+- Inlined rectangular pocket strategy wiring directly into `ToolpathJob.generate` in `toolpath.py`.
+- Dropped the package-init monkey-patch from `core/__init__.py`.
+- Non-rest jobs now always use `emit_rectangular_fill` / `estimate_fill_length` (zigzag or concentric) after entry (plunge or helical).
+- Tests continue to pass (including `tests/test_zigzag_pocket.py`).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
-- Inline the generate wiring into `toolpath.py` (drop the package-init monkey-patch).
 - Spiral / archimedean pocket strategies; adaptive stepover path geometry; G41/G42 wear modes in emission.
 - Optional: expose strategy + climb/conventional in Multi-Setup / toolpath UI dialogs.
 

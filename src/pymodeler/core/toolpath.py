@@ -17,6 +17,7 @@ import jsonschema
 from jsonschema import Draft202012Validator
 
 from .mesh import Mesh, create_cube
+from .pocket_strategies import emit_rectangular_fill, estimate_fill_length
 
 _SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas"
 _TOOLPATH_SCHEMA_PATH = _SCHEMA_DIR / "toolpath.schema.json"
@@ -191,6 +192,7 @@ class ToolpathJob:
         """Generate simple G-code. When rest_machining is on, emit residual-only paths.
         Prefers residual_regions from Boolean or non-rect residual when present in metadata.
         Supports helical entry (when enabled) and adaptive stepover length estimates.
+        Non-rest jobs use pocket strategy (concentric loop or zigzag raster fill).
         """
         lines: List[str] = []
         lines.append("(PyModeler Toolpath)")
@@ -274,11 +276,19 @@ class ToolpathJob:
             else:
                 lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed}")
 
-            # Simple rectangular path (inset)
-            lines.append(f"G01 X{self.origin_x + self.width - tool_r:.3f} F{self.feed}")
-            lines.append(f"G01 Y{self.origin_y + self.height - tool_r:.3f}")
-            lines.append(f"G01 X{start_x:.3f}")
-            lines.append(f"G01 Y{start_y:.3f}")
+            # Rectangular fill strategy (concentric single loop or zigzag raster)
+            emit_rectangular_fill(
+                lines,
+                origin_x=self.origin_x,
+                origin_y=self.origin_y,
+                width=self.width,
+                height=self.height,
+                tool_r=tool_r,
+                feed=self.feed,
+                stepover_fraction=self.stepover_fraction,
+                tool_diameter=self.tool_diameter,
+                strategy=self.strategy,
+            )
             lines.append(f"G00 Z{self.safe_z:.3f}")
 
         if self.coolant != "none":
@@ -288,7 +298,13 @@ class ToolpathJob:
         self.gcode = "\n".join(lines) + "\n"
 
         # Adaptive stepover increases estimated path length (denser outer passes)
-        base_len = max(10.0, self.width + self.height + self.depth * 2)
+        if not self.rest_machining:
+            base_len = estimate_fill_length(
+                self.width, self.height, self.depth, self.tool_diameter,
+                self.stepover_fraction, self.strategy,
+            )
+        else:
+            base_len = max(10.0, self.width + self.height + self.depth * 2)
         if self.adaptive_stepover:
             factor = 1.0 + (1.0 - self.adaptive_outer_factor) * 0.6  # denser when outer factor smaller
             self.estimated_length = base_len * factor
