@@ -146,6 +146,18 @@ from .toolpath import (
 )
 from . import constraint_solver  # noqa: F401  # attaches Sketch.solve
 
+# Sketch-profile CAM helpers (re-export + inject for tests that import from sketch/toolpath)
+from .sketch_profile_cam import (
+    extract_profile_segments,
+    offset_profile_segments,
+    generate_sketch_profile_gcode,
+)
+from . import sketch as _sketch_mod
+from . import toolpath as _toolpath_mod
+_sketch_mod.extract_profile_segments = extract_profile_segments
+_toolpath_mod.offset_profile_segments = offset_profile_segments
+_toolpath_mod.generate_sketch_profile_gcode = generate_sketch_profile_gcode
+
 __all__ = [
     "Mesh",
     "create_cube",
@@ -171,6 +183,9 @@ __all__ = [
     "SketchValidationError",
     "validate_sketch_data",
     "create_rectangle_sketch",
+    "extract_profile_segments",
+    "offset_profile_segments",
+    "generate_sketch_profile_gcode",
     "ParameterStore",
     "ParameterValidationError",
     "ParameterEvaluationError",
