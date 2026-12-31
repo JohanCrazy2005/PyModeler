@@ -139,6 +139,33 @@ def extract_profile_segments(sketch: "Sketch") -> List[dict]:
     return profiles
 
 
+def profile_signed_area(segments: List[dict]) -> float:
+    """Return signed area of a (mostly) closed profile via the shoelace formula.
+
+    Positive area indicates counter-clockwise (CCW) winding for typical outer contours.
+    Uses the start point of each segment (plus the final end for open chains).
+    """
+    if not segments:
+        return 0.0
+    pts = []
+    for s in segments:
+        if "start" in s:
+            pts.append((float(s["start"][0]), float(s["start"][1])))
+    if segments and "end" in segments[-1]:
+        last = (float(segments[-1]["end"][0]), float(segments[-1]["end"][1]))
+        if not pts or abs(last[0] - pts[0][0]) > 1e-6 or abs(last[1] - pts[0][1]) > 1e-6:
+            pts.append(last)
+    if len(pts) < 3:
+        return 0.0
+    area = 0.0
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        area += x1 * y2 - x2 * y1
+    return area * 0.5
+
+
 def offset_profile_segments(
     segments: List[dict],
     offset: float,
@@ -323,11 +350,24 @@ def generate_sketch_profile_gcode(
     arc_format: str = "R",
     unit: str = "mm",
     join: str = "miter",
+    compensation: str = "left",
 ) -> str:
     """Generate 2.5D profile G-code from a Sketch (lines + arcs).
 
     *join* is forwarded to offset_profile_segments when an offset is applied
     ("miter", "bevel", or "round").
+
+    *compensation* selects the side of the offset relative to travel direction
+    and profile winding (for climb vs conventional):
+      - "left" (default): positive *offset* moves the tool to the left of travel
+        (same as historical behavior).
+      - "right": positive *offset* moves the tool to the right of travel
+        (equivalent to negating the offset).
+      - "climb": for closed profiles, choose the side so that (with M03 spindle)
+        the tool is on the outside of a typical external contour in climb orientation.
+        Positive-area (CCW) profiles receive a negated offset.
+      - "conventional": opposite of climb.
+    Open profiles ignore winding and fall back to left/right.
     """
     lines: List[str] = []
     lines.append("(PyModeler Sketch Profile Toolpath)")
@@ -346,8 +386,25 @@ def generate_sketch_profile_gcode(
     for profile in profiles:
         segs = list(profile.get("segments") or [])
         is_closed = bool(profile.get("closed"))
-        if abs(offset) > 1e-12:
-            segs = offset_profile_segments(segs, offset, join=join, closed=is_closed)
+        effective_offset = float(offset)
+        if compensation == "right":
+            effective_offset = -effective_offset
+        elif compensation in ("climb", "conventional") and is_closed and segs:
+            area = profile_signed_area(segs)
+            # Positive area ≈ CCW. For climb (M03) on an external contour we want
+            # the tool outside; for a CCW path that means right-side offset.
+            if compensation == "climb":
+                if area > 0:
+                    effective_offset = -abs(effective_offset) if effective_offset else 0.0
+                # else leave positive (already left, which is outside for CW)
+            else:  # conventional
+                if area > 0:
+                    # keep or force left (inside for CCW external → conventional)
+                    pass
+                else:
+                    effective_offset = -abs(effective_offset) if effective_offset else 0.0
+        if abs(effective_offset) > 1e-12:
+            segs = offset_profile_segments(segs, effective_offset, join=join, closed=is_closed)
         if not segs:
             continue
 

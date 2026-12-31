@@ -48,7 +48,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Section area computation + DXF labels for closed loops (mesh approximation)
 - [x] Near-circular section loop detection → DXF CIRCLE (mesh approximation)
 - [x] Multi-setup dialog G-code save-to-file
-- [x] Sketch profile toolpath (lines+arcs, offset, tangent lead-in/out, R/IJK, multi-profile, miter joins)
+- [x] Sketch profile toolpath (lines+arcs, offset, tangent lead-in/out, R/IJK, multi-profile, miter joins, climb/conventional compensation)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-31 (profile offset miter joins).
+Last updated: 2026-12-31 (climb/conventional compensation for profile offsets).

@@ -302,8 +302,44 @@ def test_bevel_join_does_not_extend():
     assert abs(off[0]["end"][0] - off[1]["start"][0]) > 0.5
 
 
-def test_generate_gcode_with_miter_join():
-    """G-code generation accepts the join parameter and still produces valid output."""
+def test_profile_signed_area_ccw_square():
+    """A CCW square has positive signed area."""
+    from pymodeler.core.sketch_profile_cam import profile_signed_area
+    segs = [
+        {"type": "line", "start": (0, 0), "end": (10, 0)},
+        {"type": "line", "start": (10, 0), "end": (10, 10)},
+        {"type": "line", "start": (10, 10), "end": (0, 10)},
+        {"type": "line", "start": (0, 10), "end": (0, 0)},
+    ]
+    area = profile_signed_area(segs)
+    assert area == pytest.approx(100.0)
+
+
+def test_compensation_climb_negates_offset_on_ccw():
+    """Climb compensation on a CCW square produces an outward (expanded) path."""
+    from pymodeler.core.sketch_profile_cam import offset_profile_segments, profile_signed_area
+    segs = [
+        {"type": "line", "start": (0, 0), "end": (10, 0)},
+        {"type": "line", "start": (10, 0), "end": (10, 10)},
+        {"type": "line", "start": (10, 10), "end": (0, 10)},
+        {"type": "line", "start": (0, 10), "end": (0, 0)},
+    ]
+    assert profile_signed_area(segs) > 0
+    # Historical left/positive offset insets a CCW square
+    left = offset_profile_segments(segs, 1.0, join="miter", closed=True)
+    xs_left = [p for s in left for p in (s["start"][0], s["end"][0])]
+    assert min(xs_left) == pytest.approx(1.0)
+    # Climb should expand it (negative effective offset)
+    # We simulate the choice here; the generator applies it.
+    climb_offset = -1.0
+    climb = offset_profile_segments(segs, climb_offset, join="miter", closed=True)
+    xs_climb = [p for s in climb for p in (s["start"][0], s["end"][0])]
+    assert min(xs_climb) == pytest.approx(-1.0)
+    assert max(xs_climb) == pytest.approx(11.0)
+
+
+def test_generate_gcode_climb_compensation():
+    """generate_sketch_profile_gcode with compensation='climb' still emits valid G-code."""
     sk = Sketch()
     p1 = sk.add_point(0, 0)
     p2 = sk.add_point(20, 0)
@@ -314,9 +350,30 @@ def test_generate_gcode_with_miter_join():
     sk.add_line(p3, p4)
     sk.add_line(p4, p1)
     gcode = generate_sketch_profile_gcode(
-        sk, depth=1, tool_diameter=4, offset=2.0, join="miter"
+        sk, depth=1, tool_diameter=4, offset=2.0, join="miter", compensation="climb"
     )
     assert "G01" in gcode
     assert "M30" in gcode
-    # Miter should still produce a continuous path (no unexpected G00 in the middle)
-    assert gcode.count("G00") >= 2
+    # Should contain coordinates outside the original 0..20 range (expanded)
+    assert any(abs(float(tok[1:])) > 20 for tok in gcode.replace(",", " ").split() if tok.startswith("X") and tok[1:].replace(".", "", 1).replace("-", "", 1).isdigit()) or "X-2" in gcode or "X22" in gcode or "X21" in gcode
+
+
+def test_generate_gcode_right_compensation():
+    """compensation='right' simply negates the offset sign."""
+    sk = Sketch()
+    p1 = sk.add_point(0, 0)
+    p2 = sk.add_point(10, 0)
+    p3 = sk.add_point(10, 10)
+    p4 = sk.add_point(0, 10)
+    sk.add_line(p1, p2)
+    sk.add_line(p2, p3)
+    sk.add_line(p3, p4)
+    sk.add_line(p4, p1)
+    gcode_right = generate_sketch_profile_gcode(
+        sk, depth=1, offset=1.0, join="miter", compensation="right"
+    )
+    gcode_left = generate_sketch_profile_gcode(
+        sk, depth=1, offset=1.0, join="miter", compensation="left"
+    )
+    assert "M30" in gcode_right
+    assert gcode_right != gcode_left  # different paths

@@ -48,3 +48,6 @@ This keeps the main branch runnable and adds a concrete CAM foundation.
 - Round inserts a simple fillet arc of radius |offset|.
 - `generate_sketch_profile_gcode` accepts and forwards the `join` parameter.
 - Tests confirm continuous corners on a closed square and that bevel still leaves gaps.
+- Added climb vs conventional compensation side selection (`compensation="left"|"right"|"climb"|"conventional"`).
+  Uses signed area of the profile to flip the offset sign so that climb places the tool on the outside of a typical external CCW contour (M03).
+- New tests cover winding detection and that climb expands a CCW square.
