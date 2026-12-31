@@ -50,6 +50,7 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Multi-setup dialog G-code save-to-file
 - [x] Sketch profile toolpath (lines+arcs, offset, tangent lead-in/out, R/IJK, multi-profile, miter joins)
 - [x] Climb / conventional side selection for profile offsets (winding-aware)
+- [x] Zigzag rectangular pocket strategy (stepover-driven raster fill)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2026-12-31 (climb/conventional profile side).
+Last updated: 2026-12-31 (zigzag pocket strategy wired).
