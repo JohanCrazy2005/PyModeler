@@ -1,6 +1,7 @@
 """Rectangular pocket fill strategies for ToolpathJob."""
 from __future__ import annotations
 
+import math
 from typing import List
 
 
@@ -17,7 +18,7 @@ def emit_rectangular_fill(
     tool_diameter: float,
     strategy: str = "concentric",
 ) -> None:
-    """Append G01 moves for concentric (single loop) or zigzag raster fill."""
+    """Append G01 moves for concentric, zigzag, spiral, or archimedean rectangular fills."""
     x0 = origin_x + tool_r
     y0 = origin_y + tool_r
     x1 = origin_x + width - tool_r
@@ -27,8 +28,9 @@ def emit_rectangular_fill(
         return
 
     strat = (strategy or "concentric").lower()
+    step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
+
     if strat in ("zigzag", "raster"):
-        step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
         lines.append(f"(Zigzag pocket stepover={step:.3f})")
         y = y0
         direction = 1
@@ -45,6 +47,57 @@ def emit_rectangular_fill(
         if abs((y - step) - y1) > 1e-6 and (y - step) < y1:
             lines.append(f"G01 Y{y1:.3f} F{feed}")
             lines.append(f"G01 X{x0 if direction > 0 else x1:.3f} F{feed}")
+        return
+
+    if strat in ("spiral", "concentric_spiral"):
+        # Multi-pass concentric loops shrinking by stepover (common pocket spiral)
+        lines.append(f"(Spiral pocket stepover={step:.3f})")
+        inset = 0.0
+        while True:
+            cx0 = x0 + inset
+            cy0 = y0 + inset
+            cx1 = x1 - inset
+            cy1 = y1 - inset
+            if cx1 <= cx0 + 1e-6 or cy1 <= cy0 + 1e-6:
+                break
+            if inset > 0:
+                # Link from previous center-ish to new start
+                lines.append(f"G01 X{cx0:.3f} Y{cy0:.3f} F{feed}")
+            lines.append(f"G01 X{cx1:.3f} F{feed}")
+            lines.append(f"G01 Y{cy1:.3f}")
+            lines.append(f"G01 X{cx0:.3f}")
+            lines.append(f"G01 Y{cy0:.3f}")
+            inset += step
+        return
+
+    if strat in ("archimedean", "archimedes"):
+        # Approximate Archimedean spiral inside the usable rectangle, clipped to bounds
+        lines.append(f"(Archimedean pocket stepover={step:.3f})")
+        cx = (x0 + x1) / 2.0
+        cy = (y0 + y1) / 2.0
+        max_r = min((x1 - x0), (y1 - y0)) / 2.0
+        if max_r < step:
+            lines.append("(region too small for spiral)")
+            return
+        # Start near center, spiral out
+        theta = 0.0
+        r = 0.0
+        max_theta = 2 * math.pi * (max_r / step) + 2 * math.pi
+        dtheta = math.pi / 12.0  # 15 deg steps
+        first = True
+        while theta <= max_theta + 1e-6 and r <= max_r + 1e-6:
+            r = (step / (2 * math.pi)) * theta
+            px = cx + r * math.cos(theta)
+            py = cy + r * math.sin(theta)
+            # Clip to usable rectangle
+            px = max(x0, min(x1, px))
+            py = max(y0, min(y1, py))
+            if first:
+                lines.append(f"G00 X{px:.3f} Y{py:.3f}")  # rapid to start if needed, but usually already positioned
+                first = False
+            else:
+                lines.append(f"G01 X{px:.3f} Y{py:.3f} F{feed}")
+            theta += dtheta
         return
 
     # Default: single concentric inset contour loop
@@ -64,9 +117,31 @@ def estimate_fill_length(
 ) -> float:
     """Rough path-length estimate for rectangular fill."""
     strat = (strategy or "concentric").lower()
+    step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
+    usable_w = max(0.0, width - tool_diameter)
+    usable_h = max(0.0, height - tool_diameter)
+
     if strat in ("zigzag", "raster"):
-        step = max(0.1, tool_diameter * max(0.05, min(0.95, stepover_fraction)))
-        usable_h = max(0.0, height - tool_diameter)
         n_passes = max(1, int(usable_h / step) + 1)
-        return n_passes * max(0.0, width - tool_diameter) + usable_h
+        return n_passes * usable_w + usable_h
+
+    if strat in ("spiral", "concentric_spiral"):
+        # Sum of perimeters of shrinking rectangles
+        length = 0.0
+        inset = 0.0
+        while True:
+            w = usable_w - 2 * inset
+            h = usable_h - 2 * inset
+            if w <= 0 or h <= 0:
+                break
+            length += 2 * (w + h)
+            inset += step
+        return max(10.0, length)
+
+    if strat in ("archimedean", "archimedes"):
+        max_r = min(usable_w, usable_h) / 2.0
+        turns = max(1.0, max_r / step)
+        # Approximate spiral length ~ pi * r * turns
+        return max(10.0, math.pi * max_r * turns)
+
     return max(10.0, width + height + depth * 2)
