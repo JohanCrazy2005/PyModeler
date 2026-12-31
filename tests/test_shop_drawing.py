@@ -50,6 +50,26 @@ def test_export_part_shop_drawing_dxf_has_title_block(tmp_path: Path):
     assert title_polys[0].closed
 
 
+def test_overall_dimensions_in_dxf(tmp_path: Path):
+    """Shop-drawing DXF includes linear DIMENSION entities for overall AABB."""
+    part = Part(name="DimPart")
+    part._body = create_cube()  # side length 2, from -1 to 1
+    out = tmp_path / "overall_dims.dxf"
+    written = export_part_shop_drawing_dxf(part, str(out), include_overall_dims=True)
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    assert "DIMENSIONS" in doc.layers
+    msp = doc.modelspace()
+    dims = list(msp.query("DIMENSION"))
+    assert len(dims) >= 2  # width + height
+    # Disable and confirm no dimensions
+    out2 = tmp_path / "no_dims.dxf"
+    export_part_shop_drawing_dxf(part, str(out2), include_overall_dims=False)
+    doc2 = ezdxf.readfile(str(out2))
+    assert len(list(doc2.modelspace().query("DIMENSION"))) == 0
+
+
 def test_section_area_on_cube():
     """Section through the middle of a unit cube yields a square of area 4."""
     from pymodeler.io.shop_drawing import compute_section_areas
