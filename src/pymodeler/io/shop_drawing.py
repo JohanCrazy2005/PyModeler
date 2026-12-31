@@ -1,7 +1,8 @@
 """Shop-drawing exporters: orthographic / isometric projections, simple HLR,
 section slices, and DXF output with configurable title blocks.
 
-Mesh-based approximations only (plane-slice + chaining + optional hatch + area labels); true analytic sections require a geometry kernel.
+Mesh-based approximations only (plane-slice + chaining + optional hatch + area labels +
+near-circular loop detection to DXF CIRCLE); true analytic sections require a geometry kernel.
 """
 
 from __future__ import annotations
@@ -332,6 +333,39 @@ def _shoelace_area_2d(points: Sequence[Sequence[float]]) -> float:
     return abs(area) * 0.5
 
 
+def fit_circle_to_polyline(
+    poly: List[Sequence[float]],
+    tol_ratio: float = 0.08,
+) -> Optional[Tuple[float, float, float]]:
+    """Fit a circle to a closed 2-D polyline.
+
+    Returns (cx, cy, radius) if the points lie approximately on a circle
+    (max relative radius deviation <= tol_ratio), otherwise None.
+    Uses the centroid as the candidate center and mean radius.
+    Requires at least 6 unique points. Mesh-approximation helper; true
+    analytic curves still need a geometry kernel.
+    """
+    if not poly or len(poly) < 7:
+        return None
+    pts = list(poly)
+    if np.allclose(np.asarray(pts[0]), np.asarray(pts[-1]), atol=1e-6):
+        pts = pts[:-1]
+    if len(pts) < 6:
+        return None
+    xs = np.array([float(p[0]) for p in pts], dtype=float)
+    ys = np.array([float(p[1]) for p in pts], dtype=float)
+    cx = float(np.mean(xs))
+    cy = float(np.mean(ys))
+    radii = np.sqrt((xs - cx) ** 2 + (ys - cy) ** 2)
+    r = float(np.mean(radii))
+    if r < 1e-8:
+        return None
+    max_dev = float(np.max(np.abs(radii - r)))
+    if max_dev / r > tol_ratio:
+        return None
+    return (cx, cy, r)
+
+
 def compute_section_areas(
     polylines: List[List[Sequence[float]]],
     view: str = "front",
@@ -519,8 +553,9 @@ def export_part_shop_drawing_dxf(
         for a, b in _project_ortho_edges(body, "front"):
             msp.add_line(a, b, dxfattribs={"layer": "ORTHO_FRONT"})
 
-        # Optional true-projected section (mesh plane intersection + chaining)
-        # Still a mesh-face approximation; true analytic curves require a geometry kernel.
+        # Optional true-projected section (mesh plane intersection + chaining +
+        # near-circular detection to analytic CIRCLE). Still a mesh-face
+        # approximation; true analytic curves require a geometry kernel.
         if section_origin is not None and section_normal is not None:
             doc.layers.new("SECTION")
             if hatch_section:
@@ -532,11 +567,25 @@ def export_part_shop_drawing_dxf(
             for idx, poly in enumerate(proj_polys):
                 if len(poly) >= 2:
                     is_closed = len(poly) > 2 and np.allclose(poly[0], poly[-1])
-                    msp.add_lwpolyline(
-                        poly,
-                        close=is_closed,
-                        dxfattribs={"layer": "SECTION"},
-                    )
+                    # Analytic-like circle detection for near-circular closed loops
+                    # (common for cylinders / revolved sections). Falls back to polyline.
+                    circle = fit_circle_to_polyline(poly) if is_closed else None
+                    if circle is not None:
+                        cx, cy, r = circle
+                        msp.add_circle(
+                            (cx, cy),
+                            r,
+                            dxfattribs={"layer": "SECTION"},
+                        )
+                        # Prefer exact pi*r^2 for the label when a circle was detected
+                        if idx < len(areas):
+                            areas[idx] = math.pi * r * r
+                    else:
+                        msp.add_lwpolyline(
+                            poly,
+                            close=is_closed,
+                            dxfattribs={"layer": "SECTION"},
+                        )
                     # Optional hatch for closed section loops (mesh approximation)
                     if hatch_section and is_closed and len(poly) >= 4:
                         try:
@@ -552,19 +601,24 @@ def export_part_shop_drawing_dxf(
                     # Annotate area of closed section loops
                     if is_closed and idx < len(areas) and areas[idx] > 1e-6:
                         # Centroid of the projected polygon (simple average of unique points)
-                        pts = poly[:-1] if is_closed else poly
-                        if pts:
+                        # or circle center when detected
+                        if circle is not None:
+                            cx, cy = circle[0], circle[1]
+                        else:
+                            pts = poly[:-1] if is_closed else poly
+                            if not pts:
+                                continue
                             cx = sum(p[0] for p in pts) / len(pts)
                             cy = sum(p[1] for p in pts) / len(pts)
-                            label = f"A={areas[idx]:.2f}"
-                            msp.add_text(
-                                label,
-                                dxfattribs={
-                                    "layer": "SECTION",
-                                    "height": 2.5,
-                                    "insert": (cx, cy),
-                                },
-                            )
+                        label = f"A={areas[idx]:.2f}"
+                        msp.add_text(
+                            label,
+                            dxfattribs={
+                                "layer": "SECTION",
+                                "height": 2.5,
+                                "insert": (cx, cy),
+                            },
+                        )
 
     extents = None
     if body:

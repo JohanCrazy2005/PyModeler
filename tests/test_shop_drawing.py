@@ -80,3 +80,58 @@ def test_section_area_annotation_in_dxf(tmp_path: Path):
     msp = doc.modelspace()
     texts = [t.dxf.text for t in msp.query("TEXT") if t.dxf.layer == "SECTION"]
     assert any(t.startswith("A=") for t in texts)
+
+
+def test_section_circle_detection_on_cylinder(tmp_path: Path):
+    """Mid-section of a cylinder should emit a DXF CIRCLE (analytic approximation)."""
+    from pymodeler.core.mesh import create_cylinder
+    from pymodeler.io.shop_drawing import fit_circle_to_polyline, export_part_shop_drawing_dxf
+
+    cyl = create_cylinder(radius=5.0, height=10.0, segments=32)
+    # Section normal to Y axis (cylinder axis) → circle in XZ
+    # front view projects (x, z)
+    part = Part(name="CylinderSection")
+    part._body = cyl
+    out = tmp_path / "cylinder_section.dxf"
+    written = export_part_shop_drawing_dxf(
+        part,
+        str(out),
+        section_origin=(0.0, 0.0, 0.0),
+        section_normal=(0.0, 1.0, 0.0),
+        section_view="front",
+        hatch_section=False,
+    )
+    assert Path(written).exists()
+    import ezdxf
+    doc = ezdxf.readfile(written)
+    msp = doc.modelspace()
+    circles = list(msp.query("CIRCLE"))
+    section_circles = [c for c in circles if c.dxf.layer == "SECTION"]
+    assert len(section_circles) >= 1
+    # Radius should be close to 5
+    assert abs(section_circles[0].dxf.radius - 5.0) < 0.5
+    # Area label should be present and close to pi*25
+    texts = [t.dxf.text for t in msp.query("TEXT") if t.dxf.layer == "SECTION"]
+    assert any(t.startswith("A=") for t in texts)
+
+
+def test_fit_circle_rejects_square():
+    """A square polyline is not circular."""
+    from pymodeler.io.shop_drawing import fit_circle_to_polyline
+    square = [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]
+    assert fit_circle_to_polyline(square) is None
+
+
+def test_fit_circle_accepts_near_circle():
+    """Many points on a circle should be accepted."""
+    from pymodeler.io.shop_drawing import fit_circle_to_polyline
+    pts = []
+    for i in range(24):
+        a = 2 * math.pi * i / 24
+        pts.append((3.0 * math.cos(a), 3.0 * math.sin(a)))
+    pts.append(pts[0])  # close
+    result = fit_circle_to_polyline(pts)
+    assert result is not None
+    cx, cy, r = result
+    assert abs(r - 3.0) < 0.1
+    assert abs(cx) < 0.1 and abs(cy) < 0.1

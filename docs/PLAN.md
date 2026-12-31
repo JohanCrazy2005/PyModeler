@@ -6,7 +6,7 @@ Aligned with GOAL.md (parametric CAD + design-to-manufacture, Fusion/Onshape/Moz
 Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchEditor from feature-tree; creation dialogs wired into MainWindow Create menu; Joinery Rules + Nesting Preview + Shop Drawing Export + enhanced Multi-Setup Program wired into Manufacturing menu (Extrude/Revolve/Sweep/Loft/Pattern/Hole/Fillet/Chamfer/Shell); edge-highlight shader; residual visualization via StockPickerDialog; shop drawings with HLR, sections, optional hatch; joinery full CRUD.
 
 ## Near-term plan
-1. True projected section geometry (area labels now present; still mesh approx) / analytic STEP surfaces once a geometry kernel is available.
+1. True projected section geometry (area labels + near-circular CIRCLE detection now present; still mesh approx) / analytic STEP surfaces once a geometry kernel is available.
 2. Optional: further per-instance refinements (overall AABB dims now present for both parts and assembly instances).
 3. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 4. Multi-Setup Program dialog enhanced (operation, tool #, rest machining, clear, G-code save) and wired into Manufacturing menu.
@@ -18,4 +18,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchE
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-30 (MultiSetupDialog Save G-code button added).
+Last updated: 2026-12-30 (near-circular section loop detection to DXF CIRCLE).
