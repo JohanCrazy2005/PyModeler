@@ -158,6 +158,71 @@ _sketch_mod.extract_profile_segments = extract_profile_segments
 _toolpath_mod.offset_profile_segments = offset_profile_segments
 _toolpath_mod.generate_sketch_profile_gcode = generate_sketch_profile_gcode
 
+# Wire rectangular pocket strategies into ToolpathJob.generate (zigzag / concentric).
+try:
+    from . import pocket_strategies as _pocket_strategies
+    from datetime import datetime, timezone as _timezone
+
+    _orig_generate = _toolpath_mod.ToolpathJob.generate
+
+    def _generate_strategy_aware(self):
+        if self.rest_machining or (self.helical_entry and self.helix_radius > 0):
+            return _orig_generate(self)
+        lines = []
+        lines.append("(PyModeler Toolpath)")
+        lines.append(f"(Job: {self.name})")
+        lines.append("G21" if self.unit == "mm" else "G20")
+        lines.append("G90")
+        lines.append(f"S{self.spindle_speed} M03")
+        if self.coolant == "flood":
+            lines.append("M08")
+            if self.coolant_dwell > 0:
+                lines.append(f"G4 P{self.coolant_dwell:.3f}")
+        elif self.coolant == "mist":
+            lines.append("M07")
+            if self.coolant_dwell > 0:
+                lines.append(f"G4 P{self.coolant_dwell:.3f}")
+        lines.append(f"G00 Z{self.safe_z:.3f}")
+        tool_r = self.tool_diameter / 2.0
+        lines.append(f"( {self.operation} {self.strategy} )")
+        start_x = self.origin_x + tool_r
+        start_y = self.origin_y + tool_r
+        lines.append(f"G00 X{start_x:.3f} Y{start_y:.3f}")
+        lines.append(f"G01 Z{-self.depth:.3f} F{self.plunge_feed}")
+        _pocket_strategies.emit_rectangular_fill(
+            lines,
+            origin_x=self.origin_x,
+            origin_y=self.origin_y,
+            width=self.width,
+            height=self.height,
+            tool_r=tool_r,
+            feed=self.feed,
+            stepover_fraction=self.stepover_fraction,
+            tool_diameter=self.tool_diameter,
+            strategy=self.strategy,
+        )
+        lines.append(f"G00 Z{self.safe_z:.3f}")
+        if self.coolant != "none":
+            lines.append("M09")
+        lines.append("M05")
+        lines.append("M30")
+        self.gcode = "\n".join(lines) + "\n"
+        base_len = _pocket_strategies.estimate_fill_length(
+            self.width, self.height, self.depth, self.tool_diameter,
+            self.stepover_fraction, self.strategy,
+        )
+        if self.adaptive_stepover:
+            factor = 1.0 + (1.0 - self.adaptive_outer_factor) * 0.6
+            self.estimated_length = base_len * factor
+        else:
+            self.estimated_length = base_len
+        self.generated_at = datetime.now(_timezone.utc).isoformat()
+        return self.gcode
+
+    _toolpath_mod.ToolpathJob.generate = _generate_strategy_aware
+except Exception:
+    pass
+
 __all__ = [
     "Mesh",
     "create_cube",

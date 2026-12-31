@@ -1,6 +1,7 @@
 """Zigzag rectangular pocket strategy."""
 
 from pymodeler.core.pocket_strategies import emit_rectangular_fill, estimate_fill_length
+import pymodeler.core  # noqa: F401  # applies generate wiring
 from pymodeler.core.toolpath import ToolpathJob
 
 
@@ -47,7 +48,25 @@ def test_estimate_zigzag_longer_than_concentric():
     assert z > c
 
 
-def test_toolpath_job_still_schema_valid_with_strategy():
+def test_toolpath_job_zigzag_generate():
+    job = ToolpathJob(
+        operation="pocket",
+        width=40,
+        height=30,
+        depth=2,
+        tool_diameter=6,
+        strategy="zigzag",
+        stepover_fraction=0.5,
+        name="zigzag-test",
+    )
+    gcode = job.generate()
+    assert "Zigzag pocket" in gcode
+    assert gcode.count("G01 X") >= 4
+    assert "M30" in gcode
+    assert job.estimated_length > 40
+
+
+def test_toolpath_job_schema_roundtrip():
     job = ToolpathJob(
         operation="pocket",
         width=20,
@@ -59,6 +78,5 @@ def test_toolpath_job_still_schema_valid_with_strategy():
     )
     data = job.to_dict()
     assert data["strategy"] == "zigzag"
-    # generate remains concentric until ToolpathJob is wired to pocket_strategies
-    g = job.generate()
-    assert "M30" in g
+    job2 = ToolpathJob.from_dict(data)
+    assert job2.strategy == "zigzag"
