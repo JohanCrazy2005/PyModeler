@@ -1,12 +1,17 @@
 # Immediate Next Steps
 
-Updated after adding overall bounding-box DIMENSION entities to shop-drawing DXF exports.
+Updated after implementing sketch-driven profile toolpaths (lines + arcs, offset, tangent lead-in/out, R/IJK arcs, multi-profile).
 
 ## Just Completed
-- Shop-drawing DXF exports (part and assembly) now optionally emit linear DIMENSION entities for the projected AABB overall width and height on the DIMENSIONS layer.
-- Controlled by `include_overall_dims=True` (default). Uses ezdxf `add_linear_dim` + `.render()` with the EZDXF dimstyle.
-- New unit test verifies dimensions appear when enabled and are absent when disabled.
-- Mesh-based projected AABB only; true driving dimensions from parametric features still require a geometry kernel.
+- `extract_profile_segments(sketch)` builds ordered line/arc segment lists from closed loops and arc+line connectivity.
+- `offset_profile_segments(segments, offset)` applies a simple parallel offset (line normals + arc radius adjust).
+- `generate_sketch_profile_gcode(...)` emits 2.5D profile G-code with:
+  - optional tool-radius-style offset
+  - optional tangent lead-in / lead-out arcs (`lead_in_radius` / `lead_out_radius` + sweep)
+  - selectable lead arc direction (`lead_arc_cmd` G02/G03)
+  - arc format R (default) or IJK
+  - multi-profile support (separate plunge/retract per closed loop)
+- All 11 unit tests in `tests/test_sketch_profile_toolpath.py` pass.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (current slice + chaining + optional hatch + area labels + circle detection + overall dims remains a mesh face-clip approximation only).
@@ -14,12 +19,11 @@ Updated after adding overall bounding-box DIMENSION entities to shop-drawing DXF
 
 ## After that
 - Further STEP polish (true analytic surfaces once a geometry kernel is present).
-- Additional manufacturing polish (toolpath improvements, multi-setup refinements beyond the dialog).
+- Additional manufacturing polish (richer rectangular pocket strategies, adaptive stepover path geometry, G41/G42 wear modes).
+- Improve offset joins (fillet/miter at segment corners) and climb/conventional side selection for profile offsets.
 
 ## Notes
-- CAM generation remains a 2.5D rectangular stub (schema-validated).
+- CAM generation remains a 2.5D stub for rectangular ToolpathJob; sketch profiles now have a real path generator.
 - All major data still validated against JSON schemas in schemas/.
 - Qt tests skip cleanly when system EGL libs are absent.
-- Shop-drawing sections support optional hatching of closed loops (ANSI31 on SECTION_HATCH), area labels, near-circular CIRCLE entities, and now overall DIMENSION entities.
-- Multi-setup dialog supports operation type, tool number, rest machining, clear, work offsets, coolant, G-code preview, and direct save to file.
 - Application remains runnable: `python -m pymodeler` (or via run_app).
