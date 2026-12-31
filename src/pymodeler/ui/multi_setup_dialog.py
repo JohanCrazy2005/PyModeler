@@ -1,6 +1,7 @@
 """Dialog for creating and previewing MultiSetupProgram G-code.
 
-Supports sample jobs with operation type, tool number, coolant, and rest-machining flag.
+Supports sample jobs with operation type, tool number, coolant, rest-machining flag,
+and direct save of the generated G-code to a file.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -87,6 +89,9 @@ class MultiSetupDialog(QDialog):
         gen_btn = QPushButton("Generate")
         gen_btn.clicked.connect(self._generate)
         buttons.addButton(gen_btn, QDialogButtonBox.ButtonRole.ActionRole)
+        save_btn = QPushButton("Save G-code…")
+        save_btn.clicked.connect(self._save_gcode)
+        buttons.addButton(save_btn, QDialogButtonBox.ButtonRole.ActionRole)
         layout.addWidget(buttons)
 
     def _add_sample(self) -> None:
@@ -142,6 +147,26 @@ class MultiSetupDialog(QDialog):
         prog = MultiSetupProgram(self.jobs, name=self.name_edit.text() or "Multi-Setup")
         gcode = prog.generate()
         self.gcode_view.setPlainText(gcode)
+
+    def _save_gcode(self) -> None:
+        """Write the current G-code preview to a file chosen by the user."""
+        text = self.gcode_view.toPlainText().strip()
+        if not text or text.startswith("(Add at least"):
+            self.gcode_view.setPlainText("(Generate G-code first)")
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save G-code",
+            "program.nc",
+            "G-code files (*.nc *.gcode *.tap);;All files (*)",
+        )
+        if path:
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text if text.endswith("\n") else text + "\n")
+                self.gcode_view.append(f"\n(Saved to {path})")
+            except OSError as exc:
+                self.gcode_view.append(f"\n(Save failed: {exc})")
 
     def program(self) -> Optional[MultiSetupProgram]:
         if not self.jobs:
