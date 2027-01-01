@@ -53,5 +53,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Zigzag rectangular pocket strategy (stepover-driven raster fill)
 - [x] Inline pocket strategy generate into toolpath.py (no package-init monkey-patch)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
+- [x] Robust mesh plane-slice preferring trimesh when available
 
-Last updated: 2026-12-31 (Multi-Setup dialog strategy + compensation + adaptive; restored toolpath helpers).
+Last updated: 2027-01-01 (trimesh-preferred mesh plane-slice for projected sections).

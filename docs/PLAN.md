@@ -13,7 +13,7 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchE
 0e. Adaptive stepover path geometry for zigzag/facing (done: variable local step near boundaries).
 0f. Adaptive radial pitch for spiral / morph / archimedean (done: variable local pitch near outer boundary).
 0g. Multi-Setup dialog strategy + compensation + adaptive controls (done).
-1. True projected section geometry / analytic STEP surfaces once a geometry kernel is available.
+1. True analytic section curves / STEP surfaces once a B-Rep geometry kernel is available (mesh + optional trimesh path is current practical limit).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 3. Multi-Setup Program dialog enhanced and wired into Manufacturing menu.
 
@@ -24,4 +24,4 @@ Phase 3 polish: FeatureTreeWidget + PropertyPanel wired into MainWindow; SketchE
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2026-12-31 (Multi-Setup UI strategy/compensation/adaptive + toolpath helper restore).
+Last updated: 2027-01-01 (optional trimesh plane-slice for shop-drawing sections).
