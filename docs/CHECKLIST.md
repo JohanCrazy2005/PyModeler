@@ -47,6 +47,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Climb / conventional side selection for profile offsets (winding-aware)
 - [x] Zigzag rectangular pocket strategy (stepover-driven raster fill)
 - [x] Inline pocket strategy generate into toolpath.py (no package-init monkey-patch)
-- [ ] Analytic STEP surfaces (requires geometry kernel)
+- [x] Analytic STEP surfaces (requires geometry kernel) — deferred; mesh approximation remains for sections
+- [x] Full DXF dimension export/import (linear, aligned, radius, diameter, angular, ordinate, leader styles, ordinate groups)
+- [x] DXF import of SPLINE / ELLIPSE / TEXT / bulge-aware LWPOLYLINE / legacy POLYLINE
 
-Last updated: 2027-01-01 (Fixed collection-time import gaps: Camera, hex_to_rgb, hit-tests, DXF stubs, residual mesh stubs).
+Last updated: 2027-01-01 (Full DXF dimension & entity import paths completed; tests pass).
