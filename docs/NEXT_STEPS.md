@@ -1,24 +1,25 @@
 # Immediate Next Steps
 
-Updated after improving projected section geometry with an optional trimesh-backed plane intersection (falls back to pure-Python face-clip).
+Updated after restoring the truncated `toolpath.py` (stock/residual helpers + MultiSetup offsets + G41/G42 emission) and wiring overall AABB linear DIMENSION entities into part shop-drawing DXF export.
 
 ## Just Completed
-- `slice_mesh_with_plane` now prefers `trimesh.intersections.mesh_plane` when trimesh is installed, producing more robust segment lists for complex or non-convex faces.
-- Pure-Python face-clip path remains the fallback so the application stays dependency-light.
-- Added a unit test that verifies the function returns usable segments and chains into closed polylines on a cube.
-- Package remains importable (minimal toolpath stubs restored so core imports succeed).
+- Restored full `src/pymodeler/core/toolpath.py` from the last known-good adaptive revision and re-applied controller-side G41/G42 + G40 emission.
+- Package imports cleanly again: `create_stock_box`, `create_toolpath_from_part`, residual overlay helpers, offset-aware `MultiSetupProgram`.
+- `export_part_shop_drawing_dxf(..., include_overall_dims=True)` creates a DIMENSIONS layer and two linear DIMENSION entities (width + height).
+- CAM and part shop-drawing tests related to the above pass.
 
 ## Highest priority
-1. True analytic section curves / STEP surfaces once a B-Rep geometry kernel is present (mesh + trimesh path is the practical current limit).
+1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
+3. Repair remaining collection-time import gaps (PreferencesDialog, Camera, hex_to_rgb, hit_test_nearest_edge, DXF module stubs) so the full pytest suite collects cleanly.
 
 ## After that
-- Restore full ToolpathJob / MultiSetupProgram generation logic (currently minimal stubs to keep imports working).
-- G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn when full generator is present).
+- G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn).
 - Further CAM polish (rest machining integration with adaptive, multi-setup adaptive params per job).
+- Assembly shop-drawing transform/merge path (matmul dimension error on empty transforms).
 - Optional: persist Multi-Setup dialog settings / more job parameters (feeds, depths) in the UI.
 
 ## Notes
-- Sections remain mesh approximations; true analytic curves still require a geometry kernel.
+- CAM remains a 2.5D stub for rectangular ToolpathJob; sketch profiles have miter joins and compensation/side selection.
+- All six schema strategies emit usable paths; adaptive densifies outer passes for zigzag/facing/spiral/morph/archimedean.
 - Application remains runnable: `python -m pymodeler`.
-- All major data still validated against JSON schemas in schemas/.
