@@ -17,14 +17,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 
 ## Phase 1 – Parametric Core (Sketch + Features)
 - [x] Sketch entity builders + serialization
-- [x] Basic constraint types in schema
-- [x] Constraint solver (scipy least_squares + DOF analysis)
-- [x] Feature creation dialogs (Extrude, Sweep, Loft, Pattern, Revolve, Hole, Fillet, Chamfer, Shell)
-- [x] FeatureTreeWidget + PropertyPanel wired into MainWindow
-- [x] Open SketchEditor from feature-tree context menu (Edit Sketch)
-- [x] Expand creation dialogs with more parameters
-- [x] Loft resampling + ruled mode + end-condition stubs
-- [x] Wire remaining feature types into Create menu + expanded dialogs
+- [x] Basic constraint solver
+- [x] Feature builders (extrude, revolve, hole, fillet, chamfer, shell, sweep, loft)
 - [x] FeatureHistory active/rollback helpers
 
 ## Phase 2 – Assemblies & Manufacturing
@@ -47,12 +41,12 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Further GL polish (geometry-shader constant-width lines)
 - [x] Section area computation + DXF labels for closed loops (mesh approximation)
 - [x] Near-circular section loop detection → DXF CIRCLE (mesh approximation)
+- [x] Overall AABB linear DIMENSION entities in part shop-drawing DXF
 - [x] Multi-setup dialog G-code save-to-file
 - [x] Sketch profile toolpath (lines+arcs, offset, tangent lead-in/out, R/IJK, multi-profile, miter joins)
 - [x] Climb / conventional side selection for profile offsets (winding-aware)
 - [x] Zigzag rectangular pocket strategy (stepover-driven raster fill)
 - [x] Inline pocket strategy generate into toolpath.py (no package-init monkey-patch)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
-- [x] Robust mesh plane-slice preferring trimesh when available
 
-Last updated: 2027-01-01 (trimesh-preferred mesh plane-slice for projected sections).
+Last updated: 2027-01-01 (Restored full toolpath.py + G41/G42 emission; overall AABB dimensions in part shop-drawing DXF).
