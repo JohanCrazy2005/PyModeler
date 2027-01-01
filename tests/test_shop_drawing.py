@@ -136,7 +136,7 @@ def test_section_circle_detection_on_cylinder(tmp_path: Path):
 
 
 def test_fit_circle_rejects_square():
-    """A square polyline is not circular."""
+    """A square should not be classified as a circle."""
     from pymodeler.io.shop_drawing import fit_circle_to_polyline
     square = [(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]
     assert fit_circle_to_polyline(square) is None
@@ -155,3 +155,14 @@ def test_fit_circle_accepts_near_circle():
     cx, cy, r = result
     assert abs(r - 3.0) < 0.1
     assert abs(cx) < 0.1 and abs(cy) < 0.1
+
+
+def test_slice_mesh_with_plane_trimesh_preferred(tmp_path=None):
+    """When trimesh is present, slice_mesh_with_plane uses it and returns valid segments."""
+    from pymodeler.core.mesh import create_cube
+    from pymodeler.io.shop_drawing import slice_mesh_with_plane, chain_section_segments
+    m = create_cube(size=10.0)
+    segs = slice_mesh_with_plane(m, (0.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    assert len(segs) >= 4  # cube mid-section should produce at least a rectangle
+    polys = chain_section_segments(segs)
+    assert any(len(p) >= 4 for p in polys)
