@@ -13,11 +13,11 @@ Living high-level plan. See GOAL.md, CHECKLIST.md, and research notes for detail
 Prefer small, tested increments on main. Never leave the app un-runnable.
 
 ## Current focus
-CAM multi-setup and compensation are exposed in the UI; toolpath module restored with adaptive fill + G41/G42 emission. Shop drawings support overall AABB dimensions. Residual mesh computation (corner prisms, non-rect offset, stock Boolean) and rest-machining G-code integration are now implemented. Remaining Phase 3 blockers are geometry-kernel dependent (true sections, analytic STEP).
+CAM multi-setup and compensation are exposed in the UI; toolpath module restored with adaptive fill + G41/G42 emission. Shop drawings support overall AABB dimensions. Residual mesh computation (corner prisms, non-rect offset, stock Boolean) and rest-machining G-code integration are now implemented. Remaining Phase 3 blockers are geometry-kernel dependent (true sections, analytic STEP). Sketch geometry extractors (circle_from_3points, plane_from_face, open polyline, face loops) have been restored.
 
 ## Constraints
 - Cross-platform public libraries only (numpy, scipy, trimesh, ezdxf, moderngl, jsonschema, …).
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2027-01-01 (Residual computation + rest-machining integration completed).
+Last updated: 2027-01-01 (Sketch geometry extractors restored; collection errors in sketch tests fixed).
