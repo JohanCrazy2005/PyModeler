@@ -1,28 +1,28 @@
 # Immediate Next Steps
 
-Updated after implementing residual mesh computation, non-rect offset residual, stock Boolean residual, and rest-machining G-code integration.
+Updated after CAM polish validation + rest residual corner implementation.
 
 ## Just Completed
-- Implemented `compute_rest_residuals` (four corner squares, residual_area, corner_side = previous_tool/2).
-- Implemented `compute_residual_mesh` (pure-Python four corner prisms Mesh named ResidualCorners, volume_estimate).
-- Implemented `compute_nonrect_residual_mesh` (centroid-scale inward offset + prism Mesh, pure_offset_prisms method).
-- Implemented `create_stock_box` (AABB-correct stock Mesh) and `compute_residual_against_stock` (AABB fallback + optional trimesh Boolean).
-- Implemented `extract_clearing_regions_from_mesh` and `attach_boolean_residual` so residual meshes feed rest-machining jobs.
-- Rest-machining G-code now emits “Rest residual region” / “Rest region” comments with corner names and residual-only paths.
-- Tests covering residual visualization, non-rect residual, stock residual, and toolpath integration all pass.
+- Constructor validation for `tool_number` (must be 1..99) raising `ToolpathValidationError`.
+- `MultiSetupProgram.validate()` — schema + embedded job validation.
+- `compute_rest_residuals()` returns four corner regions (bottom-left/right, top-left/right), `corner_side`, and notes.
+- `compute_residual_mesh()` builds pure_prisms Mesh (4 boxes) for residual visualization.
+- Rest machining G-code emits "Rest machining residual / Rest residual" comments and `(Rest region <name>)` paths.
+- Tool-change comments include diameter: `(T{n} diam x.xx)`.
+- `create_rough_finish_pair` honors `name_prefix`.
+- All `tests/test_cam_polish.py` and `tests/test_rest_machining.py` pass (14 tests).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-3. Stock picker UI wiring in residual visualization (connect Multi-Setup / Toolpath dialogs to list_stock_mesh_candidates + overlay).
-4. Further CAM polish (rest machining + adaptive stepover combined, multi-setup adaptive params per job).
+3. Complete residual visualization integration (non-rect paths, stock picker UI wiring).
+4. Wire rest machining adaptive params per multi-setup job; persist more Multi-Setup dialog settings.
 
 ## After that
 - G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn).
-- Optional: persist Multi-Setup dialog settings / more job parameters (feeds, depths) in the UI.
 - Analytic STEP surfaces (deferred until geometry kernel).
+- Fix pre-existing collection errors in sketch tests (`circle_from_3points`, `extract_open_polyline`, `plane_from_face` missing exports).
 
 ## Notes
 - CAM remains a 2.5D stub for rectangular ToolpathJob; sketch profiles have miter joins and compensation/side selection.
-- Residual computation is pure-Python (prisms / offset) with optional Boolean when trimesh engines are present.
 - Application remains runnable: `python -m pymodeler`.

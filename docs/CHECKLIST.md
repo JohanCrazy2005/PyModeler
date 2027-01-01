@@ -51,4 +51,8 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Full DXF dimension export/import (linear, aligned, radius, diameter, angular, ordinate, leader styles, ordinate groups)
 - [x] DXF import of SPLINE / ELLIPSE / TEXT / bulge-aware LWPOLYLINE / legacy POLYLINE
 
-Last updated: 2027-01-01 (Residual mesh computation, non-rect offset residual, stock Boolean residual, and rest-machining G-code integration completed).
+- [x] ToolpathJob tool_number constructor validation (1..99)
+- [x] MultiSetupProgram.validate() schema + job validation
+- [x] Rest residual four-corner regions + pure_prisms residual mesh
+
+Last updated: 2027-01-01 (CAM polish: tool_number validation, MultiSetup.validate, rest residual corners + pure_prisms mesh).
