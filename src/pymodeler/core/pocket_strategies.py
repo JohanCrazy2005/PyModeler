@@ -91,8 +91,10 @@ def emit_rectangular_fill(
 
     if strat in ("spiral", "concentric_spiral"):
         # Multi-pass concentric loops shrinking by stepover (common pocket spiral)
-        lines.append(f"(Spiral pocket stepover={step:.3f})")
+        # Adaptive: smaller radial pitch (inset step) near the outer boundary
+        lines.append(f"(Spiral pocket stepover={step:.3f} adaptive={adaptive_stepover})")
         inset = 0.0
+        max_inset = min((x1 - x0), (y1 - y0)) / 2.0
         while True:
             cx0 = x0 + inset
             cy0 = y0 + inset
@@ -107,26 +109,44 @@ def emit_rectangular_fill(
             lines.append(f"G01 Y{cy1:.3f}")
             lines.append(f"G01 X{cx0:.3f}")
             lines.append(f"G01 Y{cy0:.3f}")
-            inset += step
+            # Adaptive local radial step: denser near outer (small inset)
+            if adaptive_stepover and max_inset > step:
+                frac = min(1.0, inset / max_inset)  # 0 at outer, 1 at center
+                local_step = step * (adaptive_outer_factor + (1.0 - adaptive_outer_factor) * frac)
+                local_step = max(step * adaptive_outer_factor, min(step, local_step))
+            else:
+                local_step = step
+            inset += local_step
         return
 
     if strat in ("archimedean", "archimedes"):
         # Approximate Archimedean spiral inside the usable rectangle, clipped to bounds
-        lines.append(f"(Archimedean pocket stepover={step:.3f})")
+        # Adaptive: variable radial pitch (smaller near outer / large r)
+        lines.append(f"(Archimedean pocket stepover={step:.3f} adaptive={adaptive_stepover})")
         cx = (x0 + x1) / 2.0
         cy = (y0 + y1) / 2.0
         max_r = min((x1 - x0), (y1 - y0)) / 2.0
         if max_r < step:
             lines.append("(region too small for spiral)")
             return
-        # Start near center, spiral out
+        # Start near center, spiral out with accumulated r
         theta = 0.0
         r = 0.0
-        max_theta = 2 * math.pi * (max_r / step) + 2 * math.pi
+        base_pitch = step
         dtheta = math.pi / 12.0  # 15 deg steps
         first = True
-        while theta <= max_theta + 1e-6 and r <= max_r + 1e-6:
-            r = (step / (2 * math.pi)) * theta
+        max_steps = int((max_r / (base_pitch * 0.2)) * 24) + 10  # safety bound
+        steps = 0
+        while r <= max_r + 1e-6 and steps < max_steps:
+            # Adaptive radial growth: slower near outer (high r)
+            if adaptive_stepover and max_r > base_pitch:
+                frac = min(1.0, r / max_r)  # 0 at center, 1 at outer
+                local_pitch = base_pitch * (adaptive_outer_factor + (1.0 - adaptive_outer_factor) * (1.0 - frac))
+                local_pitch = max(base_pitch * adaptive_outer_factor, min(base_pitch, local_pitch))
+            else:
+                local_pitch = base_pitch
+            # Advance r by local_pitch * (dtheta / 2pi)
+            r += local_pitch * (dtheta / (2 * math.pi))
             px = cx + r * math.cos(theta)
             py = cy + r * math.sin(theta)
             # Clip to usable rectangle
@@ -138,12 +158,13 @@ def emit_rectangular_fill(
             else:
                 lines.append(f"G01 X{px:.3f} Y{py:.3f} F{feed}")
             theta += dtheta
+            steps += 1
         return
 
     if strat in ("morph", "morphing"):
         # Morphing spiral: polar spiral scaled to rectangular boundary at each angle
-        # Linear scale reduction so radial pitch ~ stepover. Covers corners.
-        lines.append(f"(Morph pocket stepover={step:.3f})")
+        # Adaptive: variable radial pitch (denser near outer / high scale)
+        lines.append(f"(Morph pocket stepover={step:.3f} adaptive={adaptive_stepover})")
         cx = (x0 + x1) / 2.0
         cy = (y0 + y1) / 2.0
         half_w = (x1 - x0) / 2.0
@@ -158,8 +179,17 @@ def emit_rectangular_fill(
         dtheta = math.pi / 18.0  # 10 deg steps
         theta = 0.0
         first = True
+        prev_scale = 1.0
         while theta <= max_theta + 1e-6:
-            scale = max(0.0, 1.0 - (theta / max_theta))
+            # Adaptive: slower scale reduction (more points) near outer (high scale)
+            if adaptive_stepover:
+                # Effective step in scale domain smaller near outer
+                frac = 1.0 - prev_scale  # 0 at outer, 1 at center
+                local_dscale = (1.0 / max_turns) * (adaptive_outer_factor + (1.0 - adaptive_outer_factor) * frac)
+                local_dscale = max((1.0 / max_turns) * adaptive_outer_factor, local_dscale)
+            else:
+                local_dscale = 1.0 / max_turns
+            scale = max(0.0, prev_scale - local_dscale)
             # Ray distance to rectangular boundary
             cos_t = math.cos(theta)
             sin_t = math.sin(theta)
@@ -181,6 +211,7 @@ def emit_rectangular_fill(
             else:
                 lines.append(f"G01 X{px:.3f} Y{py:.3f} F{feed}")
             theta += dtheta
+            prev_scale = scale
             if scale <= 0.0:
                 break
         return

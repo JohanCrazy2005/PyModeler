@@ -118,6 +118,39 @@ def test_adaptive_spiral_and_zigzag():
         job.validate()
 
 
+def test_adaptive_spiral_morph_archimedean_denser():
+    """Adaptive radial pitch should produce more path segments for spiral-family strategies."""
+    for strat in ("spiral", "morph", "archimedean"):
+        base = ToolpathJob(
+            operation="pocket",
+            width=60,
+            height=40,
+            depth=2,
+            tool_diameter=6,
+            strategy=strat,
+            stepover_fraction=0.5,
+            adaptive_stepover=False,
+        )
+        adaptive = ToolpathJob(
+            operation="pocket",
+            width=60,
+            height=40,
+            depth=2,
+            tool_diameter=6,
+            strategy=strat,
+            stepover_fraction=0.5,
+            adaptive_stepover=True,
+            adaptive_outer_factor=0.35,
+        )
+        base.generate()
+        adaptive.generate()
+        base_g01 = sum(1 for line in base.gcode.splitlines() if line.startswith("G01"))
+        ad_g01 = sum(1 for line in adaptive.gcode.splitlines() if line.startswith("G01"))
+        assert ad_g01 >= base_g01, f"{strat}: expected denser or equal path, got {ad_g01} vs {base_g01}"
+        assert "adaptive=True" in adaptive.gcode
+        adaptive.validate()
+
+
 def test_adaptive_zigzag_emits_denser_outer_passes():
     """Adaptive zigzag should produce more Y-steps near edges (more G01 lines)."""
     base = ToolpathJob(
