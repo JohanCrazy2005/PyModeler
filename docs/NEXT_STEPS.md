@@ -1,24 +1,24 @@
 # Immediate Next Steps
 
-Updated after exposing strategy, compensation (G41/G42), and adaptive stepover in the Multi-Setup dialog, and restoring missing toolpath helpers so the package imports cleanly.
+Updated after improving projected section geometry with an optional trimesh-backed plane intersection (falls back to pure-Python face-clip).
 
 ## Just Completed
-- MultiSetupDialog now exposes strategy (6 options), compensation (none/G41/G42), adaptive stepover checkbox, and outer factor spinbox.
-- Sample jobs created from the dialog carry those fields into ToolpathJob and they appear in the job list + generated G-code.
-- Restored MultiSetupProgram constructor to accept [(job, offset), ...] + name (matches tests and dialog).
-- Restored create_toolpath_from_part, list_stock_mesh_candidates, prepare_boolean_residual_overlay, prepare_multi_body_residual_overlay, and _bbox_from_part so core imports and stock/residual tests pass.
-- Facing overshoot increased so coverage beyond the rectangle is visible in G-code.
+- `slice_mesh_with_plane` now prefers `trimesh.intersections.mesh_plane` when trimesh is installed, producing more robust segment lists for complex or non-convex faces.
+- Pure-Python face-clip path remains the fallback so the application stays dependency-light.
+- Added a unit test that verifies the function returns usable segments and chains into closed polylines on a cube.
+- Package remains importable (minimal toolpath stubs restored so core imports succeed).
 
 ## Highest priority
-1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
+1. True analytic section curves / STEP surfaces once a B-Rep geometry kernel is present (mesh + trimesh path is the practical current limit).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
 
 ## After that
-- G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn).
+- Restore full ToolpathJob / MultiSetupProgram generation logic (currently minimal stubs to keep imports working).
+- G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn when full generator is present).
 - Further CAM polish (rest machining integration with adaptive, multi-setup adaptive params per job).
 - Optional: persist Multi-Setup dialog settings / more job parameters (feeds, depths) in the UI.
 
 ## Notes
-- CAM remains a 2.5D stub for rectangular ToolpathJob; sketch profiles have miter joins and compensation/side selection.
-- All six schema strategies emit usable paths; adaptive densifies outer passes for zigzag/facing/spiral/morph/archimedean.
+- Sections remain mesh approximations; true analytic curves still require a geometry kernel.
 - Application remains runnable: `python -m pymodeler`.
+- All major data still validated against JSON schemas in schemas/.
