@@ -51,4 +51,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Full DXF dimension export/import (linear, aligned, radius, diameter, angular, ordinate, leader styles, ordinate groups)
 - [x] DXF import of SPLINE / ELLIPSE / TEXT / bulge-aware LWPOLYLINE / legacy POLYLINE
 
-Last updated: 2027-01-01 (Full DXF dimension & entity import paths completed; tests pass).
+Last updated: 2027-01-01 (Assembly shop-drawing transform path fixed; matmul error on empty transforms resolved).

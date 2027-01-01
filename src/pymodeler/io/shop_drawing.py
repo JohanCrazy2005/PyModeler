@@ -647,30 +647,43 @@ def export_part_shop_drawing_dxf(
 # ---------------------------------------------------------------------------
 
 def _collect_transformed_meshes(assembly: Assembly) -> List[Mesh]:
-    """Return a list of meshes with transforms applied (one per visible instance)."""
+    """Return a list of meshes with transforms applied (one per visible instance).
+
+    Uses Transform.transform_points (or matrix()) so empty/identity transforms
+    and full location/rotation/scale are applied correctly. Avoids treating
+    the matrix method as a raw ndarray (which caused matmul dimension errors).
+    """
     result = []
     for inst in getattr(assembly, "instances", []):
         part = getattr(inst, "part", None)
         if part is None:
             continue
         body = getattr(part, "_body", None)
-        if body is None or not body.vertices:
+        if body is None or not getattr(body, "vertices", None):
             continue
         xf = getattr(inst, "transform", None) or Transform()
-        # Apply transform to vertices
-        verts = []
-        for v in body.vertices:
-            p = np.asarray(v, dtype=float)
-            # Simple matrix application (assuming Transform has matrix or translation/rotation)
-            # Fallback: identity if no matrix
-            mat = getattr(xf, "matrix", None)
-            if mat is not None:
-                p4 = np.append(p, 1.0)
-                new_p = (np.asarray(mat) @ p4)[:3]
+        # Prefer the dedicated helper that already handles empty arrays and full matrix
+        if hasattr(xf, "transform_points") and callable(getattr(xf, "transform_points")):
+            pts = np.asarray(body.vertices, dtype=float)
+            transformed = xf.transform_points(pts)
+            verts = transformed.tolist()
+        else:
+            # Fallback: call matrix() if present, else pure translation by location
+            verts = []
+            mat_fn = getattr(xf, "matrix", None)
+            if callable(mat_fn):
+                mat = np.asarray(mat_fn(), dtype=float)
+                for v in body.vertices:
+                    p = np.asarray(v, dtype=float)
+                    p4 = np.append(p, 1.0)
+                    new_p = (mat @ p4)[:3]
+                    verts.append(new_p.tolist())
             else:
-                new_p = p + np.asarray(getattr(xf, "translation", [0, 0, 0]), dtype=float)
-            verts.append(new_p.tolist())
-        result.append(Mesh(vertices=verts, faces=body.faces, name=getattr(part, "name", "Part")))
+                loc = np.asarray(getattr(xf, "location", [0.0, 0.0, 0.0]), dtype=float)
+                for v in body.vertices:
+                    p = np.asarray(v, dtype=float)
+                    verts.append((p + loc).tolist())
+        result.append(Mesh(vertices=verts, faces=list(body.faces), name=getattr(part, "name", "Part")))
     return result
 
 

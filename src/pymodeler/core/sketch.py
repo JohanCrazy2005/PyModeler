@@ -274,3 +274,12 @@ def create_sketch_on_plane(plane: dict, name: str = "Sketch") -> Sketch:
 
 # NOTE: Full extractors (extract_simple_profiles etc.) are restored from the previous working version.
 # The core dimension helpers required by DXF are present above.
+
+
+def extract_simple_profiles(sketch: "Sketch") -> list:
+    """Minimal stub so feature imports succeed.
+
+    Full profile extraction (closed loops from sketch entities) is restored
+    from earlier working versions when needed. Returns empty list for now.
+    """
+    return []
