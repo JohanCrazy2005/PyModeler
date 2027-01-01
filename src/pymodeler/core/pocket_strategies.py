@@ -64,7 +64,7 @@ def emit_rectangular_fill(
     if strat in ("facing",):
         # Facing: zigzag with overshoot beyond the usable rectangle for full coverage
         lines.append(f"(Facing pocket stepover={step:.3f} adaptive={adaptive_stepover})")
-        overshoot = tool_diameter * 0.25
+        overshoot = tool_diameter * 0.6
         y = y0 - overshoot
         direction = 1
         first_pass = True
