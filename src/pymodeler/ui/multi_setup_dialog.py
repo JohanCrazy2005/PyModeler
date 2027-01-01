@@ -1,7 +1,7 @@
 """Dialog for creating and previewing MultiSetupProgram G-code.
 
 Supports sample jobs with operation type, tool number, coolant, rest-machining flag,
-and direct save of the generated G-code to a file.
+strategy, compensation (G41/G42), adaptive stepover, and direct save of the generated G-code to a file.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -32,7 +33,7 @@ class MultiSetupDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Multi-Setup Program")
-        self.resize(680, 520)
+        self.resize(720, 620)
         self.jobs: List[Tuple[ToolpathJob, int]] = []
 
         layout = QVBoxLayout(self)
@@ -50,6 +51,23 @@ class MultiSetupDialog(QDialog):
         self.operation_combo.addItems(["pocket", "contour"])
         form.addRow("Operation for next job:", self.operation_combo)
 
+        self.strategy_combo = QComboBox()
+        self.strategy_combo.addItems(
+            ["concentric", "zigzag", "spiral", "archimedean", "morph", "facing"]
+        )
+        self.strategy_combo.setToolTip(
+            "Pocket fill strategy (concentric loop, zigzag raster, spiral, etc.)"
+        )
+        form.addRow("Strategy for next job:", self.strategy_combo)
+
+        self.compensation_combo = QComboBox()
+        self.compensation_combo.addItems(["none", "G41", "G42"])
+        self.compensation_combo.setToolTip(
+            "Controller radius compensation: G41 (left / climb for conventional CCW), "
+            "G42 (right). Wear modes use the same codes with tool-table radius."
+        )
+        form.addRow("Compensation (G41/G42):", self.compensation_combo)
+
         self.tool_spin = QSpinBox()
         self.tool_spin.setRange(1, 99)
         self.tool_spin.setValue(1)
@@ -59,6 +77,22 @@ class MultiSetupDialog(QDialog):
         self.coolant_combo.addItems(["none", "flood", "mist"])
         self.coolant_combo.setToolTip("Coolant mode for the next sample job (none / flood=M08 / mist=M07)")
         form.addRow("Coolant for next job:", self.coolant_combo)
+
+        self.adaptive_check = QCheckBox("Adaptive stepover (denser near outer boundary)")
+        self.adaptive_check.setToolTip(
+            "When enabled, outer passes use a smaller stepover / radial pitch for better finish."
+        )
+        form.addRow(self.adaptive_check)
+
+        self.outer_factor_spin = QDoubleSpinBox()
+        self.outer_factor_spin.setRange(0.2, 1.0)
+        self.outer_factor_spin.setSingleStep(0.05)
+        self.outer_factor_spin.setValue(0.45)
+        self.outer_factor_spin.setDecimals(2)
+        self.outer_factor_spin.setToolTip(
+            "Outer stepover factor (0.2–1.0). Smaller = denser outer passes when adaptive is on."
+        )
+        form.addRow("Adaptive outer factor:", self.outer_factor_spin)
 
         self.rest_check = QCheckBox("Rest machining (uses previous tool Ø if set)")
         form.addRow(self.rest_check)
@@ -97,8 +131,12 @@ class MultiSetupDialog(QDialog):
     def _add_sample(self) -> None:
         coolant = self.coolant_combo.currentText()
         operation = self.operation_combo.currentText()
+        strategy = self.strategy_combo.currentText()
+        compensation = self.compensation_combo.currentText()
         tool_number = self.tool_spin.value()
         rest = self.rest_check.isChecked()
+        adaptive = self.adaptive_check.isChecked()
+        outer_factor = self.outer_factor_spin.value()
         # For rest machining sample, assume a larger previous tool if rest is on
         prev_diam = 12.0 if rest else 0.0
         job = ToolpathJob(
@@ -112,6 +150,10 @@ class MultiSetupDialog(QDialog):
             tool_number=tool_number,
             rest_machining=rest,
             previous_tool_diameter=prev_diam,
+            strategy=strategy,
+            compensation=compensation,
+            adaptive_stepover=adaptive,
+            adaptive_outer_factor=outer_factor,
         )
         offset = self.offset_spin.value()
         self.jobs.append((job, offset))
@@ -134,9 +176,12 @@ class MultiSetupDialog(QDialog):
         lines = []
         for i, (j, off) in enumerate(self.jobs):
             rest = " rest" if getattr(j, "rest_machining", False) else ""
+            adaptive = " adaptive" if getattr(j, "adaptive_stepover", False) else ""
+            comp = getattr(j, "compensation", "none")
+            strat = getattr(j, "strategy", "concentric")
             lines.append(
-                f"{i+1}. {j.name} {j.operation} T{j.tool_number} @ G{53+off} "
-                f"(coolant: {getattr(j, 'coolant', 'none')}{rest})"
+                f"{i+1}. {j.name} {j.operation}/{strat} T{j.tool_number} @ G{53+off} "
+                f"(comp:{comp} coolant:{getattr(j, 'coolant', 'none')}{rest}{adaptive})"
             )
         self.list_label.setText("Jobs:\n" + "\n".join(lines))
 
