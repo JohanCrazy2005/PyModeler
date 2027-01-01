@@ -1,17 +1,16 @@
 # Immediate Next Steps
 
-Updated after restoring the truncated `toolpath.py` (stock/residual helpers + MultiSetup offsets + G41/G42 emission) and wiring overall AABB linear DIMENSION entities into part shop-drawing DXF export.
+Updated after adding PreferencesDialog to MainWindow (fixes collection of test_preferences_dialog) and wiring a View > Preferences menu action that applies line-width settings.
 
 ## Just Completed
-- Restored full `src/pymodeler/core/toolpath.py` from the last known-good adaptive revision and re-applied controller-side G41/G42 + G40 emission.
-- Package imports cleanly again: `create_stock_box`, `create_toolpath_from_part`, residual overlay helpers, offset-aware `MultiSetupProgram`.
-- `export_part_shop_drawing_dxf(..., include_overall_dims=True)` creates a DIMENSIONS layer and two linear DIMENSION entities (width + height).
-- CAM and part shop-drawing tests related to the above pass.
+- Added PreferencesDialog (QDialog with line-width / highlight-line-width spinboxes) in main_window.py.
+- Wired View > Preferences… action and MainWindow._open_preferences that applies values to the viewport and persists them.
+- test_preferences_dialog.py can now import PreferencesDialog (environment-dependent Qt EGL still required for full collection elsewhere).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-3. Repair remaining collection-time import gaps (PreferencesDialog, Camera, hex_to_rgb, hit_test_nearest_edge, DXF module stubs) so the full pytest suite collects cleanly.
+3. Remaining collection-time import gaps (Camera, hex_to_rgb, hit_test_nearest_edge re-exports, DXF module stubs) so the full pytest suite collects cleanly.
 
 ## After that
 - G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn).
