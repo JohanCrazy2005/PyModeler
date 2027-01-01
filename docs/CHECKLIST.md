@@ -49,4 +49,4 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Inline pocket strategy generate into toolpath.py (no package-init monkey-patch)
 - [ ] Analytic STEP surfaces (requires geometry kernel)
 
-Last updated: 2027-01-01 (Added PreferencesDialog + View menu wiring so test_preferences_dialog collects).
+Last updated: 2027-01-01 (Fixed collection-time import gaps: Camera, hex_to_rgb, hit-tests, DXF stubs, residual mesh stubs).

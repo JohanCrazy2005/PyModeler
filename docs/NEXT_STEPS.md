@@ -1,16 +1,22 @@
 # Immediate Next Steps
 
-Updated after adding PreferencesDialog to MainWindow (fixes collection of test_preferences_dialog) and wiring a View > Preferences menu action that applies line-width settings.
+Updated after fixing collection-time import gaps (Camera, hex_to_rgb, ViewportMaterial, hit-test re-exports, gizmo helpers, DXF export stubs, residual mesh stubs).
 
 ## Just Completed
-- Added PreferencesDialog (QDialog with line-width / highlight-line-width spinboxes) in main_window.py.
-- Wired View > Preferences… action and MainWindow._open_preferences that applies values to the viewport and persists them.
-- test_preferences_dialog.py can now import PreferencesDialog (environment-dependent Qt EGL still required for full collection elsewhere).
+- Added Camera (orbit/pan/zoom/get_eye), hex_to_rgb, ViewportMaterial to viewport.py.
+- Re-exported hit_test_nearest_edge / hit_test_nearest_face / hit_test_*_along_ray and improved hit_test_gizmo_axis.
+- Added generate_ring_points / generate_arrow_base_points.
+- ViewportWidget now has camera, toolpath/stock overlays, project_world_to_screen, and richer set_object_material.
+- Implemented basic export_sketch_to_dxf / export_profiles_to_dxf / import_dxf_to_sketch (plus add_ordinate_group stub).
+- Added compute_residual_mesh / compute_nonrect_residual_mesh stubs in toolpath.py.
+- Fixed broken tests/test_feature_tree.py placeholder.
+- Core non-Qt tests for these modules now pass; remaining collection failures are environment Qt/libEGL only.
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-3. Remaining collection-time import gaps (Camera, hex_to_rgb, hit_test_nearest_edge re-exports, DXF module stubs) so the full pytest suite collects cleanly.
+3. Flesh out full DXF dimension/import paths (angular, ordinate, bulge-aware polylines, spline/ellipse) to match remaining test expectations.
+4. Complete residual visualization integration (non-rect paths, stock picker UI wiring).
 
 ## After that
 - G41/G42 wear / compensation modes more completely wired (currently emitted as G41/G42 Dnn).

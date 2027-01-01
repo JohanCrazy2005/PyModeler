@@ -13,11 +13,11 @@ Living high-level plan. See GOAL.md, CHECKLIST.md, and research notes for detail
 Prefer small, tested increments on main. Never leave the app un-runnable.
 
 ## Current focus
-CAM multi-setup and compensation are exposed in the UI; toolpath module restored with adaptive fill + G41/G42 emission. Shop drawings support overall AABB dimensions. PreferencesDialog now available from View menu. Remaining Phase 3 blockers are geometry-kernel dependent (true sections, analytic STEP).
+CAM multi-setup and compensation are exposed in the UI; toolpath module restored with adaptive fill + G41/G42 emission. Shop drawings support overall AABB dimensions. PreferencesDialog available from View menu. Collection-time import gaps (Camera, hex_to_rgb, hit-tests, DXF stubs) are closed. Remaining Phase 3 blockers are geometry-kernel dependent (true sections, analytic STEP).
 
 ## Constraints
 - Cross-platform public libraries only (numpy, scipy, trimesh, ezdxf, moderngl, jsonschema, …).
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2027-01-01 (PreferencesDialog added to MainWindow; View > Preferences menu).
+Last updated: 2027-01-01 (Collection import gaps closed: Camera/hex_to_rgb/hit-tests/DXF stubs).
