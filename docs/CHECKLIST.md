@@ -54,5 +54,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] ToolpathJob tool_number constructor validation (1..99)
 - [x] MultiSetupProgram.validate() schema + job validation
 - [x] Rest residual four-corner regions + pure_prisms residual mesh
+- [x] Sketch geometry helpers restored (circle_from_3points, plane_from_face, extract_open_polyline, face-loop / mesh-edge extractors)
 
-Last updated: 2027-01-01 (CAM polish: tool_number validation, MultiSetup.validate, rest residual corners + pure_prisms mesh).
+Last updated: 2027-01-01 (Restored missing sketch extractors so arc3pt / open-polyline / sketch-on-plane tests collect and pass).
