@@ -60,5 +60,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Stock picker residual dialog wiring fixed (correct signature / return type + threshold)
 - [x] Multi-body residual overlay (prepare_multi_body_residual_overlay + StockPicker multi-select)
 - [x] Multi-body residual polish: true Boolean union path (trueform/manifold when installed) + sequential/concat fallbacks + union_method tag
+- [x] Tool-table radius lookup + G41/G42 wear / compensation modes (control vs computer, D-register, wear offset via metadata)
 
-Last updated: 2027-01-02 (multi-body residual union polish; union_machined_meshes prefers robust Boolean when engine available).
+Last updated: 2027-01-02 (tool-table compensation polish; resolve_compensation + wear/D-register).

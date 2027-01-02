@@ -1,17 +1,16 @@
 # Immediate Next Steps
 
-Updated after multi-body residual polish: true Boolean union path when robust engine available, with sequential/concat fallbacks and clearer method tags.
+Updated after tool-table compensation polish: radius lookup, wear offsets, D-register override, and control vs computer mode notes.
 
 ## Just Completed
-- Added `union_machined_meshes` helper that prefers trueform/manifold multi-mesh Boolean union when installed, then sequential `mesh_boolean` join, then pure concatenation fallback.
-- `prepare_multi_body_residual_overlay` now reports `union_method` and includes it in the method/notes so UI and tests can distinguish Boolean vs fallback.
-- New tests in `tests/test_multi_body_residual_union.py` cover single/empty/two-mesh union and overlay method reporting (pass without manifold3d).
-- Residual and stock-picker tests remain green.
+- Added `DEFAULT_TOOL_TABLE`, `lookup_tool_diameter`, and `resolve_compensation` helpers.
+- `ToolpathJob.generate()` now emits richer compensation comments (radius, wear, D-register) and supports control (G41/G42 + G40) vs computer (comment-only stub) modes via metadata.
+- New tests in `tests/test_tool_table_compensation.py` cover lookup, wear, D-register, and G-code emission (all pass).
 
 ## Highest priority
 1. True projected section geometry once a geometry kernel is present (mesh face-clip approximation remains).
 2. Optional: real G1/G2 end conditions for Loft once a surface kernel is available.
-3. Further G41/G42 wear / compensation modes (tool-table radius lookup, more complete controller modes).
+3. Computer-mode compensation that actually pre-offsets the rectangular fill path using the resolved radius.
 4. Optional: surface `pip install manifold3d` in CI extras so the Boolean-union path is exercised in CI.
 
 ## After that
@@ -24,4 +23,5 @@ Updated after multi-body residual polish: true Boolean union path when robust en
 - Non-rect residual is a pure-Python centroid-scale approximation (no Boolean required).
 - Stock residual uses Boolean cut when engine present, else AABB volume difference.
 - Multi-body residual now prefers a true Boolean union when trueform or manifold3d is installed.
+- Compensation now resolves tool-table diameter + wear and emits clearer G41/G42 / G40 sequences.
 - Application remains runnable: `python -m pymodeler`.
