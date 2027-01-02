@@ -20,4 +20,4 @@ CAM multi-setup and compensation are exposed in the UI; toolpath module restored
 - Keep main branch always runnable; tests must pass before push.
 - Research notes live in `docs/research/`.
 
-Last updated: 2027-01-01 (Non-rect residual mesh + stock residual helpers restored).
+Last updated: 2027-01-01 (Multi-setup dialog program JSON save/load + coolant dwell / helical entry).

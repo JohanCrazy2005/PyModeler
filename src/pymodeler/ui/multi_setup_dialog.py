@@ -1,11 +1,13 @@
 """Dialog for creating and previewing MultiSetupProgram G-code.
 
 Supports sample jobs with operation type, tool number, coolant, rest-machining flag,
-strategy, compensation (G41/G42), adaptive stepover, and direct save of the generated G-code to a file.
+strategy, compensation (G41/G42), adaptive stepover, helical entry, coolant dwell,
+and direct save of the generated G-code or the full program JSON.
 """
 
 from __future__ import annotations
 
+import json
 from typing import List, Optional, Tuple
 
 from PyQt6.QtWidgets import (
@@ -33,7 +35,7 @@ class MultiSetupDialog(QDialog):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Multi-Setup Program")
-        self.resize(720, 620)
+        self.resize(760, 700)
         self.jobs: List[Tuple[ToolpathJob, int]] = []
 
         layout = QVBoxLayout(self)
@@ -78,6 +80,14 @@ class MultiSetupDialog(QDialog):
         self.coolant_combo.setToolTip("Coolant mode for the next sample job (none / flood=M08 / mist=M07)")
         form.addRow("Coolant for next job:", self.coolant_combo)
 
+        self.coolant_dwell_spin = QDoubleSpinBox()
+        self.coolant_dwell_spin.setRange(0.0, 60.0)
+        self.coolant_dwell_spin.setSingleStep(0.1)
+        self.coolant_dwell_spin.setValue(0.0)
+        self.coolant_dwell_spin.setDecimals(2)
+        self.coolant_dwell_spin.setToolTip("Optional coolant dwell in seconds (G4 P...) after M07/M08")
+        form.addRow("Coolant dwell (s):", self.coolant_dwell_spin)
+
         self.adaptive_check = QCheckBox("Adaptive stepover (denser near outer boundary)")
         self.adaptive_check.setToolTip(
             "When enabled, outer passes use a smaller stepover / radial pitch for better finish."
@@ -96,6 +106,10 @@ class MultiSetupDialog(QDialog):
 
         self.rest_check = QCheckBox("Rest machining (uses previous tool Ø if set)")
         form.addRow(self.rest_check)
+
+        self.helical_check = QCheckBox("Helical entry")
+        self.helical_check.setToolTip("Use a helical entry ramp instead of a straight plunge")
+        form.addRow(self.helical_check)
 
         btn_row = QHBoxLayout()
         add_btn = QPushButton("Add sample job")
@@ -126,6 +140,12 @@ class MultiSetupDialog(QDialog):
         save_btn = QPushButton("Save G-code…")
         save_btn.clicked.connect(self._save_gcode)
         buttons.addButton(save_btn, QDialogButtonBox.ButtonRole.ActionRole)
+        save_prog_btn = QPushButton("Save Program JSON…")
+        save_prog_btn.clicked.connect(self._save_program)
+        buttons.addButton(save_prog_btn, QDialogButtonBox.ButtonRole.ActionRole)
+        load_prog_btn = QPushButton("Load Program JSON…")
+        load_prog_btn.clicked.connect(self._load_program)
+        buttons.addButton(load_prog_btn, QDialogButtonBox.ButtonRole.ActionRole)
         layout.addWidget(buttons)
 
     def _add_sample(self) -> None:
@@ -137,6 +157,8 @@ class MultiSetupDialog(QDialog):
         rest = self.rest_check.isChecked()
         adaptive = self.adaptive_check.isChecked()
         outer_factor = self.outer_factor_spin.value()
+        coolant_dwell = self.coolant_dwell_spin.value()
+        helical = self.helical_check.isChecked()
         # For rest machining sample, assume a larger previous tool if rest is on
         prev_diam = 12.0 if rest else 0.0
         job = ToolpathJob(
@@ -147,6 +169,7 @@ class MultiSetupDialog(QDialog):
             tool_diameter=6 if tool_number > 1 else 10,
             name=f"Setup{len(self.jobs)+1}",
             coolant=coolant,
+            coolant_dwell=coolant_dwell,
             tool_number=tool_number,
             rest_machining=rest,
             previous_tool_diameter=prev_diam,
@@ -154,6 +177,9 @@ class MultiSetupDialog(QDialog):
             compensation=compensation,
             adaptive_stepover=adaptive,
             adaptive_outer_factor=outer_factor,
+            helical_entry=helical,
+            helix_radius=3.0 if helical else 0.0,
+            helix_pitch=1.0 if helical else 0.0,
         )
         offset = self.offset_spin.value()
         self.jobs.append((job, offset))
@@ -177,11 +203,13 @@ class MultiSetupDialog(QDialog):
         for i, (j, off) in enumerate(self.jobs):
             rest = " rest" if getattr(j, "rest_machining", False) else ""
             adaptive = " adaptive" if getattr(j, "adaptive_stepover", False) else ""
+            helical = " helix" if getattr(j, "helical_entry", False) else ""
             comp = getattr(j, "compensation", "none")
             strat = getattr(j, "strategy", "concentric")
+            dwell = getattr(j, "coolant_dwell", 0.0)
             lines.append(
                 f"{i+1}. {j.name} {j.operation}/{strat} T{j.tool_number} @ G{53+off} "
-                f"(comp:{comp} coolant:{getattr(j, 'coolant', 'none')}{rest}{adaptive})"
+                f"(comp:{comp} coolant:{getattr(j, 'coolant', 'none')} dwell:{dwell:.1f}{rest}{adaptive}{helical})"
             )
         self.list_label.setText("Jobs:\n" + "\n".join(lines))
 
@@ -212,6 +240,48 @@ class MultiSetupDialog(QDialog):
                 self.gcode_view.append(f"\n(Saved to {path})")
             except OSError as exc:
                 self.gcode_view.append(f"\n(Save failed: {exc})")
+
+    def _save_program(self) -> None:
+        """Save the current MultiSetupProgram (jobs + settings) as JSON."""
+        if not self.jobs:
+            self.gcode_view.setPlainText("(Add at least one job first)")
+            return
+        prog = MultiSetupProgram(self.jobs, name=self.name_edit.text() or "Multi-Setup")
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save Program JSON",
+            "program.json",
+            "JSON files (*.json);;All files (*)",
+        )
+        if path:
+            try:
+                data = prog.to_dict()
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                self.gcode_view.append(f"\n(Program JSON saved to {path})")
+            except OSError as exc:
+                self.gcode_view.append(f"\n(Program save failed: {exc})")
+
+    def _load_program(self) -> None:
+        """Load a previously saved MultiSetupProgram JSON and restore jobs."""
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Load Program JSON",
+            "",
+            "JSON files (*.json);;All files (*)",
+        )
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            prog = MultiSetupProgram.from_dict(data)
+            self.name_edit.setText(prog.name or "Multi-Setup")
+            self.jobs = [(entry[0], entry[1]) for entry in prog.entries]
+            self._refresh_list()
+            self.gcode_view.setPlainText(f"(Loaded program '{prog.name}' with {len(self.jobs)} jobs from {path})")
+        except Exception as exc:
+            self.gcode_view.setPlainText(f"(Load failed: {exc})")
 
     def program(self) -> Optional[MultiSetupProgram]:
         if not self.jobs:

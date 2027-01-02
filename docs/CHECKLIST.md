@@ -56,5 +56,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Rest residual four-corner regions + pure_prisms residual mesh
 - [x] Sketch geometry helpers restored (circle_from_3points, plane_from_face, extract_open_polyline, face-loop / mesh-edge extractors)
 - [x] Non-rectangular residual mesh (centroid-scale offset + pure prism) + stock residual helpers (create_stock_box, compute_residual_against_stock, attach_boolean_residual)
+- [x] Multi-setup dialog program JSON save/load + coolant dwell / helical entry wiring
 
-Last updated: 2027-01-01 (Restored non-rect residual mesh and stock residual volume helpers so residual tests pass).
+Last updated: 2027-01-01 (Multi-setup dialog now persists program JSON and wires coolant dwell + helical entry).
