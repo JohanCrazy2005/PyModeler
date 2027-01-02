@@ -1,1 +1,67 @@
-PLACEHOLDER
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JohanCrazy2005/PyModeler/schemas/tool_table.schema.json",
+  "title": "ToolTable",
+  "description": "Simple CAM tool table for cutter radius / wear compensation (G41/G42 D-register lookup).",
+  "type": "object",
+  "required": ["tools"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "default": "Tool Table"
+    },
+    "unit": {
+      "type": "string",
+      "enum": ["mm", "inch"],
+      "default": "mm"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tool_number", "diameter"],
+        "additionalProperties": false,
+        "properties": {
+          "tool_number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "name": {
+            "type": "string",
+            "default": ""
+          },
+          "diameter": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Nominal tool diameter (mm or inch per table unit)."
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Optional explicit cutter radius. If omitted, diameter/2 is used."
+          },
+          "wear": {
+            "type": "number",
+            "default": 0.0,
+            "description": "Radial wear offset applied to effective radius (positive = larger effective radius)."
+          },
+          "length_offset": {
+            "type": "number",
+            "default": 0.0,
+            "description": "Optional tool length offset (H register conceptual; not emitted by default)."
+          },
+          "description": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      }
+    }
+  }
+}
