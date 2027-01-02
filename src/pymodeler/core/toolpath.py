@@ -432,6 +432,68 @@ def prepare_boolean_residual_overlay(
     return overlay
 
 
+def union_machined_meshes(machined_meshes: Sequence[Mesh]) -> Tuple[Mesh, str]:
+    """Union a sequence of machined meshes.
+
+    Prefers a true Boolean union when a robust engine (trueform / manifold3d) is available.
+    Falls back to sequential mesh_boolean join, then simple concatenation.
+    Returns (union_mesh, method_tag).
+    """
+    if not machined_meshes:
+        return create_cube(0.1, name="EmptyMachined"), "empty"
+    if len(machined_meshes) == 1:
+        return machined_meshes[0], "single"
+
+    engine = preferred_boolean_engine()
+    # Prefer multi-mesh Boolean when a robust engine is present
+    if engine in ("trueform", "manifold"):
+        try:
+            import trimesh
+            import numpy as np
+            tms = []
+            for m in machined_meshes:
+                tm = _to_trimesh_safe(m)
+                if tm is not None:
+                    tms.append(tm)
+            if len(tms) >= 2:
+                kwargs = {"engine": engine, "check_volume": False}
+                result = trimesh.boolean.union(tms, **kwargs)
+                if result is not None and len(result.faces) > 0:
+                    from .boolean import _from_trimesh, repair_mesh
+                    repaired = repair_mesh(_from_trimesh(result, name="MachinedUnion"))
+                    return repaired, "boolean_union"
+        except Exception:
+            pass
+
+    # Sequential join (works with any engine, including trimesh default)
+    try:
+        unioned = machined_meshes[0]
+        for m in machined_meshes[1:]:
+            unioned = mesh_boolean(unioned, m, "join", name="MachinedUnion")
+        return unioned, "sequential_join"
+    except Exception:
+        pass
+
+    # Final fallback: pure concatenation (AABB-style multi-body)
+    try:
+        from .boolean import _concatenate
+        unioned = machined_meshes[0]
+        for m in machined_meshes[1:]:
+            unioned = _concatenate(unioned, m, name="MachinedUnion")
+        return unioned, "concat_fallback"
+    except Exception:
+        return machined_meshes[0], "first_only"
+
+
+def _to_trimesh_safe(mesh: Mesh):
+    """Best-effort conversion used by multi-body union (avoids hard dependency)."""
+    try:
+        from .boolean import _to_trimesh
+        return _to_trimesh(mesh, process=False)
+    except Exception:
+        return None
+
+
 def prepare_multi_body_residual_overlay(
     stock: Mesh,
     machined_meshes: Sequence[Mesh],
@@ -439,23 +501,19 @@ def prepare_multi_body_residual_overlay(
     residual_alpha: float = 0.35,
     threshold: float = 0.0,
 ) -> Dict[str, Any]:
-    """Union of selected machined meshes, then residual against stock."""
+    """Union of selected machined meshes, then residual against stock.
+
+    When a robust Boolean engine is available the union is a true Boolean union.
+    Otherwise sequential join or concatenation is used and the method tag reflects it.
+    """
     if not machined_meshes:
         return prepare_boolean_residual_overlay(stock, create_cube(0.1), residual_color, residual_alpha, threshold)
-    unioned: Optional[Mesh] = None
-    method_note = "multi-body"
-    try:
-        unioned = machined_meshes[0]
-        for m in machined_meshes[1:]:
-            unioned = mesh_boolean(unioned, m, "join", name="MachinedUnion")
-        method_note = "boolean_union"
-    except Exception:
-        unioned = machined_meshes[0]
-        method_note = "multi-body-aabb-fallback"
+    unioned, method_note = union_machined_meshes(machined_meshes)
     overlay = prepare_boolean_residual_overlay(stock, unioned, residual_color, residual_alpha, threshold)
     overlay["machined_count"] = len(machined_meshes)
+    overlay["union_method"] = method_note
     overlay["method"] = overlay.get("method", "aabb_diff") + "_" + method_note
-    overlay["notes"] = (overlay.get("notes") or "") + f" (machined_count={len(machined_meshes)})"
+    overlay["notes"] = (overlay.get("notes") or "") + f" (machined_count={len(machined_meshes)}, union={method_note})"
     return overlay
 
 

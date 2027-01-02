@@ -59,5 +59,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Multi-setup dialog program JSON save/load + coolant dwell / helical entry wiring
 - [x] Stock picker residual dialog wiring fixed (correct signature / return type + threshold)
 - [x] Multi-body residual overlay (prepare_multi_body_residual_overlay + StockPicker multi-select)
+- [x] Multi-body residual polish: true Boolean union path (trueform/manifold when installed) + sequential/concat fallbacks + union_method tag
 
-Last updated: 2027-01-02 (toolpath.py restored with multi-body residual overlay; StockPickerDialog multi-select wiring).
+Last updated: 2027-01-02 (multi-body residual union polish; union_machined_meshes prefers robust Boolean when engine available).
