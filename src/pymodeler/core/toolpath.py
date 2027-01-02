@@ -35,6 +35,88 @@ with open(_MULTI_SCHEMA_PATH, encoding="utf-8") as f:
 _TOOLPATH_VALIDATOR = Draft202012Validator(TOOLPATH_SCHEMA)
 _MULTI_VALIDATOR = Draft202012Validator(MULTI_SETUP_SCHEMA)
 
+# Simple in-memory tool table (tool_number -> diameter in mm). Override via job.metadata["tool_table"].
+DEFAULT_TOOL_TABLE: Dict[int, float] = {
+    1: 6.0,
+    2: 3.175,
+    3: 8.0,
+    4: 10.0,
+    5: 12.0,
+    6: 4.0,
+    7: 2.0,
+    8: 16.0,
+}
+
+
+def lookup_tool_diameter(
+    tool_number: int,
+    tool_table: Optional[Dict[Any, float]] = None,
+    fallback: float = 6.0,
+) -> float:
+    """Look up nominal tool diameter from a tool table (tool_number -> diameter).
+
+    Accepts int or string keys. Falls back to *fallback* (or DEFAULT_TOOL_TABLE) if missing.
+    """
+    table = tool_table if tool_table is not None else DEFAULT_TOOL_TABLE
+    key = int(tool_number)
+    if key in table:
+        return float(table[key])
+    # try string key
+    if str(key) in table:
+        return float(table[str(key)])
+    return float(fallback)
+
+
+def resolve_compensation(
+    compensation: str,
+    tool_number: int,
+    tool_diameter: float,
+    metadata: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Resolve cutter compensation details (G41/G42 + wear / tool-table lookup).
+
+    Returns a dict describing what the G-code emitter should do:
+      - active (bool)
+      - code ("G41" | "G42" | "none")
+      - d_register (int, 1..99)
+      - radius (float) — effective radius used for comments / future computer-comp
+      - wear (float) — wear offset (positive = larger effective radius)
+      - mode ("control" | "computer") — control emits G41/G42; computer is reserved for pre-offset
+      - notes (str)
+    """
+    meta = metadata or {}
+    code = (compensation or "none").upper()
+    active = code in ("G41", "G42")
+    d_reg = int(meta.get("d_register", tool_number))
+    d_reg = max(1, min(99, d_reg))
+
+    # Prefer explicit table radius, then tool_table lookup, then job diameter.
+    table = meta.get("tool_table")
+    if isinstance(table, dict):
+        nom_d = lookup_tool_diameter(tool_number, table, fallback=tool_diameter)
+    else:
+        nom_d = lookup_tool_diameter(tool_number, None, fallback=tool_diameter)
+
+    # Allow per-job override of the diameter used for compensation.
+    nom_d = float(meta.get("compensation_diameter", nom_d))
+    wear = float(meta.get("wear_offset", 0.0))
+    radius = max(0.0, nom_d / 2.0 + wear)
+
+    mode = str(meta.get("compensation_mode", "control")).lower()
+    if mode not in ("control", "computer"):
+        mode = "control"
+
+    notes = f"{code} D{d_reg} R={radius:.3f} (nom D={nom_d:.3f} wear={wear:+.3f})"
+    return {
+        "active": active,
+        "code": code if active else "none",
+        "d_register": d_reg,
+        "radius": radius,
+        "wear": wear,
+        "mode": mode,
+        "notes": notes,
+    }
+
 
 class ToolpathValidationError(ValueError):
     """Raised when toolpath data fails schema validation."""
@@ -252,10 +334,17 @@ class ToolpathJob:
             start_x = self.origin_x + tool_r
             start_y = self.origin_y + tool_r
             lines.append(f"G00 X{start_x:.3f} Y{start_y:.3f}")
-            if self.compensation in ("G41", "G42"):
-                d_offset = max(1, min(99, self.tool_number))
-                lines.append(f"(Compensation {self.compensation} D{d_offset})")
-                lines.append(f"{self.compensation} D{d_offset}")
+            comp = resolve_compensation(
+                self.compensation,
+                self.tool_number,
+                self.tool_diameter,
+                self.metadata,
+            )
+            if comp["active"] and comp["mode"] == "control":
+                lines.append(f"(Compensation {comp['notes']})")
+                lines.append(f"{comp['code']} D{comp['d_register']}")
+            elif comp["active"] and comp["mode"] == "computer":
+                lines.append(f"(Computer compensation {comp['notes']} — path not pre-offset in this stub)")
             if self.helical_entry and self.helix_radius > 0:
                 pitch = self.helix_pitch if self.helix_pitch > 0 else max(self.tool_diameter * 0.5, self.depth / 3.0)
                 turns = max(1, int(self.depth / pitch) + 1)
@@ -280,7 +369,7 @@ class ToolpathJob:
                 adaptive_stepover=self.adaptive_stepover,
                 adaptive_outer_factor=self.adaptive_outer_factor,
             )
-            if self.compensation in ("G41", "G42"):
+            if comp["active"] and comp["mode"] == "control":
                 lines.append("G40")
             lines.append(f"G00 Z{self.safe_z:.3f}")
         if self.coolant != "none":
