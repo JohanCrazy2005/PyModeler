@@ -58,5 +58,6 @@ Living status of implementation against the CAD/CAM goal (see GOAL.md and resear
 - [x] Non-rectangular residual mesh (centroid-scale offset + pure prism) + stock residual helpers (create_stock_box, compute_residual_against_stock, attach_boolean_residual)
 - [x] Multi-setup dialog program JSON save/load + coolant dwell / helical entry wiring
 - [x] Stock picker residual dialog wiring fixed (correct signature / return type + threshold)
+- [x] Multi-body residual overlay (prepare_multi_body_residual_overlay + StockPicker multi-select)
 
-Last updated: 2027-01-02 (Stock picker residual dialog wiring fixed; overlay helper computes real residual).
+Last updated: 2027-01-02 (toolpath.py restored with multi-body residual overlay; StockPickerDialog multi-select wiring).
